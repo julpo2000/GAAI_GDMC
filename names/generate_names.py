@@ -2,28 +2,29 @@ import pickle
 import random
 
 def random_letter(chance_table, previous_letter=None):
-    if previous_letter is None:
-        # First letter
-        letters = [ letter for letter in chance_table ]
-        weights = [ chance_table[letter]['*'] for letter in letters ]
-        return random.choices(letters, weights)[0]
-    else:
-        while previous_letter not in chance_table:
-            previous_letter = previous_letter[1:]
-        letters = [ letter for letter in chance_table[previous_letter] ]
-        letters.remove("*")
-        weights = [ chance_table[previous_letter][letter] for letter in letters ]
-        return random.choices(letters, weights)[0]
+    while previous_letter not in chance_table:
+        previous_letter = previous_letter[1:]
+    letters = [ letter for letter in chance_table[previous_letter] ]
+    letters.remove("*")
+    weights = [ chance_table[previous_letter][letter] for letter in letters ]
+    return random.choices(letters, weights)[0]
 
 def generate_name_part(chance_table):
     name = '^'
     while name[-1] != '$':
-        letter_range = random.choices([1,2,3], [0 if len(name) <= 3 else 1,4,1000])[0]
+        letter_range = random.choices([1,2,3,4], [0 if len(name) <= 4 else 5,40,100,55])[0]
+
+        if name[-1] == ' ':
+            letter_range = 4 # Word boundaries are hard
+        
         if letter_range > len(name):
             letter_range = len(name)
         name += random_letter(chance_table, name[-letter_range:])
 
-        if (name[-1] == '$' or name[-2:] == ' $') and len(name[1:-1]) <= 3:
+        if name[-1] == '$'and len(name[1:-1]) <= 2:
+            name = name[:-1]
+
+        if name[-2:] == ' $':
             name = name[:-1]
 
     return name[1:-1]
@@ -41,16 +42,19 @@ def load_files():
 def generate_full_name():
     surnames, male_names, female_names = load_files()
     name = ""
-    if random.random() < 0.5:
-        name += generate_name_part(male_names)
-    else:
-        name += generate_name_part(female_names)
 
-    name += " "
-    name += generate_name_part(surnames)
-    return name.title()
+    first_name = None
+    while not first_name or len(first_name) > 12:
+        if random.random() < 0.5:
+            first_name = generate_name_part(male_names)
+        else:
+            first_name = generate_name_part(female_names)
+
+    surname = None
+    while not surname or len(surname) > 16:
+        surname = generate_name_part(surnames)
+    return f"{first_name} {surname}".title()
     
-
-
+# Main
 for i in range(100):
     print(generate_full_name())
