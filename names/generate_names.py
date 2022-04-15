@@ -12,7 +12,7 @@ def random_letter(chance_table, previous_letter=None):
 def generate_name_part(chance_table):
     name = '^'
     while name[-1] != '$':
-        letter_range = random.choices([1,2,3,4], [0 if len(name) <= 4 else 5,40,100,55])[0]
+        letter_range = random.choices([2,3,4], [40,100,55])[0]
 
         if name[-1] == ' ':
             letter_range = 4 # Word boundaries are hard
