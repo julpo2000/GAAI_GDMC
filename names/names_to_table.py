@@ -46,3 +46,5 @@ def names_to_table(filename):
 names_to_table("achternamen.txt")
 names_to_table("mannenvoornamen.txt")
 names_to_table("vrouwenvoornamen.txt")
+names_to_table("plaatsnamen.txt")
+names_to_table("straatnamen.txt")
