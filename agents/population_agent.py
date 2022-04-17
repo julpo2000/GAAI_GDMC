@@ -24,13 +24,13 @@ class ResidentialAgent(Agent):
         import industry_agent
         score = np.random.uniform()
         for other in self.world.buildings:
+            distance = vec.distance2D(other.start,location.start)
+            # if distance > location.size*5:
+            #     continue
             if other.type is type(self):
-                distance = vec.distance2D(other.start,location.start)
                 score -= distance**3
-            elif other.type is commerce_agent.CommerceAgent:
-                distance = vec.distance2D(other.start,location.start)
-                score -= distance**2 
+            # elif other.type is commerce_agent.CommerceAgent:
+            #     score -= distance**2 
             elif other.type is industry_agent.IndustryAgent:
-                distance = vec.distance2D(other.start,location.start)
-                score += distance**3 
+                score += distance**2
         return score

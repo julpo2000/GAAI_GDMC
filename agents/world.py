@@ -3,6 +3,7 @@ import numpy as np
 
 from building import Building
 from commerce_agent import CommerceAgent
+from entertainment_agent import EntertainmentAgent
 from farm_agent import FarmAgent
 from industry_agent import IndustryAgent
 from place_blocks import place_blocks
@@ -27,10 +28,11 @@ class World:
             furthest_building: Building = max(self.buildings, key=lambda item: np.sum(((item.start + item.end)/2)**2) )
             furthest_building_size = abs(furthest_building.end[0] - furthest_building.start[0] + 1)
             furthest_building_centre = math.sqrt(np.sum(((furthest_building.start + furthest_building.end)/2)**2))
-            max_r =  (avg * furthest_building_centre)**0.53 + (furthest_building_size/2.0) + (size/2.0) + 1
+            max_r =  (avg * furthest_building_centre)**0.55 + (furthest_building_size/2.0) + (size/2.0) + 1
         else:
+            avg = 0
             max_r = 1
-        r = np.random.uniform(0, max_r)
+        r = np.random.uniform((1*avg)**0.6, max_r)
         theta = np.random.uniform()
         centre = (PolarCoords(r, theta).to_cartesian()).astype(int) # round?
         half_size_end = int(size / 2.0)
@@ -77,10 +79,12 @@ class World:
 
     def get_block_type(self, building):
         if building.type is FarmAgent:
-            return "red_wool"
+            return "brown_wool"
         elif building.type is ResidentialAgent:
             return "lime_wool"
         elif building.type is IndustryAgent:
             return "yellow_wool"
         elif building.type is CommerceAgent:
             return "blue_wool"
+        elif building.type is EntertainmentAgent:
+            return "magenta_wool"

@@ -12,6 +12,7 @@ class Building:
         self.type = type
         self.start = start
         self.end = end
+        self.size = abs(end[0] - start[0] + 1)
 
 
     # def is_colliding(self, other) -> bool:

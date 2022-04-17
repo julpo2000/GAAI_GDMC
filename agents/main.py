@@ -19,6 +19,7 @@ import numpy as np
 from agent import Agent
 from agent_simulator import AgentSimulator
 from commerce_agent import CommerceAgent
+from entertainment_agent import EntertainmentAgent
 from farm_agent import FarmAgent
 from industry_agent import IndustryAgent
 
@@ -119,22 +120,26 @@ def height_average(start, size):
 if __name__ == '__main__':
     """Generate a village within the target area."""
     print(f"Build area is at position {area[0]}, {area[1]} with size {area[2]}x{area[3]}")
-    world = World(location_attempts=50)
+    world = World(location_attempts=10)
     agents: list[Agent] = \
         [
-            FarmAgent(world, food_bonus=8, workers=1, size=10), 
-            ResidentialAgent(world, population_bonus=3, size=5),
-            IndustryAgent(world, production=3, workers=3, size=8),
-            CommerceAgent(world, inventory=2, workers=2, size=3),
+            FarmAgent(world, food_bonus=8, workers=1, size=5), 
+            ResidentialAgent(world, population_bonus=3, size=2),
+            IndustryAgent(world, production=3, workers=3, income=5, size=4),
+            CommerceAgent(world, inventory=2, price=2, workers=2, size=3),
+            EntertainmentAgent(world, price=1, workers=1, size=3),
         ]
     simulation = AgentSimulator(agents)
-    simulation.run(10)
+    
     worldSlice = WorldSlice(area)
     area_start, area_end = get_area_vectors(area)
     centre_x = area_start[0] + math.floor(area[2] / 2)
     centre_z = area_start[2] + math.floor(area[3] / 2)
     centre = np.array([centre_x, 5, centre_z])
+    # for i in range(30):
+    simulation.run(30)
     world.build(centre)
     if USE_BATCHING:
-        # we need to send any blocks remaining in the buffer
+    # we need to send any blocks remaining in the buffer
         interfaceUtils.sendBlocks()
+    
