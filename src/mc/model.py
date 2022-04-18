@@ -4,10 +4,10 @@ from copy import copy
 
 from glm import ivec3
 
-from util import filledList
-from vectorUtil import Transform, Area
-from interface import Interface
-from block import Block
+from util.util import filledList
+from .vectorUtil import Transform, Area
+from .interface import Interface
+from .block import Block
 
 
 @dataclass

@@ -6,11 +6,11 @@ import argparse
 
 from glm import ivec3
 
-from util import eprint
-from vectorUtil import Area, rotatedAreaTransform, areaBetween
-from interface import getBuildArea, getWorldSlice
-from block import Block
-from model import Model
+from util.util import eprint
+from mc.vectorUtil import Area, rotatedAreaTransform, areaBetween
+from mc.interface import getBuildArea, getWorldSlice
+from mc.block import Block
+from mc.model import Model
 
 
 def dumpModel(area: Area, rotation: int, filteredBlocks: List[str], filteredBlocksBecomeAir: bool):

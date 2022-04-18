@@ -7,11 +7,11 @@ import sys
 
 from glm import ivec3 # Import needed for eval
 
-from util import eprint
-from vectorUtil import vecString, Transform
-from interface import getBuildArea, Interface
-from block import Block # Import needed for eval
-from model import Model
+from util.util import eprint
+from mc.vectorUtil import vecString, Transform
+from mc.interface import getBuildArea, Interface
+from mc.block import Block # Import needed for eval
+from mc.model import Model
 
 
 def main():

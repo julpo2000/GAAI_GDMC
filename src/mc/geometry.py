@@ -5,8 +5,8 @@ Wrappers around gdpc v5.0 that work with vectors
 from glm import ivec3
 from gdpc import geometry
 
-from block import Block
-from interface import Interface
+from .block import Block
+from .interface import Interface
 
 
 def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace=None):

@@ -7,13 +7,13 @@ from typing import Union, Optional, List
 
 from glm import ivec3
 
-from util import stdoutToStderr
+from util.util import stdoutToStderr
 
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
     from gdpc import interface, worldLoader
 
-from vectorUtil import Transform, Rect, Area
-from block import Block
+from .vectorUtil import Transform, Rect, Area
+from .block import Block
 
 
 def getBuildArea():
