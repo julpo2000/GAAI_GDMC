@@ -2,7 +2,7 @@ from typing import Union, Optional, List
 from dataclasses import dataclass
 
 from .vectorUtil import rotateXZ
-from .minecraftUtil import rotateXZaxisString, rotateXZfacingString
+from .util import rotateXZaxisString, rotateXZfacingString
 
 
 @dataclass
