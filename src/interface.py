@@ -44,6 +44,40 @@ class Interface:
             buffering=buffering, bufferlimit=bufferLimit, caching=caching, cachelimit=cacheLimit
         )
 
+
+    @property
+    def buffering(self) -> bool:
+        return self.gdpcInterface.isBuffering()
+
+    @buffering.setter
+    def buffering(self, value: bool):
+        self.gdpcInterface.setBuffering(value, notify=False)
+
+    @property
+    def bufferLimit(self) -> int:
+        return self.gdpcInterface.getBufferLimit()
+
+    @bufferLimit.setter
+    def bufferLimit(self, value: int):
+        self.gdpcInterface.setBufferLimit(value)
+
+    @property
+    def caching(self):
+        return self.gdpcInterface.isCaching()
+
+    @caching.setter
+    def caching(self, value: int):
+        self.gdpcInterface.setCaching(value)
+
+    @property
+    def cacheLimit(self):
+        return self.gdpcInterface.getCacheLimit()
+
+    @cacheLimit.setter
+    def cacheLimit(self, value: int):
+        self.gdpcInterface.setCacheLimit()
+
+
     def localToGlobal(self, t: Transform):
         return self.transform.compose(t)
 
@@ -63,3 +97,5 @@ class Interface:
     def sendBufferedBlocks(self, retries = 5):
         with stdoutToStderr():
             self.gdpcInterface.sendBlocks(retries=retries)
+
+    # TODO: if need be, we can wrap gdpcInterface.getBlock() as well.
