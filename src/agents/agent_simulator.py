@@ -1,0 +1,15 @@
+from typing import List
+
+from util.util import eprint
+from .agent import Agent
+
+
+class AgentSimulator:
+    def __init__(self, agents: List[Agent]):
+        self.agents = agents
+
+    def run(self, n_steps: int):
+        for i in range(n_steps):
+            eprint(f"step {i}")
+            for agent in self.agents:
+                agent.step()

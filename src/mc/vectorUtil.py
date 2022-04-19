@@ -1,0 +1,280 @@
+from typing import Union
+from dataclasses import dataclass
+import glm
+from glm import ivec2, ivec3, vec2, vec3
+
+
+UP      = ivec3( 0, 1, 0)
+DOWN    = ivec3( 0,-1, 0)
+LEFT    = ivec3( 1, 0, 0)
+RIGHT   = ivec3(-1, 0, 0)
+FORWARD = ivec3( 0, 0, 1)
+BACK    = ivec3( 0, 0,-1)
+XYZ     = ivec3( 1, 1, 1)
+XZ      = ivec3( 1, 0, 1)
+
+
+def dropY(vec: ivec3) -> ivec2:
+    return vec.xz
+
+
+def addY(vec: ivec2, y: int = 0):
+    return ivec3(vec.x, y, vec.y)
+
+
+def perpendicular(vec: ivec2):
+    return ivec2(vec.y, -vec.x)
+
+
+def rotateXZ(vec: ivec3, rotation: int):
+    # rotation %= 4
+    if rotation == 0:
+        return vec
+    if rotation == 1:
+        return ivec3(-vec.z, vec.y, vec.x)
+    if rotation == 2:
+        return ivec3(-vec.x, vec.y, -vec.z)
+    if rotation == 3:
+        return ivec3(vec.z, vec.y, -vec.x)
+    raise ValueError("rotateXZ: rotation must be in {0,1,2,3}")
+
+
+# For some reason, glm's length, length2, distance and distance2 refuse to work with integer
+# vectors. We provide some wrappers.
+
+def length(vec: Union[ivec2, ivec3]):
+    if isinstance(vec, ivec2): return glm.length(vec2(vec))
+    if isinstance(vec, ivec3): return glm.length(vec3(vec))
+    raise ValueError()
+
+def length2(vec: Union[ivec2, ivec3]):
+    if isinstance(vec, ivec2): return int(glm.length2(vec2(vec)))
+    if isinstance(vec, ivec3): return int(glm.length2(vec3(vec)))
+    raise ValueError()
+
+def distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
+    if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return glm.distance(vec2(vecA), vec2(vecB))
+    if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return glm.distance(vec3(vecA), vec3(vecB))
+    raise ValueError()
+
+def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
+    if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance(vec2(vecA), vec2(vecB)))
+    if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance(vec3(vecA), vec3(vecB)))
+    raise ValueError()
+
+
+def vecString(vec: Union[ivec2, ivec3]):
+    """ The default __str__ is not very nice to read """
+    if isinstance(vec, ivec2):
+        return f"({vec.x}, {vec.y})"
+    if isinstance(vec, ivec3):
+        return f"({vec.x}, {vec.y}, {vec.z})"
+    return ""
+
+
+@dataclass
+class Transform:
+    translation: ivec3 = ivec3()
+    rotation:    int   = 0 # XZ-rotation; 0, 1, 2 or 3
+
+    def apply(self, vec: ivec3):
+        """ Equivalent to [self] * [vec] """
+        return rotateXZ(vec, self.rotation) + self.translation
+
+    def invApply(self, vec: ivec3):
+        """ Faster equivalent of ~[self] * [vec] """
+        return rotateXZ(vec - self.translation, (-self.rotation + 4) % 4)
+
+    def compose(self, other: 'Transform'):
+        """ Returns a transform that applies [self] after [other]
+            Equivalent to [self] @ [other] """
+        return Transform(
+            translation = self.translation + rotateXZ(other.translation, self.rotation),
+            rotation    = (self.rotation + other.rotation) % 4
+        )
+
+    def invCompose(self, other: 'Transform'):
+        """ Returns a transform that applies [self]^-1 after [other]
+            Faster equivalent of ~[self] @ other """
+        return Transform(
+            translation = rotateXZ(other.translation - self.translation, (-self.rotation + 4) % 4),
+            rotation    = (other.rotation - self.rotation + 4) % 4
+        )
+
+    def composeInv(self, other: 'Transform'):
+        """ Returns a transform that applies [self] after [other]^-1
+            Faster equivalent of [self] @ ~[other] """
+        rotation = (self.rotation - other.rotation + 4) % 4
+        return Transform(
+            translation = self.translation - rotateXZ(other.translation, rotation),
+            rotation    = rotation
+        )
+
+    def push(self, other: 'Transform'):
+        """ Adds the effect of [other] to this transform
+            Equivalent to [self] @= [other] """
+        self.translation += rotateXZ(other.translation, self.rotation)
+        self.rotation = (self.rotation + other.rotation) % 4
+
+    def pop(self, other: 'Transform'):
+        """ The inverse of push. Removes the effect of [other] from this transform
+            Faster equivalent of [self] @= ~[other] """
+        self.rotation = (self.rotation - other.rotation + 4) % 4
+        self.translation -= rotateXZ(other.translation, self.rotation)
+
+    def inverted(self):
+        """ Equivalent to ~[self] """
+        rotation = (-self.rotation + 4) % 4
+        return Transform(
+            translation = rotateXZ(self.translation, rotation),
+            rotation    = rotation
+        )
+
+    def invert(self):
+        """ Faster equivalent of [self] = ~[self] """
+        self.rotation    = (-self.rotation + 4) % 4
+        self.translation = rotateXZ(self.translation, self.rotation)
+
+    def __matmul__(self, other: 'Transform') -> 'Transform':
+        if not isinstance(other, Transform): return NotImplemented
+        return self.compose(other)
+
+    def __mul__(self, vec: ivec3) -> ivec3:
+        if not isinstance(vec, ivec3): return NotImplemented
+        return self.apply(vec)
+
+    def __imatmul__(self, other: 'Transform'):
+        self.push(other)
+
+    def __invert__(self):
+        return self.inverted()
+
+
+@dataclass
+class Rect:
+    offset: ivec2 = ivec2()
+    size:   ivec2 = ivec2()
+
+    @property
+    def begin(self):
+        return self.offset
+
+    @begin.setter
+    def begin(self, value: ivec2):
+        self.offset = value
+
+    @property
+    def end(self):
+        return self.begin + self.size
+
+    @end.setter
+    def end(self, value: ivec2):
+        self.size = value - self.begin
+
+    @property
+    def middle(self):
+        return self.begin + self.size / 2
+
+    @property
+    def inner(self):
+        return (
+            ivec2(x, y)
+            for x in range(self.begin.x, self.end.x)
+            for y in range(self.begin.y, self.end.y)
+        )
+
+    def collides(self, other: 'Rect'):
+        return (
+            self.begin.x <= other.end  .x and
+            self.end  .x >= other.begin.x and
+            self.begin.y <= other.end  .y and
+            self.end  .y >= other.begin.y
+        )
+
+    def toArea(self, offsetY = 0, sizeY = 0):
+        return Area(addY(self.offset, offsetY), addY(self.size, sizeY))
+
+    def __str__(self):
+        return f"{vecString(self.begin)} - {vecString(self.end)}"
+
+
+@dataclass
+class Area:
+    offset: ivec3 = ivec3()
+    size:   ivec3 = ivec3()
+
+    @property
+    def begin(self):
+        return self.offset
+
+    @begin.setter
+    def begin(self, value: ivec2):
+        self.offset = value
+
+    @property
+    def end(self):
+        return self.begin + self.size
+
+    @end.setter
+    def end(self, value: ivec2):
+        self.size = value - self.begin
+
+    @property
+    def middle(self):
+        return self.begin + self.size / 2
+
+    @property
+    def inner(self):
+        return (
+            ivec3(x, y, z)
+            for x in range(self.begin.x, self.end.x)
+            for y in range(self.begin.y, self.end.y)
+            for z in range(self.begin.z, self.end.z)
+        )
+
+    def collides(self, other: 'Area'):
+        return (
+            self.begin.x <= other.end  .x and
+            self.end  .x >= other.begin.x and
+            self.begin.y <= other.end  .y and
+            self.end  .y >= other.begin.y and
+            self.begin.z <= other.end  .z and
+            self.end  .z >= other.begin.z
+        )
+
+    def toRect(self):
+        return Rect(dropY(self.offset), dropY(self.size))
+
+    def __str__(self):
+        return f"{vecString(self.begin)} - {vecString(self.end)}"
+
+
+def areaBetween(cornerA: ivec3, cornerB: ivec3):
+    """ Returns the Area between [cornerA] and [cornerB], which may be any opposing corners """
+    first = ivec3(
+        cornerA.x if cornerA.x <= cornerB.x else cornerB.x,
+        cornerA.y if cornerA.y <= cornerB.y else cornerB.y,
+        cornerA.z if cornerA.z <= cornerB.z else cornerB.z,
+    )
+    last = ivec3(
+        cornerA.x if cornerA.x > cornerB.x else cornerB.x,
+        cornerA.y if cornerA.y > cornerB.y else cornerB.y,
+        cornerA.z if cornerA.z > cornerB.z else cornerB.z,
+    )
+    return Area(first, last - first + 1)
+
+
+def rotatedAreaTransform(area: Area, rotation: int):
+    """
+    Returns a transform that maps the area <(0,0,0) - [area].size> to [area], under [rotation].
+    If [area] is not square in the XZ-plane, the mapping is not perfect. However, (0,0,0) will
+    always be mapped to a corner of [area].
+    """
+    return Transform(
+        translation = area.offset + ivec3(
+            area.size.x - 1 if rotation in [1, 2] else 0,
+            0,
+            area.size.z - 1 if rotation in [2, 3] else 0,
+        ),
+        rotation = rotation
+    )

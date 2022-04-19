@@ -1,36 +1,36 @@
-from math import sqrt
-from agent import *
 import numpy as np
 
-from population_agent import ResidentialAgent
-import vectors as vec
+from mc.vectorUtil import distance
+
+from .agent import Agent
+from .building import Building
+
 
 class IndustryAgent(Agent):
-    
-
     def __init__(self, world, production: int, workers: int, income: int, size: int):
-        self.world = world
+        super().__init__(world)
         self.production = production
-        self.workers = workers
-        self.income = income
-        self.size = size
+        self.workers    = workers
+        self.income     = income
+        self.size       = size
+
 
     def step(self):
         if self.world.free_workers > 0 and self.world.goods < 7:
-            if self.try_build(self.size):
+            if self.try_build(self.size, Building.Type.Industry):
                 self.world.goods += self.production
                 self.world.income += self.income
                 self.world.free_workers -= self.workers
 
-    def evaluate_location(self, location):
-        import commerce_agent
+
+    def evaluate_location(self, building: Building):
         score = np.random.uniform()
         for other in self.world.buildings:
-            distance = vec.distance2D(other.start,location.start)
+            dist = distance(other.rect.offset, building.rect.offset)
             # if distance > location.size*5:
             #     continue
             if other.type is type(self):
-                score -= distance**2
+                score -= dist**2
             # elif other.type is ResidentialAgent:
             #     score -= distance**2
             # elif other.type is commerce_agent.CommerceAgent:

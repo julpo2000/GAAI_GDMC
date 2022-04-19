@@ -1,0 +1,40 @@
+import numpy as np
+
+from mc.vectorUtil import distance
+
+from .agent import Agent
+from .building import Building
+from .industry_agent import IndustryAgent
+from .residential_agent import ResidentialAgent
+
+
+class CommerceAgent(Agent):
+    def __init__(self, world, inventory: int, workers: int, price: int, size: int):
+        super().__init__(world)
+        self.price     = price
+        self.inventory = inventory
+        self.workers   = workers
+        self.size      = size
+
+
+    def step(self):
+        if self.world.free_workers > 0 and self.world.goods > 0:
+            if self.try_build(self.size, Building.Type.Commerce):
+                self.world.income       -= self.price
+                self.world.goods        -= self.inventory
+                self.world.free_workers -= self.workers
+
+
+    def evaluate_location(self, building: Building.Type):
+        score = np.random.uniform()
+        for other in self.world.buildings:
+            dist = distance(other.rect.offset, building.rect.offset)
+            # if distance > location.size*5:
+            #     continue
+            if other.type is type(self):
+                score -= dist**3
+            elif other.type is ResidentialAgent:
+                score -= dist**2
+            elif other.type is IndustryAgent:
+                score += dist**3
+        return score
