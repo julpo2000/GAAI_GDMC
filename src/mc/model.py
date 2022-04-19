@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Optional, List, Dict
 from copy import copy
-
 from glm import ivec3
 
 from util.util import filledList

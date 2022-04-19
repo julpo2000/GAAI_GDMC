@@ -4,7 +4,6 @@
 # Used for testing
 
 import sys
-
 from glm import ivec3 # Import needed for eval
 
 from util.util import eprint

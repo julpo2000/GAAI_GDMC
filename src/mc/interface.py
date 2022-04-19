@@ -2,9 +2,7 @@
 Wrappers around gdpc v5.0 that work with vectors
 """
 
-from sys import stdout
 from typing import Union, Optional, List
-
 from glm import ivec3
 
 from util.util import stdoutToStderr

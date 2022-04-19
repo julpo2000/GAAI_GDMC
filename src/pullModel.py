@@ -3,7 +3,6 @@
 import sys
 from typing import List
 import argparse
-
 from glm import ivec3
 
 from util.util import eprint
