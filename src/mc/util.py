@@ -68,7 +68,7 @@ def rotateXZaxisString(axis: str, rotation: int):
 
 
 def rotateXZfacingString(axis: str, rotation: int):
-    strings = ["north", "west", "south", "east"]
+    strings = ["north", "east", "south", "west"]
     try:
         return strings[(strings.index(axis) + rotation) % 4]
     except ValueError:

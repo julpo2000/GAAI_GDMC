@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Optional, List, Dict
+from typing import Union, Optional, List, Dict
 from copy import copy
 from glm import ivec3
 
@@ -24,7 +24,7 @@ class Model:
     def block(self, vec: ivec3):
         return self.blocks[vec.x][vec.y][vec.z]
 
-    def build(self, itf: Interface, t = Transform(), substitutions: Optional[Dict[str, str]] = None, replace = None):
+    def build(self, itf: Interface, t = Transform(), substitutions: Optional[Dict[str, str]] = None, replace: Optional[Union[str, List[str]]] = None):
         if not isinstance(t, Transform): t = Transform(t)
         if substitutions is None: substitutions = {}
 

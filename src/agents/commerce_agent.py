@@ -25,7 +25,7 @@ class CommerceAgent(Agent):
                 self.world.free_workers -= self.workers
 
 
-    def evaluate_location(self, building: Building.Type):
+    def evaluate_location(self, building: Building):
         score = np.random.uniform()
         for other in self.world.buildings:
             dist = distance(other.rect.offset, building.rect.offset)

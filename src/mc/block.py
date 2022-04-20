@@ -14,8 +14,8 @@ class Block:
 
 
     def rotate(self, rotation: int):
-        if not self.axis   is None: self.axis   = rotateXZ(self.axis,   rotation)
-        if not self.facing is None: self.facing = rotateXZ(self.facing, rotation)
+        if not self.axis   is None: self.axis   = rotateXZaxisString  (self.axis,   rotation)
+        if not self.facing is None: self.facing = rotateXZfacingString(self.facing, rotation)
 
 
     def toString(self, rotation: int = 0):
