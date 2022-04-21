@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from time import sleep
 from typing import List
 
 from mc.vectorUtil import Transform, addY, vecString
@@ -85,8 +86,12 @@ def main():
     area = getBuildArea()
     print(f"Build area: {area}")
 
+    itf = Interface(buffering=True)
+    center = addY(area.toRect().middle, y=5)
+
     world = World(location_attempts=10)
     agents: List[Agent] = [
+        
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
         ResidentialAgent  (world, population_bonus=3, size=2),
         IndustryAgent     (world, production=3, workers=3, income=5, size=4),
@@ -94,13 +99,12 @@ def main():
         EntertainmentAgent(world, price=1, workers=1, size=3),
     ]
     simulation = AgentSimulator(agents)
-    simulation.run(30)
-
-    itf = Interface(buffering=True)
-
-    center = addY(area.toRect().middle, y=4)
+    simulation.run(25)
     world.build(itf, Transform(center))
-
+    itf.sendBufferedBlocks()
+    sleep(5)
+    simulation.run(25)
+    world.build(itf, Transform(center))
     itf.sendBufferedBlocks()
 
 

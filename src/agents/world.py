@@ -62,7 +62,7 @@ class World:
         # r_end = r+half_size
         # end = np.round(PolarCoords(r_end, theta).to_cartesian())
         # start = np.round(PolarCoords(r_start, theta).to_cartesian())
-        return Rect(start, end - start)
+        return Rect(start, end - start + 1)
 
 
     def generate_locations(self, size: int) -> List[Rect]:

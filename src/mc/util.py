@@ -62,7 +62,7 @@ def facingStringToVector(direction: str):
 def rotateXZaxisString(axis: str, rotation: int):
     strings = ["x", "z"]
     try:
-        return strings[(strings.index(axis) + rotation) % 4]
+        return strings[(strings.index(axis) + rotation) % 2]
     except ValueError:
         return axis # y
 

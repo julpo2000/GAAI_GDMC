@@ -27,10 +27,10 @@ class ResidentialAgent(Agent):
             dist = distance(other.rect.offset, building.rect.offset)
             # if distance > location.size*5:
             #     continue
-            if other.type is type(self):
+            if other.type is Building.Type.Residential:
                 score -= dist**3
             # elif other.type is commerce_agent.CommerceAgent:
             #     score -= distance**2
-            elif other.type is IndustryAgent:
+            elif other.type is Building.Type.Industry:
                 score += dist**2
         return score
