@@ -62,7 +62,6 @@ def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance(vec3(vecA), vec3(vecB)))
     raise ValueError()
 
-
 def vecString(vec: Union[ivec2, ivec3]):
     """ The default __str__ is not very nice to read """
     if isinstance(vec, ivec2):
@@ -190,6 +189,11 @@ class Rect:
             self.begin.y <= other.end  .y and
             self.end  .y >= other.begin.y
         )
+
+    def distanceToVecSquared(self, other: ivec2):
+        dx = max(self.begin.x - other.x, 0, other.x - (self.end.x - 1))
+        dy = max(self.begin.y - other.y, 0, other.y - (self.end.y - 1))
+        return dx*dx + dy*dy
 
     def toArea(self, offsetY = 0, sizeY = 0):
         return Area(addY(self.offset, offsetY), addY(self.size, sizeY))
