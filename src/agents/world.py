@@ -1,10 +1,11 @@
 from typing import List
 import numpy as np
-from glm import ivec2
+from glm import ivec2, ivec3
+from mc.map_matrix import CenterMappedMatrix
 
 from util.polar_coords import PolarCoords
 
-from mc.vectorUtil import length, length2, Rect, Transform
+from mc.vectorUtil import XYZ, Area, length, length2, Rect, Transform
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea
@@ -35,8 +36,10 @@ class World:
     buildings: List[Building] = []
 
 
-    def __init__(self, location_attempts: int):
+    def __init__(self, location_attempts: int, true_world_rect: Rect):
         self.location_attempts = location_attempts
+        self.true_world_rect = true_world_rect
+        self.road_map = CenterMappedMatrix(true_world_rect)
 
 
     def generate_coords(self, size: int):
@@ -83,4 +86,11 @@ class World:
             block_type = get_block_type(building.type)
             placeArea(itf, building.rect.toArea(sizeY=1), Block(block_type))
 
+        itf.transform.pop(transform)
+
+    def build_roads(self, itf: Interface, transform: Transform):
+        itf.transform.push(transform)
+        for pos in self.road_map.rect.inner:
+            if self.road_map.map[pos.x][pos.y] == 1:
+                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("black_wool"))
         itf.transform.pop(transform)
