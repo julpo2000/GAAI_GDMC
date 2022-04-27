@@ -7,6 +7,7 @@ from glm import ivec2
 from agents.road_extender_agent import RoadExtenderAgent
 from mc.vectorUtil import Transform, addY, vecString
 from mc.interface import Interface, getBuildArea
+from mc.worldData import WorldData
 from agents.world import World
 from agents.agent import Agent
 from agents.agent_simulator import AgentSimulator
@@ -45,6 +46,7 @@ def main():
     world.build(itf, Transform(center))
     itf.sendBufferedBlocks()
 
+
 def generate_streets():
     area = getBuildArea()
     print(f"Build area: {area}")
@@ -62,5 +64,12 @@ def generate_streets():
     world.build_roads(itf, Transform(center))
     itf.sendBufferedBlocks()
 
+
 if __name__ == '__main__':
+    test = WorldData(area=getBuildArea())
+    print(test)
+    print(test.world_slice)
+    print(test.heightmap)
+    print(test.biomes)
+
     generate_streets()
