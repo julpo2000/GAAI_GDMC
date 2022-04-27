@@ -66,10 +66,8 @@ def generate_streets():
 
 
 if __name__ == '__main__':
-    test = WorldData(area=getBuildArea())
-    print(test)
-    print(test.world_slice)
-    print(test.heightmap)
+    test = WorldData(area=getBuildArea(), debug_plot=True)
     print(test.biomes)
+    print(test.trees)
 
     generate_streets()
