@@ -3,7 +3,7 @@
 from time import sleep
 from typing import List
 
-from glm import ivec2
+from glm import ivec2, ivec3
 from agents.road_extender_agent import RoadExtenderAgent
 from mc.vectorUtil import Transform, addY, vecString
 from mc.interface import Interface, getBuildArea
@@ -17,6 +17,7 @@ from agents.farm_agent import FarmAgent
 from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from util.range import Range
+import time
 
 
 def main():
@@ -52,8 +53,9 @@ def generate_streets():
     print(f"Build area: {area}")
 
     itf = Interface(buffering=True)
-    center = addY(area.toRect().middle, y=5)
-
+    # center = addY(area.toRect().middle, y=5)
+    offset = area.offset
+    offset.y = 5
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
         
@@ -61,13 +63,17 @@ def generate_streets():
     ]
     simulation = AgentSimulator(agents)
     simulation.run(10)
-    world.build_roads(itf, Transform(center))
+    world.build_roads(itf, Transform(offset))
     itf.sendBufferedBlocks()
 
 
 if __name__ == '__main__':
-    test = WorldData(area=getBuildArea(), debug_plot=True)
+    start = time.time()
+    test = WorldData(area=getBuildArea(), debug_plot=False)
     print(test.biomes)
     print(test.trees)
+    print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     generate_streets()
+
+    print("Total time: " + str(time.time() - start) + " seconds")
