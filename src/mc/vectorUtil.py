@@ -3,6 +3,8 @@ from dataclasses import dataclass
 import glm
 from glm import ivec2, ivec3, vec2, vec3
 
+from util.range import Range
+
 
 UP      = ivec3( 0, 1, 0)
 DOWN    = ivec3( 0,-1, 0)
@@ -282,3 +284,13 @@ def rotatedAreaTransform(area: Area, rotation: int):
         ),
         rotation = rotation
     )
+
+def line_to_pixels(line: Range[ivec2]):
+        pixels = []
+        delta = vec2(line.max - line.min)
+        max_delta = int(max(abs(delta)))
+        for i in range(max_delta + 1):
+            pixel = vec2(line.min) + ( (i * delta) / max_delta )
+            pixel = ivec2(round(pixel.x), round(pixel.y))
+            pixels.append(pixel)
+        return pixels
