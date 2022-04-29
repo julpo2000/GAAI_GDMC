@@ -40,6 +40,8 @@ class World:
         self.location_attempts = location_attempts
         self.true_world_rect = true_world_rect
         self.road_map = CenterMappedMatrix(true_world_rect)
+        self.plot_map = CenterMappedMatrix(true_world_rect)
+        self.road_agents = []
 
 
     def generate_coords(self, size: int):
@@ -93,4 +95,7 @@ class World:
         for pos in self.road_map.rect.inner:
             if self.road_map.map[pos.x][pos.y] == 1:
                 placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("black_wool"))
+        for pos in self.plot_map.rect.inner:
+            if self.plot_map.map[pos.x][pos.y] == 1:
+                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("red_wool"))
         itf.transform.pop(transform)

@@ -4,7 +4,8 @@ from time import sleep
 from typing import List
 
 from glm import ivec2, ivec3
-from agents.road_extender_agent import RoadExtenderAgent
+from agents.plot_agent import PlotAgent
+
 from mc.vectorUtil import Transform, addY, vecString
 from mc.interface import Interface, getBuildArea
 from mc.worldData import WorldData
@@ -16,6 +17,7 @@ from agents.entertainment_agent import EntertainmentAgent
 from agents.farm_agent import FarmAgent
 from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
+from agents.road_splitter_agent import RoadSplitterAgent
 from util.range import Range
 import time
 
@@ -59,12 +61,14 @@ def generate_streets():
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
         
-        RoadExtenderAgent(world, Range(4,12), Range(0.24, 1), start=ivec2(0,0))
+        RoadSplitterAgent(world, Range(16,24), 0.1, split_distance=200, split_angle=0.2, service_distance=14),
+        PlotAgent(world, Range(10,16), 10, Range(12,24)),
     ]
     simulation = AgentSimulator(agents)
-    simulation.run(10)
-    world.build_roads(itf, Transform(offset))
-    itf.sendBufferedBlocks()
+    for i in range(30):
+        simulation.run(1)
+        world.build_roads(itf, Transform(offset))
+        itf.sendBufferedBlocks()
 
 
 if __name__ == '__main__':
