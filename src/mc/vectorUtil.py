@@ -58,8 +58,8 @@ def distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     raise ValueError()
 
 def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
-    if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance(vec2(vecA), vec2(vecB)))
-    if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance(vec3(vecA), vec3(vecB)))
+    if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance2(vec2(vecA), vec2(vecB)))
+    if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance2(vec3(vecA), vec3(vecB)))
     raise ValueError()
 
 def vecString(vec: Union[ivec2, ivec3]):
