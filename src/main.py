@@ -6,7 +6,7 @@ from typing import List
 from glm import ivec2, ivec3
 from agents.plot_agent import PlotAgent
 
-from mc.vectorUtil import Transform, addY, vecString
+from mc.vectorUtil import Transform, addY, vecString, line_to_pixels
 from mc.interface import Interface, getBuildArea
 from mc.worldData import WorldData
 from agents.world import World
@@ -20,6 +20,8 @@ from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent
 from util.range import Range
 import time
+import numpy as np
+import matplotlib.pyplot as plt
 
 
 def main():
@@ -61,7 +63,7 @@ def generate_streets():
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
         
-        RoadSplitterAgent(world, Range(16,24), 0.1, split_distance=200, split_angle=0.2, service_distance=14),
+        RoadSplitterAgent(world, Range(16,24), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=3),
         PlotAgent(world, Range(10,16), 10, Range(12,24)),
     ]
     simulation = AgentSimulator(agents)

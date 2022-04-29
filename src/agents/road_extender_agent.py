@@ -13,13 +13,14 @@ from .building import Building
 
 
 class RoadExtenderAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, angle_range: int, start: ivec2):
+    def __init__(self, world, search_radius: Range, angle_range: int, start: ivec2, road_width: int):
         super().__init__(world)
         self.search_radius  = search_radius
         self.angle_range   = angle_range
         self.nodes: List[ivec2] = [start]
         self.road_pixels = [start]
         self.world.road_map.set(start, 1)
+        self.road_width = road_width
 
 
     def random_segment(self, neighbour: PolarCoords = None):
@@ -70,7 +71,7 @@ class RoadExtenderAgent(RoadAgent):
 
         road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
 
-        road_pixels = line_to_pixels(road_pixel_range)
+        road_pixels = line_to_pixels(road_pixel_range, self.road_width)
 
         if not self.collides(road_pixels[1:]): #True: #not self.world.road_map.line_collides(end_node, new_segment):
             for i, px in enumerate(road_pixels[1:]):
