@@ -21,71 +21,76 @@ class RoadExtenderAgent(RoadAgent):
         self.road_pixels = [start]
         self.world.road_map.set(start, 1)
         self.road_width = road_width
-
+        self.attempts = 10
 
     def random_segment(self, neighbour: PolarCoords = None):
         r = np.random.uniform(self.search_radius.min, self.search_radius.max)
         
         if neighbour:
-            theta = np.random.uniform(-self.angle_range, self.angle_range)
+            theta = np.random.uniform(-self.angle_range, self.angle_range) + random.choice([0, 0.25, 0.5])
             theta += neighbour.theta
+            theta = self.push_angle_back_to_grid(theta)
+
         else:
-            theta = np.random.uniform()
+            theta = random.choice([0, 0.25, 0.5, 0.75])
         return ivec2(PolarCoords(r, theta).to_cartesian())
 
 
-    def new_road_pixels(self, line: Range[ivec2]):
-        pixels = []
-        delta = vec2(line.max - line.min)
-        max_delta = int(max(abs(delta)))
-        for i in range(max_delta + 1):
-            pixel = vec2(line.min) + ( (i * delta) / max_delta )
-            pixel = ivec2(round(pixel.x), round(pixel.y))
-            pixels.append(pixel)
-        return pixels
-
-    
+    # def new_road_pixels(self, line: Range[ivec2]):
+    #     pixels = []
+    #     delta = vec2(line.max - line.min)
+    #     max_delta = int(max(abs(delta)))
+    #     for i in range(max_delta + 1):
+    #         pixel = vec2(line.min) + ( (i * delta) / max_delta )
+    #         pixel = ivec2(round(pixel.x), round(pixel.y))
+    #         pixels.append(pixel)
+    #     return pixels
 
 
     def step(self):
-        if len(self.nodes) > 1:
-            if bool(random.getrandbits(1)):
-                end_node = self.nodes[0]
-                neighbour_node = self.nodes[1]
+        attempt = 0
+        while attempt < self.attempts:
+            print(attempt)
+            if len(self.nodes) > 1:
+                if bool(random.getrandbits(1)):
+                    end_node = self.nodes[0]
+                    neighbour_node = self.nodes[1]
+                else:
+                    end_node = self.nodes[-1]
+                    neighbour_node = self.nodes[-2]
+
+                neighbour_segment = vec2(end_node) - vec2(neighbour_node) # Need floats
+                polar_neighbour_segment = PolarCoords.from_cartesian(neighbour_segment)
+                new_segment: ivec2 = end_node + self.random_segment(polar_neighbour_segment)
             else:
-                end_node = self.nodes[-1]
-                neighbour_node = self.nodes[-2]
+                end_node = self.nodes[0]
+                new_segment: ivec2 = end_node + self.random_segment()
 
-            neighbour_segment = vec2(end_node) - vec2(neighbour_node) # Need floats
-            polar_neighbour_segment = PolarCoords.from_cartesian(neighbour_segment)
-            new_segment: ivec2 = end_node + self.random_segment(polar_neighbour_segment)
-        else:
-            end_node = self.nodes[0]
-            new_segment: ivec2 = end_node + self.random_segment()
+            if self.is_serviced(new_segment):
+                print("already serviced")
+                # return
 
-        if self.is_serviced(new_segment):
-            return
+            if self.too_distant_from_plots(new_segment):
+                print("too distant")
+                # return
 
-        if self.too_distant_from_plots(new_segment):
-            return
+            road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
 
-        road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
+            road_pixels = line_to_pixels(road_pixel_range, self.road_width)
 
-        road_pixels = line_to_pixels(road_pixel_range, self.road_width)
+            if not self.collides(road_pixels): #True: #not self.world.road_map.line_collides(end_node, new_segment):
+                for i, px in enumerate(road_pixels):
+                    self.world.road_map.set(px, 1)
+                    self.road_pixels.append(px)
 
-        if not self.collides(road_pixels[1:]): #True: #not self.world.road_map.line_collides(end_node, new_segment):
-            for i, px in enumerate(road_pixels[1:]):
-                self.world.road_map.set(px, 1)
-                self.road_pixels.append(px)
-            
-            if end_node is self.nodes[-1]:
-                self.nodes.append(new_segment)
-            else: 
-                self.nodes.insert(0, new_segment)
+                if end_node is self.nodes[-1]:
+                    self.nodes.append(new_segment)
+                else:
+                    self.nodes.insert(0, new_segment)
 
-
-
-
+                return
+            else:
+                attempt += 1
 
 
     def evaluate_location(self, building: Building):

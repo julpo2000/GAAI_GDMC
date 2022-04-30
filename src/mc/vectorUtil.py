@@ -43,6 +43,19 @@ def rotateXZ(vec: ivec3, rotation: int):
     raise ValueError("rotateXZ: rotation must be in {0,1,2,3}")
 
 
+def to_unit_vector(vec: ivec2):
+    if abs(vec.x) > abs(vec.y):
+        if vec.x < 0:
+            return ivec2(-1, 0)
+        else:
+            return ivec2(1, 0)
+    else:
+        if vec.y < 0:
+            return ivec2(0, -1)
+        else:
+            return ivec2(0, 1)
+
+
 # For some reason, glm's length, length2, distance and distance2 refuse to work with integer
 # vectors. We provide some wrappers.
 

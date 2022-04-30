@@ -9,7 +9,7 @@ class RoadAgent(Agent):
     def __init__(self, world):
         super().__init__(world)
         self.service_distance = 6
-        self.max_develop_distance = 20
+        self.max_develop_distance = 60
 
     def collides(self, road_pixels: List[ivec2]):
         collision_count = 0
@@ -20,7 +20,7 @@ class RoadAgent(Agent):
             if self.world.road_map.get(px) == 1:
                 collision_count += 1
 
-            if collision_count > 0.1*len(road_pixels):
+            if collision_count > 0.2*len(road_pixels):
                 return True
         return False
 
@@ -29,3 +29,10 @@ class RoadAgent(Agent):
 
     def too_distant_from_plots(self, point: ivec2):
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
+
+    def push_angle_back_to_grid(self, theta: float):
+        if 0.125 > theta % 0.25 > 0.05:
+            return theta - 0.08
+        if 0.2 > theta % 0.25 > 0.125:
+            return theta + 0.08
+        return theta

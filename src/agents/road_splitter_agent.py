@@ -55,11 +55,13 @@ class RoadSplitterAgent(RoadAgent):
                 new_segment += node
 
                 if self.is_serviced(new_segment) or self.too_distant_from_plots(new_segment):
-                    return
+                    print("splitter serviced or too distant")
+                    # return
 
                 road_pixel_range: Range[ivec2] = Range(node, new_segment)
                 road_pixels = line_to_pixels(road_pixel_range, self.road_width)
-                if not self.collides(road_pixels[1:]):
+                if not self.collides(road_pixels):
+                    print("split succesful")
                     new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node, self.road_width)
                     for px in road_pixels[1:]:
                         new_agent.world.road_map.set(px, 1)
@@ -68,6 +70,9 @@ class RoadSplitterAgent(RoadAgent):
                     new_agent.nodes.append(new_segment)
                     self.world.road_agents.append(new_agent)
                     self.splits.append(node)
+                else:
+                    print("split pixels:" + str(len(road_pixels)))
+                    print("split collision")
 
 
     def road_segment_from_nodes(self, begin, end):
@@ -95,7 +100,8 @@ class RoadSplitterAgent(RoadAgent):
                 return None
         theta = np.random.uniform(max_theta - 2 * self.split_angle)
         theta += base_segment.theta + self.split_angle
-        
+        theta = self.push_angle_back_to_grid(theta)
+
         return ivec2(PolarCoords(r, theta).to_cartesian())
 
 

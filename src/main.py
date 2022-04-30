@@ -17,7 +17,7 @@ from agents.entertainment_agent import EntertainmentAgent
 from agents.farm_agent import FarmAgent
 from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
-from agents.road_splitter_agent import RoadSplitterAgent
+from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from util.range import Range
 import time
 import numpy as np
@@ -63,8 +63,11 @@ def generate_streets():
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
         
-        RoadSplitterAgent(world, Range(16,24), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=3),
+        RoadSplitterAgent(world, Range(16,28), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=3),
+
         PlotAgent(world, Range(10,16), 10, Range(12,24)),
+        PlotAgent(world, Range(10, 16), 10, Range(12, 24)),
+
     ]
     simulation = AgentSimulator(agents)
     for i in range(30):
