@@ -63,7 +63,7 @@ def generate_streets():
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
         
-        RoadSplitterAgent(world, Range(16,28), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=3),
+        RoadSplitterAgent(world, Range(16,32), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=4),
 
         PlotAgent(world, Range(10,16), 10, Range(12,24)),
         PlotAgent(world, Range(10, 16), 10, Range(12, 24)),
@@ -74,6 +74,7 @@ def generate_streets():
         simulation.run(1)
         world.build_roads(itf, Transform(offset))
         itf.sendBufferedBlocks()
+
 
 
 if __name__ == '__main__':

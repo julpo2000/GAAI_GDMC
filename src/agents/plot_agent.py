@@ -8,6 +8,7 @@ from .agent import Agent
 from util.range import Range
 from mc.vectorUtil import to_unit_vector, perpendicular
 
+
 class PlotAgent(Agent):
     def __init__(self, world, plot_size: Range, minimum_road_dist: int, search_radius: Range):
         super().__init__(world)
@@ -16,11 +17,16 @@ class PlotAgent(Agent):
         self.plots = []
         self.search_radius = search_radius
 
+        self.max_distance_from_road = 5
+        self.minimal_house_width = 10
+        self.minimal_house_depth = 10
+        self.maximal_house_depth = 20
+
     def step(self) -> None:
         # try 20 times to find a good plot
         new_plot = None
         for i in range(20):
-            new_plot = self.inteligent_plot()
+            new_plot = self.intelligent_plot()
             if new_plot:
                 break
         if new_plot is None:
@@ -41,7 +47,7 @@ class PlotAgent(Agent):
         plot_start = plot_center - plot_size / 2
         return Rect(plot_start, plot_size)
 
-    def inteligent_plot(self):
+    def intelligent_plot(self):
         random_road_nodes = random.choice(self.world.road_agents).nodes
         if len(random_road_nodes) < 2:
             return
@@ -73,18 +79,18 @@ class PlotAgent(Agent):
                 road_edge = random_point_on_road + i * build_direction
                 break
         if road_edge == ivec2(0, 0):
-            print("unable to find spot next to road")
+            # print("unable to find spot next to road")
             return
 
         # check how long the side of the house facing the road can be
         up_space = 0
         down_space = 0
-        for i in range(5):
+        for i in range(self.max_distance_from_road):
             road_edge += i * build_direction
             up_space, down_space = self.check_road_direction_plot_length(road_edge, road_direction)
-            if up_space + down_space > 10:
+            if up_space + down_space >= self.minimal_house_width:
                 break
-            print("road not straight enough")
+            # print("road not straight enough")
             return
 
         road_direction_length = up_space + down_space
@@ -92,10 +98,10 @@ class PlotAgent(Agent):
 
         # check how "deep" the house can be in the direction away from the road
         anti_road_direction_length = self.check_availible_plot_size(corner1, road_direction, build_direction,
-                                                                    road_direction_length, 15)
+                                                                    road_direction_length, self.maximal_house_depth)
 
-        if anti_road_direction_length < 5:
-            print("house depth too low")
+        if anti_road_direction_length < self.minimal_house_depth:
+            # print("house depth too low")
             return
 
         # total plot size
@@ -127,7 +133,6 @@ class PlotAgent(Agent):
             down_space = i
 
         return up_space, down_space
-
 
     def check_availible_plot_size(self, start_loc, road_direction, build_direction, parallel_side_size, max_perpendicular_length):
         for i in range(1, max_perpendicular_length):

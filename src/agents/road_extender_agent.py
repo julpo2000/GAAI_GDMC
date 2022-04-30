@@ -27,7 +27,7 @@ class RoadExtenderAgent(RoadAgent):
         r = np.random.uniform(self.search_radius.min, self.search_radius.max)
         
         if neighbour:
-            theta = np.random.uniform(-self.angle_range, self.angle_range) + random.choice([0, 0.25, 0.5])
+            theta = np.random.uniform(-self.angle_range, self.angle_range) # + random.choice([0, 0.25, 0.5])
             theta += neighbour.theta
             theta = self.push_angle_back_to_grid(theta)
 
@@ -50,7 +50,6 @@ class RoadExtenderAgent(RoadAgent):
     def step(self):
         attempt = 0
         while attempt < self.attempts:
-            print(attempt)
             if len(self.nodes) > 1:
                 if bool(random.getrandbits(1)):
                     end_node = self.nodes[0]
@@ -68,11 +67,11 @@ class RoadExtenderAgent(RoadAgent):
 
             if self.is_serviced(new_segment):
                 print("already serviced")
-                # return
+                return
 
             if self.too_distant_from_plots(new_segment):
                 print("too distant")
-                # return
+                return
 
             road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
 

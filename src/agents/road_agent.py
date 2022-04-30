@@ -4,12 +4,13 @@ from glm import ivec2
 
 from mc.vectorUtil import Rect
 from .agent import Agent
+import numpy as np
 
 class RoadAgent(Agent):
     def __init__(self, world):
         super().__init__(world)
-        self.service_distance = 6
-        self.max_develop_distance = 60
+        self.service_distance = 10
+        self.max_develop_distance = 40
 
     def collides(self, road_pixels: List[ivec2]):
         collision_count = 0
@@ -28,6 +29,9 @@ class RoadAgent(Agent):
         return self.world.road_map.point_dist_to_non_zero(point, self.service_distance) < self.service_distance
 
     def too_distant_from_plots(self, point: ivec2):
+        if not np.any(self.world.plot_map.map):
+            return False
+
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
 
     def push_angle_back_to_grid(self, theta: float):
