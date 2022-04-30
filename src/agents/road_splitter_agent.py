@@ -27,7 +27,6 @@ class RoadSplitterAgent(RoadAgent):
         self.road_width = road_width
         self.max_split_attemps = 10
 
-
     def step(self):
         # Process existing roads.
         for agent in self.world.road_agents:
@@ -49,33 +48,38 @@ class RoadSplitterAgent(RoadAgent):
                         if n in self.splits:
                             return None
                     if self.dist_to_nearest_split(node) < self.split_distance:
-                        return None
+                        attempt += 1
+                        continue
+
                     segment_1 = self.road_segment_from_nodes(node, prev_node)
                     segment_2 = self.road_segment_from_nodes(node, next_node)
                     new_segment = self.random_segment(segment_1, segment_2)
                     if not new_segment:
-                        return
+                        attempt += 1
+                        continue
                     new_segment += node
 
                     if not self.is_in_build_area(new_segment):
-                        print("not in build area")
-                        return
+                        # print("not in build area")
+                        attempt += 1
+                        continue
 
                     if self.is_serviced(new_segment) or self.too_distant_from_plots(new_segment):
-                        print("splitter serviced or too distant")
-                        return
+                        # print("splitter serviced or too distant")
+                        attempt += 1
+                        continue
 
                     road_pixel_range: Range[ivec2] = Range(node, new_segment)
-                    road_pixels = line_to_pixels(road_pixel_range, self.road_width)
-                    if not self.collides(road_pixels):
-                        print("split succesful")
-                        new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node, self.road_width)
+                    road_pixels = line_to_pixels(road_pixel_range, self.road_width - 2)
+                    if not self.collides(road_pixels, bulldoze=True):
+                        new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node, self.road_width - 2)
                         for px in road_pixels[1:]:
                             new_agent.world.road_map.set(px, 1)
                             new_agent.road_pixels.append(px)
 
                         new_agent.nodes.append(new_segment)
                         self.world.road_agents.append(new_agent)
+                        self.world.road_nodes.append(new_segment)
                         self.splits.append(node)
                         return
 

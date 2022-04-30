@@ -6,23 +6,30 @@ from mc.vectorUtil import Rect
 from .agent import Agent
 import numpy as np
 
+
 class RoadAgent(Agent):
     def __init__(self, world):
         super().__init__(world)
         self.service_distance = 10
         self.max_develop_distance = 40
 
-    def collides(self, road_pixels: List[ivec2]):
+    def collides(self, road_pixels: List[ivec2], bulldoze=False):
         collision_count = 0
         for px in road_pixels:
-            if self.world.plot_map.get(px) == 1:
-                return True
 
             if self.world.road_map.get(px) == 1:
                 collision_count += 1
 
-            if collision_count > 0.2*len(road_pixels):
+            if collision_count > 0.2*len(road_pixels) and not bulldoze:
                 return True
+
+            if self.world.plot_map.get(px) == 1:
+                if not bulldoze:
+                    return True
+                else:
+                    print("bulldozing building(s)")
+                    self.world.remove_plot(px)
+
         return False
 
     def is_serviced(self, point: ivec2):

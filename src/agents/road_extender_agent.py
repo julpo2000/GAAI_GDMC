@@ -10,6 +10,7 @@ from util.range import Range
 
 from .road_agent import RoadAgent
 from .building import Building
+from .plot import Road
 
 
 class RoadExtenderAgent(RoadAgent):
@@ -23,6 +24,9 @@ class RoadExtenderAgent(RoadAgent):
         self.road_width = road_width
         self.attempts = 10
 
+        self.id = len(self.world.roads) + 1
+        self.world.roads.append(Road(id=self.id, nodes=self.nodes, pixels=self.road_pixels, width=self.road_width))
+
     def random_segment(self, neighbour: PolarCoords = None):
         r = np.random.uniform(self.search_radius.min, self.search_radius.max)
         
@@ -34,18 +38,6 @@ class RoadExtenderAgent(RoadAgent):
         else:
             theta = random.choice([0, 0.25, 0.5, 0.75])
         return ivec2(PolarCoords(r, theta).to_cartesian())
-
-
-    # def new_road_pixels(self, line: Range[ivec2]):
-    #     pixels = []
-    #     delta = vec2(line.max - line.min)
-    #     max_delta = int(max(abs(delta)))
-    #     for i in range(max_delta + 1):
-    #         pixel = vec2(line.min) + ( (i * delta) / max_delta )
-    #         pixel = ivec2(round(pixel.x), round(pixel.y))
-    #         pixels.append(pixel)
-    #     return pixels
-
 
     def step(self):
         attempt = 0
@@ -66,16 +58,16 @@ class RoadExtenderAgent(RoadAgent):
                 new_segment: ivec2 = end_node + self.random_segment()
 
             if not self.is_in_build_area(new_segment):
-                print("not in build area")
-                return
+                attempt += 1
+                continue
 
             if self.is_serviced(new_segment):
-                print("already serviced")
-                return
+                attempt += 1
+                continue
 
             if self.too_distant_from_plots(new_segment):
-                print("too distant")
-                return
+                attempt += 1
+                continue
 
             road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
 
@@ -91,10 +83,11 @@ class RoadExtenderAgent(RoadAgent):
                 else:
                     self.nodes.insert(0, new_segment)
 
+                self.world.road_nodes.append(new_segment)
+                self.world.assign_pixels_to_road(self.id, road_pixels)
                 return
             else:
                 attempt += 1
-
 
     def evaluate_location(self, building: Building):
         return np.random.uniform()

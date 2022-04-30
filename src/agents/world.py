@@ -11,6 +11,10 @@ from mc.interface import Interface
 from mc.geometry import placeArea
 
 from .building import Building
+from .plot import Plot, Road
+
+import matplotlib.pyplot as plt
+from gdpc.lookup import COLORS
 
 
 def get_block_type(buildingType: Building.Type):
@@ -35,7 +39,6 @@ class World:
     income = 0
     buildings: List[Building] = []
 
-
     def __init__(self, location_attempts: int, true_world_rect: Rect):
         self.location_attempts = location_attempts
         self.true_world_rect = true_world_rect
@@ -43,6 +46,37 @@ class World:
         self.plot_map = CenterMappedMatrix(true_world_rect)
         self.road_agents = []
 
+        self.plots = []
+        self.road_nodes = []
+        self.roads = []
+
+    def add_plot(self, plot: Plot):
+        self.plots.append(plot)
+        self.plot_map.set_rect(plot.rect, 1)
+        self.plot_map.set(plot.door, 2)
+        self.plot_map.set(plot.rect.offset, 3)
+
+    def remove_plot(self, plot_loc: ivec2):
+        # find matching plot in plot list, remove and regenerate map
+        if self.plot_map.get(plot_loc) == 0:
+            return True
+
+        for plot in self.plots:
+            if plot_loc in plot.rect.inner:
+                self.plots.remove(plot)
+                self.regenerate_plot_map()
+
+        if self.plot_map.get(plot_loc) == 0:
+            return True
+        else:
+            print("yo wtf?")
+
+    def regenerate_plot_map(self):
+        self.plot_map = CenterMappedMatrix(self.true_world_rect)
+        for plot in self.plots:
+            self.plot_map.set_rect(plot.rect, 1)
+            self.plot_map.set(plot.door, 2)
+            self.plot_map.set(plot.rect.offset, 3)
 
     def generate_coords(self, size: int):
         if self.buildings:
@@ -69,7 +103,6 @@ class World:
         # start = np.round(PolarCoords(r_start, theta).to_cartesian())
         return Rect(start, end - start + 1)
 
-
     def generate_locations(self, size: int) -> List[Rect]:
         potential_locations = []
         for _ in range(self.location_attempts):
@@ -79,7 +112,6 @@ class World:
                 potential_locations.append(new_location)
 
         return potential_locations
-
 
     def build(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
@@ -92,10 +124,27 @@ class World:
 
     def build_roads(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
-        for pos in self.road_map.rect.inner:
-            if self.road_map.map[pos.x][pos.y] == 1:
-                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("black_wool"))
+
+        for road in self.roads:
+            for px in road.pixels:
+                placeArea(itf, Area(ivec3(px.x + self.road_map.rect.middle.x, 0, px.y + self.road_map.rect.middle.y), XYZ),
+                          Block(COLORS[road.id % len(COLORS)] + "_wool"))
+
         for pos in self.plot_map.rect.inner:
             if self.plot_map.map[pos.x][pos.y] == 1:
                 placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("red_wool"))
+            if self.plot_map.map[pos.x][pos.y] == 2:
+                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("yellow_wool"))
+            if self.plot_map.map[pos.x][pos.y] == 3:
+                placeArea(itf, Area(ivec3(pos.x, 0, pos.y), XYZ), Block("cyan_wool"))
         itf.transform.pop(transform)
+
+    def assign_pixels_to_road(self, road_id, new_pixels):
+        for road in self.roads:
+            if road.id == road_id:
+                road.pixels += new_pixels
+
+    def update_nodes_of_road(self, road_id, node_list):
+        for road in self.roads:
+            if road.id == road_id:
+                road.nodes = node_list

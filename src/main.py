@@ -18,6 +18,7 @@ from agents.farm_agent import FarmAgent
 from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
+from agents.road_connector_agent import RoadConnectorAgent
 from util.range import Range
 import time
 import numpy as np
@@ -62,27 +63,28 @@ def generate_streets():
     offset.y = 5
     world = World(location_attempts=10, true_world_rect=area.toRect())
     agents: List[Agent] = [
-        
-        RoadSplitterAgent(world, Range(16,64), 0.1, split_distance=200, split_angle=0.2, service_distance=14, road_width=4),
 
+        RoadSplitterAgent(world, Range(16,64), 0.1, split_distance=100, split_angle=0.2, service_distance=14, road_width=5),
         PlotAgent(world, Range(10,16), 10, Range(12,24)),
         PlotAgent(world, Range(10, 16), 10, Range(12, 24)),
 
     ]
-    simulation = AgentSimulator(agents)
+
+    connector_agent = RoadConnectorAgent(world, min_improvement_factor=3)
+
+    simulation = AgentSimulator(agents, connector_agent=connector_agent)
     for i in range(1):
-        simulation.run(30)
+        simulation.run(40)
         world.build_roads(itf, Transform(offset))
         itf.sendBufferedBlocks()
 
 
-
 if __name__ == '__main__':
     start = time.time()
-    test = WorldData(area=getBuildArea(), debug_plot=False)
-    print(test.biomes)
-    print(test.trees)
-    print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
+    # test = WorldData(area=getBuildArea(), debug_plot=False)
+    # print(test.biomes)
+    # print(test.trees)
+    # print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     generate_streets()
 
