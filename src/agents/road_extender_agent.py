@@ -65,6 +65,10 @@ class RoadExtenderAgent(RoadAgent):
                 end_node = self.nodes[0]
                 new_segment: ivec2 = end_node + self.random_segment()
 
+            if not self.is_in_build_area(new_segment):
+                print("not in build area")
+                return
+
             if self.is_serviced(new_segment):
                 print("already serviced")
                 return

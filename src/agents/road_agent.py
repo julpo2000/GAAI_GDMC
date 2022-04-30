@@ -34,6 +34,7 @@ class RoadAgent(Agent):
 
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
 
+
     def push_angle_back_to_grid(self, theta: float):
         if 0.125 > theta % 0.25 > 0.05:
             return theta - 0.08

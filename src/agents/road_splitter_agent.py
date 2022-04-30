@@ -57,9 +57,13 @@ class RoadSplitterAgent(RoadAgent):
                         return
                     new_segment += node
 
+                    if not self.is_in_build_area(new_segment):
+                        print("not in build area")
+                        return
+
                     if self.is_serviced(new_segment) or self.too_distant_from_plots(new_segment):
                         print("splitter serviced or too distant")
-                        # return
+                        return
 
                     road_pixel_range: Range[ivec2] = Range(node, new_segment)
                     road_pixels = line_to_pixels(road_pixel_range, self.road_width)

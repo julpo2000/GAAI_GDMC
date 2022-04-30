@@ -137,8 +137,10 @@ class PlotAgent(Agent):
     def check_availible_plot_size(self, start_loc, road_direction, build_direction, parallel_side_size, max_perpendicular_length):
         for i in range(1, max_perpendicular_length):
             for k in range(parallel_side_size):
-                if self.world.road_map.get(start_loc + road_direction * k + build_direction*i) == 1 or \
-                    self.world.plot_map.get(start_loc + road_direction * k + build_direction*i) == 1 :
+                if not self.is_in_build_area(start_loc + road_direction * k + build_direction * i):
+                    return i - 1
+                if self.world.road_map.get(start_loc + road_direction * k + build_direction * i) or\
+                        self.world.plot_map.get(start_loc + road_direction * k + build_direction*i) == 1 :
                     return i
         return max_perpendicular_length
 

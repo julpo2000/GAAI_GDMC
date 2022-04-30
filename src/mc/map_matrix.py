@@ -20,7 +20,10 @@ class CenterMappedMatrix:
     def get_rect_sum(self, rect: Rect):
         sum = 0
         for i in rect.inner:
-            sum += self.get(i)
+            try:
+                sum += self.get(i)
+            except IndexError:
+                continue
         return sum
 
     def set_rect(self, rect: Rect, value):
