@@ -20,7 +20,11 @@ class RoadAgent(Agent):
             if self.world.road_map.get(px) == 1:
                 collision_count += 1
 
-            if collision_count > 0.2*len(road_pixels) and not bulldoze:
+            max_overlap = 0.2
+            if bulldoze:
+                max_overlap = 0.5
+
+            if collision_count > max_overlap*len(road_pixels):
                 return True
 
             if self.world.plot_map.get(px) == 1:

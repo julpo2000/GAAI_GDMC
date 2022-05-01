@@ -5,10 +5,10 @@ from mc.map_matrix import CenterMappedMatrix
 
 from util.polar_coords import PolarCoords
 
-from mc.vectorUtil import XYZ, Area, length, length2, Rect, Transform
+from mc.vectorUtil import XYZ, Area, length, length2, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea
+from mc.geometry import placeArea, placeCuboid
 
 from .building import Building
 from .plot import Plot, Road
@@ -130,13 +130,17 @@ class World:
                 placeArea(itf, Area(ivec3(px.x + self.road_map.rect.middle.x, 0, px.y + self.road_map.rect.middle.y), XYZ),
                           Block(COLORS[road.id % len(COLORS)] + "_wool"))
 
-        for pos in self.plot_map.rect.inner:
-            if self.plot_map.map[pos.x][pos.y] == 1:
-                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("red_wool"))
-            if self.plot_map.map[pos.x][pos.y] == 2:
-                placeArea(itf, Area(ivec3(pos.x,0,pos.y),XYZ), Block("yellow_wool"))
-            if self.plot_map.map[pos.x][pos.y] == 3:
-                placeArea(itf, Area(ivec3(pos.x, 0, pos.y), XYZ), Block("cyan_wool"))
+        for plot in self.plots:
+            offset = self.road_map.rect.middle
+            area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=0, sizeY=1)
+            placeArea(itf, area,  Block("red_wool"))
+
+            placeCuboid(itf, first=addY(plot.door + offset, 0), last=addY(plot.door + offset, 0),
+                        block=Block("yellow_wool"))
+            placeCuboid(itf, first=addY(plot.rect.middle + offset, 0),
+                        last=addY(plot.rect.middle + offset, 0) + ivec3(1, 0, 1),
+                        block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
+
         itf.transform.pop(transform)
 
     def assign_pixels_to_road(self, road_id, new_pixels):
@@ -148,3 +152,18 @@ class World:
         for road in self.roads:
             if road.id == road_id:
                 road.nodes = node_list
+
+    def is_end_node(self, node: ivec2):
+        for road in self.roads:
+            if len(road.nodes) < 1:
+                continue
+            if road.nodes[-1] == node or road.nodes[0] == node:
+                return True
+        return False
+
+    def get_road_from_node(self, node: ivec2):
+        for road in self.roads:
+            if node in road.nodes:
+                return road
+        return None
+

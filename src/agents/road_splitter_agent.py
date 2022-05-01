@@ -70,9 +70,9 @@ class RoadSplitterAgent(RoadAgent):
                         continue
 
                     road_pixel_range: Range[ivec2] = Range(node, new_segment)
-                    road_pixels = line_to_pixels(road_pixel_range, self.road_width - 2)
+                    road_pixels = line_to_pixels(road_pixel_range, self.road_width - 1)
                     if not self.collides(road_pixels, bulldoze=True):
-                        new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node, self.road_width - 2)
+                        new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node, self.road_width - 1)
                         for px in road_pixels[1:]:
                             new_agent.world.road_map.set(px, 1)
                             new_agent.road_pixels.append(px)

@@ -50,7 +50,7 @@ class PlotAgent(Agent):
         return Rect(plot_start, plot_size)
 
     def intelligent_plot(self):
-        random_road_nodes = random.choice(self.world.road_agents).nodes
+        random_road_nodes = random.choice(self.world.roads).nodes
         if len(random_road_nodes) < 2:
             return
 
@@ -59,6 +59,8 @@ class PlotAgent(Agent):
         node2_index = node1_index + 1 if node1_index + 1 < len(random_road_nodes) else node1_index - 1
         node1 = random_road_nodes[node1_index]
         node2 = random_road_nodes[node2_index]
+
+        road_id = self.world.get_road_from_node(node1).id
 
         road_vector = node2 - node1
         road_direction = to_unit_vector(road_vector)
@@ -122,7 +124,7 @@ class PlotAgent(Agent):
         if min(road_direction) < 0:
             corner_offset += up_space*road_direction + down_space * road_direction
 
-        return Plot(Rect(corner1 + corner_offset, plot_size), road_edge)
+        return Plot(Rect(corner1 + corner_offset, plot_size), door=road_edge, road_id=road_id)
 
     def check_road_direction_plot_length(self, road_edge, road_direction):
         up_space = 0

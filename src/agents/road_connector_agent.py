@@ -43,16 +43,16 @@ class RoadConnectorAgent(RoadAgent):
         if best_improvement_factor < self.min_improvement_factor:
             return
 
-        width = self.get_road_from_node(current_node1).width - 1
+        width = self.world.get_road_from_node(current_node1).width - 1
         new_road = True
         extending_road2 = False
-        if self.is_end_node(current_node1):
+        if self.world.is_end_node(current_node1):
             new_road = False
-            width = self.get_road_from_node(current_node1).width
+            width = self.world.get_road_from_node(current_node1).width
 
-        if self.is_end_node(current_node2):
+        if self.world.is_end_node(current_node2):
             new_road = False
-            width = self.get_road_from_node(current_node2).width
+            width = self.world.get_road_from_node(current_node2).width
             extending_road2 = True
 
         road_pixel_range: Range[ivec2] = Range(current_node1, current_node2)
@@ -64,11 +64,12 @@ class RoadConnectorAgent(RoadAgent):
 
             if new_road:
                 self.world.roads.append(Road(id=len(self.world.roads) + 1, nodes=[], pixels=road_pixels, width=width))
+                print("alleyway type road made !")
             else:
                 if extending_road2:
-                    self.world.assign_pixels_to_road(road_id=self.get_road_from_node(current_node2).id, new_pixels=road_pixels)
+                    self.world.assign_pixels_to_road(road_id=self.world.get_road_from_node(current_node2).id, new_pixels=road_pixels)
                 else:
-                    self.world.assign_pixels_to_road(road_id=self.get_road_from_node(current_node1).id, new_pixels=road_pixels)
+                    self.world.assign_pixels_to_road(road_id=self.world.get_road_from_node(current_node1).id, new_pixels=road_pixels)
             print("ROAD CONNECTED!@!!@!@")
             return
 
@@ -79,18 +80,6 @@ class RoadConnectorAgent(RoadAgent):
     def road_distance(self, start: ivec2, end: ivec2):
         offset = self.world.road_map.rect.middle
         return AStarNumpyArray(self.world.road_map.map, start + offset, end + offset).get_path_length()
-
-    def is_end_node(self, node: ivec2):
-        for road in self.world.roads:
-            if road.nodes[-1] == node or road.nodes[0] == node:
-                return True
-        return False
-
-    def get_road_from_node(self, node: ivec2):
-        for road in self.world.roads:
-            if node in road.nodes:
-                return road
-        return None
 
     def evaluate_location(self, building: Building):
         return np.random.uniform()

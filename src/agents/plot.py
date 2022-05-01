@@ -8,6 +8,7 @@ from typing import List
 class Plot:
     rect: Rect
     door: ivec2
+    road_id: int
 
 
 @dataclass
