@@ -1,5 +1,9 @@
+import math
 from dataclasses import dataclass, field
-from .vectorUtil import Area
+
+from glm import ivec2
+
+from .vectorUtil import Area, Rect
 from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
@@ -28,11 +32,11 @@ class WorldData:
     def __post_init__(self):
         self.world_slice = getWorldSlice(self.area.toRect())
         self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"]
-        self.biomes = self.grid_search_biomes()
-        self.surface_blocks = self.get_surface_blocks()
+        self.biomes = self.__grid_search_biomes()
+        self.surface_blocks = self.__get_surface_blocks()
 
-        self.generate_feature_maps()
-        self.generate_slope_map()
+        self.__generate_feature_maps()
+        self.__generate_slope_map(ignore_trees=True)
 
         if self.debug_plot:
             imgs = [self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
@@ -44,7 +48,7 @@ class WorldData:
                 plt.title(labels[i])
             plt.show()
 
-    def grid_search_biomes(self):
+    def __grid_search_biomes(self):
         biomes = []
         x1, z1, dx, dz = self.world_slice.rect
 
@@ -54,7 +58,7 @@ class WorldData:
                 biomes.append(self.world_slice.getBiomeAt(x, 100, z))
         return list(set(biomes))    # remove duplicate biomes
 
-    def get_surface_blocks(self):
+    def __get_surface_blocks(self):
         # get names of every block on the surface
         x1, z1, dx, dz = self.world_slice.rect
         surface_blocks = [[0]*dz for i in range(dx)]
@@ -64,7 +68,7 @@ class WorldData:
 
         return surface_blocks
 
-    def generate_feature_maps(self):
+    def __generate_feature_maps(self):
         x1, z1, dx, dz = self.world_slice.rect
         self.tree_map = np.zeros((dx, dz))
         self.water_map = np.zeros((dx, dz))
@@ -85,22 +89,58 @@ class WorldData:
 
         self.trees = list(set(self.trees))
 
-    def generate_slope_map(self):
+    def __generate_slope_map(self, ignore_trees=True):
         x1, z1, dx, dz = self.world_slice.rect
         self.slope_map = np.zeros((dx, dz))
 
         for x in range(dx):
             for z in range(dz):
+                if ignore_trees and self.tree_map[x, z] == 1:
+                    continue
 
                 if x - 1 > 0:
-                    self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x - 1, z])
+                    if not (ignore_trees and self.tree_map[x - 1, z] == 1):
+                        self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x - 1, z])
                 if x + 1 < dx:
-                    self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x + 1, z])
+                    if not (ignore_trees and self.tree_map[x + 1, z] == 1):
+                        self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x + 1, z])
 
                 if z - 1 > 0:
-                    self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z - 1])
+                    if not (ignore_trees and self.tree_map[x, z - 1] == 1):
+                        self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z - 1])
                 if z + 1 < dz:
-                    self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z + 1])
+                    if not (ignore_trees and self.tree_map[x, z + 1] == 1):
+                        self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z + 1])
 
         self.slope_map = np.clip(self.slope_map, 0, 1)
 
+    def get_average_height_in_rect(self, rect: Rect):
+        sum = np.sum(self.heightmap[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
+        average = sum / (rect.size.x * rect.size.y)
+        return round(average)
+
+    def get_slope_in_rect(self, rect: Rect):
+        sum = np.sum(self.slope_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
+        average = sum / (rect.size.x * rect.size.y)
+        return average
+
+    def get_water_blocks_in_rect(self, rect: Rect):
+        sum = np.sum(self.water_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
+        return sum
+
+    def get_best_build_location(self, size=50):
+        best_score = -math.inf
+        best_loc = ivec2(0, 0)
+
+        for x in range(0, self.slope_map.shape[0] - size, 10):
+            for z in range(0, self.slope_map.shape[1] - size, 10):
+                rect = Rect(offset=ivec2(x, z), size=ivec2(size, size))
+                score = -self.get_slope_in_rect(rect)
+                score -= self.get_water_blocks_in_rect(rect)
+                if score > best_score:
+                    best_score = score
+                    best_loc = rect.middle
+
+        print("best loc: ", best_loc)
+        print(best_score)
+        return best_loc

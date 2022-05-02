@@ -1,4 +1,7 @@
+import math
 import random
+from operator import itemgetter
+
 from glm import ivec2
 import numpy as np
 from mc.vectorUtil import Rect
@@ -13,46 +16,43 @@ import matplotlib.pyplot as plt
 
 
 class PlotAgent(Agent):
-    def __init__(self, world, plot_size: Range, minimum_road_dist: int, search_radius: Range):
+    def __init__(self, world, minimal_plot_size: ivec2, minimum_eval: float):
         super().__init__(world)
-        self.plot_size = plot_size
-        self.minimum_road_dist = minimum_road_dist
-        self.search_radius = search_radius
+        self.minimum_road_dist = 10
+        self.minimum_eval = minimum_eval
 
         self.max_distance_from_road = 5
-        self.minimal_house_width = 10
-        self.minimal_house_depth = 10
+        self.minimal_house_width = minimal_plot_size.x
+        self.minimal_house_depth = minimal_plot_size.y
         self.maximal_house_depth = 20
 
     def step(self) -> None:
         # try 20 times to find a good plot
-        new_plot = None
+        options = []
         for i in range(20):
-            new_plot = self.intelligent_plot()
+            new_plot, evaluation = self.intelligent_plot()
             if new_plot:
-                break
-        if new_plot is None:
+                if self.collides(new_plot):
+                    continue
+                if not self.is_serviced(new_plot):
+                    continue
+                options.append((new_plot, evaluation))
+
+        if len(options) == 0:
             print("was unable to find new plot")
             return
-        if self.collides(new_plot):
-            return
-        if not self.is_serviced(new_plot):
-            return
 
-        self.commit_plot(new_plot)
-
-    def random_plot(self):
-        plot_size_x = random.randint(self.plot_size.min, self.plot_size.max)
-        plot_size_y = random.randint(self.plot_size.min, self.plot_size.max)
-        plot_size = ivec2(plot_size_x, plot_size_y)
-        plot_center = self.random_start_point()
-        plot_start = plot_center - plot_size / 2
-        return Rect(plot_start, plot_size)
+        (best_plot, best_eval) = max(options, key=itemgetter(1))
+        print("best plot eval: ", best_eval)
+        if best_eval > self.minimum_eval:
+            print("making plot")
+            self.commit_plot(best_plot)
 
     def intelligent_plot(self):
-        random_road_nodes = random.choice(self.world.roads).nodes
+        random_road = random.choice(self.world.roads)
+        random_road_nodes = random_road.nodes
         if len(random_road_nodes) < 2:
-            return
+            return None, 0
 
         # find road section to build next to
         node1_index = random.randrange(len(random_road_nodes))
@@ -60,7 +60,7 @@ class PlotAgent(Agent):
         node1 = random_road_nodes[node1_index]
         node2 = random_road_nodes[node2_index]
 
-        road_id = self.world.get_road_from_node(node1).id
+        road_id = random_road.id
 
         road_vector = node2 - node1
         road_direction = to_unit_vector(road_vector)
@@ -76,7 +76,7 @@ class PlotAgent(Agent):
                     random_point_on_road = random_point_on_road + perpendicular_to_road * i
                     break
             if self.world.road_map.get(random_point_on_road) == 0:
-                return
+                return None, 0
 
         side = random.getrandbits(1)*2 - 1
         build_direction = side * perpendicular_to_road
@@ -89,7 +89,7 @@ class PlotAgent(Agent):
                 break
         if road_edge == ivec2(0, 0):
             # print("unable to find spot next to road")
-            return
+            return None, 0
 
         # check how long the side of the house facing the road can be
         up_space = 0
@@ -99,8 +99,9 @@ class PlotAgent(Agent):
             if up_space + down_space >= self.minimal_house_width:
                 road_edge += i * build_direction
                 break
-            # print("road not straight enough")
-            return
+
+        if up_space + down_space < self.minimal_house_width:
+            return None, 0
 
         road_direction_length = up_space + down_space + 1
         corner1 = road_edge - down_space * road_direction
@@ -111,7 +112,7 @@ class PlotAgent(Agent):
 
         if anti_road_direction_length < self.minimal_house_depth:
             # print("house depth too low")
-            return
+            return None, 0
 
         # total plot size
         plot_size = road_direction_length * abs(road_direction) + anti_road_direction_length * abs(build_direction)
@@ -124,7 +125,10 @@ class PlotAgent(Agent):
         if min(road_direction) < 0:
             corner_offset += up_space*road_direction + down_space * road_direction
 
-        return Plot(Rect(corner1 + corner_offset, plot_size), door=road_edge, road_id=road_id)
+        plot_rect = Rect(corner1 + corner_offset, plot_size)
+        evaluation = self.evaluate_location(plot_rect)
+
+        return Plot(plot_rect, door=road_edge, road_id=road_id), evaluation
 
     def check_road_direction_plot_length(self, road_edge, road_direction):
         up_space = 0
@@ -161,14 +165,6 @@ class PlotAgent(Agent):
                     return i
         return max_perpendicular_length
 
-    def random_start_point(self) -> ivec2:
-        random_road = random.choice(self.world.road_agents).nodes
-        random_node = random.choice(random_road)
-        theta = np.random.uniform()
-        r = random.randint(self.search_radius.min, self.search_radius.max)
-        point = random_node + ivec2(PolarCoords(r, theta).to_cartesian())
-        return point
-
     def collides(self, new_plot):
         sum = 0
         sum += self.world.plot_map.get_rect_sum(new_plot.rect)
@@ -180,6 +176,16 @@ class PlotAgent(Agent):
 
     def commit_plot(self, new_plot):
         self.world.add_plot(new_plot)
+
+    def evaluate_location(self, rect: Rect):
+        offset_rect = Rect(offset=rect.offset + self.world.plot_map.rect.middle, size=rect.size)
+        slope_score = -self.world.world_data.get_slope_in_rect(offset_rect)
+        water_blocks = self.world.world_data.get_water_blocks_in_rect(offset_rect)
+        if water_blocks > 0:
+            print("plot hit water :( - ", water_blocks)
+            return -math.inf
+        return slope_score
+
 
 
 

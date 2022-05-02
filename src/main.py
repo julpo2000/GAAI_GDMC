@@ -53,39 +53,41 @@ def main():
     itf.sendBufferedBlocks()
 
 
-def generate_streets():
+def generate_streets(world_data: WorldData):
     area = getBuildArea()
     print(f"Build area: {area}")
 
     itf = Interface(buffering=True)
-    # center = addY(area.toRect().middle, y=5)
     offset = area.offset
-    offset.y = 5
-    world = World(location_attempts=10, true_world_rect=area.toRect())
+    offset.y = 0
+    world = World(location_attempts=10, true_world_rect=area.toRect(), world_data=world_data)
+    start_location = world_data.get_best_build_location() - world.road_map.rect.middle
     agents: List[Agent] = [
 
-        RoadSplitterAgent(world, Range(16,32), 0.1, split_distance=100, split_angle=0.2, service_distance=14, road_width=4),
-        PlotAgent(world, Range(10,16), 10, Range(12,24)),
-        PlotAgent(world, Range(10, 16), 10, Range(12, 24)),
+        RoadSplitterAgent(world, Range(16,32), 0.1, split_distance=100, split_angle=0.2, service_distance=14,
+                          road_width=4, start_loc=start_location, minumum_eval=-0.1),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
 
     ]
 
     connector_agent = RoadConnectorAgent(world, min_improvement_factor=3)
 
     simulation = AgentSimulator(agents, connector_agent=connector_agent)
+
     for i in range(1):
-        simulation.run(30)
-        world.build_roads(itf, Transform(offset))
+        simulation.run(40)
+        world.build_roads_layout(itf, Transform(offset))
         itf.sendBufferedBlocks()
 
 
 if __name__ == '__main__':
     start = time.time()
-    # test = WorldData(area=getBuildArea(), debug_plot=False)
-    # print(test.biomes)
-    # print(test.trees)
-    # print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
+    world_data = WorldData(area=getBuildArea(), debug_plot=False)
+    print(world_data.biomes)
+    print(world_data.trees)
+    print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
-    generate_streets()
+    generate_streets(world_data)
 
     print("Total time: " + str(time.time() - start) + " seconds")

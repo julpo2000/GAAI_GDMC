@@ -2,6 +2,7 @@ from typing import List
 import numpy as np
 from glm import ivec2, ivec3
 from mc.map_matrix import CenterMappedMatrix
+from mc.worldData import WorldData
 
 from util.polar_coords import PolarCoords
 
@@ -15,7 +16,7 @@ from .plot import Plot, Road
 
 import matplotlib.pyplot as plt
 from gdpc.lookup import COLORS
-
+from mc.static_block_lists import TREE_LOGS
 
 def get_block_type(buildingType: Building.Type):
     if buildingType is Building.Type.Farm:
@@ -39,9 +40,10 @@ class World:
     income = 0
     buildings: List[Building] = []
 
-    def __init__(self, location_attempts: int, true_world_rect: Rect):
+    def __init__(self, location_attempts: int, true_world_rect: Rect, world_data: WorldData):
         self.location_attempts = location_attempts
         self.true_world_rect = true_world_rect
+        self.world_data = world_data
         self.road_map = CenterMappedMatrix(true_world_rect)
         self.plot_map = CenterMappedMatrix(true_world_rect)
         self.road_agents = []
@@ -122,23 +124,31 @@ class World:
 
         itf.transform.pop(transform)
 
-    def build_roads(self, itf: Interface, transform: Transform):
+    def build_roads_layout(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
 
         for road in self.roads:
             for px in road.pixels:
-                placeArea(itf, Area(ivec3(px.x + self.road_map.rect.middle.x, 0, px.y + self.road_map.rect.middle.y), XYZ),
+                offset_px = px + self.road_map.rect.middle
+                height = self.world_data.heightmap[offset_px.x, offset_px.y] - 1
+                placeArea(itf, Area(ivec3(offset_px.x, height, offset_px.y), XYZ),
                           Block(COLORS[road.id % len(COLORS)] + "_wool"))
+                placeArea(itf, Area(ivec3(offset_px.x, height + 1, offset_px.y), XYZ), Block("air"))
 
         for plot in self.plots:
             offset = self.road_map.rect.middle
-            area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=0, sizeY=1)
+            height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
+            area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
             placeArea(itf, area,  Block("red_wool"))
 
-            placeCuboid(itf, first=addY(plot.door + offset, 0), last=addY(plot.door + offset, 0),
+            # TODO cleanly (and fast) remove all the junk from above (and around) plots, trees are tall :(
+            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=3)
+            placeArea(itf, area_air,  Block("air"))  # , replace=TREE_LOGS
+
+            placeCuboid(itf, first=addY(plot.door + offset, height), last=addY(plot.door + offset, height),
                         block=Block("yellow_wool"))
-            placeCuboid(itf, first=addY(plot.rect.middle + offset, 0),
-                        last=addY(plot.rect.middle + offset, 0) + ivec3(1, 0, 1),
+            placeCuboid(itf, first=addY(plot.rect.middle + offset, height),
+                        last=addY(plot.rect.middle + offset, height) + ivec3(1, 0, 1),
                         block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
 
         itf.transform.pop(transform)

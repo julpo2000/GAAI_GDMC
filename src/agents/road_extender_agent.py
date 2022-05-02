@@ -14,7 +14,7 @@ from .plot import Road
 
 
 class RoadExtenderAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, angle_range: int, start: ivec2, road_width: int):
+    def __init__(self, world, search_radius: Range, angle_range: int, start: ivec2, road_width: int, minimum_eval: float):
         super().__init__(world)
         self.search_radius  = search_radius
         self.angle_range   = angle_range
@@ -23,6 +23,7 @@ class RoadExtenderAgent(RoadAgent):
         self.world.road_map.set(start, 1)
         self.road_width = road_width
         self.attempts = 10
+        self.minimum_eval = minimum_eval
 
         self.id = len(self.world.roads) + 1
         self.world.roads.append(Road(id=self.id, nodes=self.nodes, pixels=self.road_pixels, width=self.road_width))
@@ -73,6 +74,11 @@ class RoadExtenderAgent(RoadAgent):
 
             road_pixels = line_to_pixels(road_pixel_range, self.road_width)
 
+            evaluation = self.evaluate_location(road_pixels)
+            if evaluation < self.minimum_eval:
+                attempt += 1
+                continue
+
             if not self.collides(road_pixels): #True: #not self.world.road_map.line_collides(end_node, new_segment):
                 for i, px in enumerate(road_pixels):
                     self.world.road_map.set(px, 1)
@@ -89,5 +95,3 @@ class RoadExtenderAgent(RoadAgent):
             else:
                 attempt += 1
 
-    def evaluate_location(self, building: Building):
-        return np.random.uniform()

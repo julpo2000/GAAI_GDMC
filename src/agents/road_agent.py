@@ -1,7 +1,9 @@
+import math
 from typing import List
 
 from glm import ivec2
 
+from agents.building import Building
 from mc.vectorUtil import Rect
 from .agent import Agent
 import numpy as np
@@ -45,10 +47,26 @@ class RoadAgent(Agent):
 
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
 
-
     def push_angle_back_to_grid(self, theta: float):
         if 0.125 > theta % 0.25 > 0.05:
             return theta - 0.08
         if 0.2 > theta % 0.25 > 0.125:
             return theta + 0.08
         return theta
+
+    def evaluate_location(self, road_pixels: List[ivec2]):
+        slope_score = 0
+        water = 0
+        for px in road_pixels:
+            offset_px = px + self.world.road_map.rect.middle
+            slope_score -= self.world.world_data.slope_map[offset_px.x, offset_px.y]
+            water += self.world.world_data.water_map[offset_px.x, offset_px.y]
+
+        if water > 0:
+            print("road touched water, TODO: bridge?")
+            return -math.inf
+
+        slope_score /= len(road_pixels)
+        return slope_score
+
+

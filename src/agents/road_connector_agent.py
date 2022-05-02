@@ -81,5 +81,4 @@ class RoadConnectorAgent(RoadAgent):
         offset = self.world.road_map.rect.middle
         return AStarNumpyArray(self.world.road_map.map, start + offset, end + offset).get_path_length()
 
-    def evaluate_location(self, building: Building):
-        return np.random.uniform()
+
