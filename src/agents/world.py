@@ -9,14 +9,14 @@ from util.polar_coords import PolarCoords
 from mc.vectorUtil import XYZ, Area, length, length2, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeCuboid
+from mc.geometry import placeArea, placeCuboid, placeList
 
 from .building import Building
 from .plot import Plot, Road
 
 import matplotlib.pyplot as plt
 from gdpc.lookup import COLORS
-from mc.static_block_lists import TREE_LOGS
+from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS
 
 def get_block_type(buildingType: Building.Type):
     if buildingType is Building.Type.Farm:
@@ -135,15 +135,19 @@ class World:
                           Block(COLORS[road.id % len(COLORS)] + "_wool"))
                 placeArea(itf, Area(ivec3(offset_px.x, height + 1, offset_px.y), XYZ), Block("air"))
 
+                area_air = Area(addY(offset_px, height + 1), ivec3(1, 40, 1)).inner
+                blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
+                placeList(itf, blocks_to_replace, Block("air"))
+
         for plot in self.plots:
             offset = self.road_map.rect.middle
             height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
             area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
             placeArea(itf, area,  Block("red_wool"))
 
-            # TODO cleanly (and fast) remove all the junk from above (and around) plots, trees are tall :(
-            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=3)
-            placeArea(itf, area_air,  Block("air"))  # , replace=TREE_LOGS
+            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=40).inner
+            blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
+            placeList(itf, blocks_to_replace,  Block("air"))
 
             placeCuboid(itf, first=addY(plot.door + offset, height), last=addY(plot.door + offset, height),
                         block=Block("yellow_wool"))

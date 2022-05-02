@@ -1,7 +1,7 @@
 import math
 from dataclasses import dataclass, field
 
-from glm import ivec2
+from glm import ivec2, ivec3
 
 from .vectorUtil import Area, Rect
 from typing import Union, Optional, List
@@ -38,8 +38,6 @@ class WorldData:
         self.__generate_feature_maps()
         self.__generate_slope_map()
 
-        plt.imshow(self.heightmap, origin="lower")
-        plt.show()
 
         if self.debug_plot:
             imgs = [self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
@@ -145,3 +143,20 @@ class WorldData:
         print("best loc: ", best_loc)
         print(best_score)
         return best_loc
+
+    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str]):
+        x1, z1, dx, dz = self.world_slice.rect
+        tested_positive = []
+        for block in blocks_to_check:
+            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) in types:
+                tested_positive.append(block)
+        return tested_positive
+
+    def get_non_air_blocks(self, blocks_to_check: List[ivec3]):
+        x1, z1, dx, dz = self.world_slice.rect
+        tested_positive = []
+        for block in blocks_to_check:
+            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) != 'minecraft:air':
+                tested_positive.append(block)
+        return tested_positive
+

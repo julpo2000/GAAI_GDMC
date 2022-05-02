@@ -45,6 +45,11 @@ def placeRect(itf: Interface, rect: Rect, y: int, block: Block, rotation: int = 
     placeArea(itf, rect.toArea(y, 1), block, rotation, replace, hollow)
 
 
+def placeList(itf: Interface, block_list: List[ivec3], block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
+    for block_pos in block_list:
+        placeCuboid(itf, block_pos, block_pos, block, rotation, replace, hollow)
+
+
 def placeCheckeredCuboid(itf: Interface, first: ivec3, last: ivec3, block1: Block, block2: Block = Block("minecraft:air"), rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
     placeCheckeredArea(itf, areaBetween(first, last), block1, block2, rotation, replace)
 
