@@ -14,25 +14,23 @@ from .plot import Road
 
 
 class RoadExtenderAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, angle_range: int, start: ivec2, road_width: int, minimum_eval: float):
+    def __init__(self, world, search_radius: Range, nodes: List[ivec2], pixels: List[ivec2], road_width: int, minimum_eval: float):
         super().__init__(world)
         self.search_radius  = search_radius
-        self.angle_range   = angle_range
-        self.nodes: List[ivec2] = [start]
-        self.road_pixels = [start]
-        self.world.road_map.set(start, 1)
+        self.nodes: List[ivec2] = nodes
         self.road_width = road_width
         self.attempts = 10
         self.minimum_eval = minimum_eval
 
         self.id = len(self.world.roads) + 1
-        self.world.roads.append(Road(id=self.id, nodes=self.nodes, pixels=self.road_pixels, width=self.road_width))
+        self.world.roads.append(Road(id=self.id, nodes=self.nodes, pixels=pixels, width=self.road_width))
+        self.world.process_new_road_pixels(road_id=self.id, new_pixels=pixels, nodes=[])
 
     def random_segment(self, neighbour: PolarCoords = None):
         r = np.random.uniform(self.search_radius.min, self.search_radius.max)
         
         if neighbour:
-            theta = np.random.uniform(-self.angle_range, self.angle_range) # + random.choice([0, 0.25, 0.5])
+            theta = np.random.uniform(low=-0.1, high=0.1)  # + random.choice([0, 0.25, 0.5])
             theta += neighbour.theta
             theta = self.push_angle_back_to_grid(theta)
 
@@ -80,17 +78,8 @@ class RoadExtenderAgent(RoadAgent):
                 continue
 
             if not self.collides(road_pixels): #True: #not self.world.road_map.line_collides(end_node, new_segment):
-                for i, px in enumerate(road_pixels):
-                    self.world.road_map.set(px, 1)
-                    self.road_pixels.append(px)
 
-                if end_node is self.nodes[-1]:
-                    self.nodes.append(new_segment)
-                else:
-                    self.nodes.insert(0, new_segment)
-
-                self.world.road_nodes.append(new_segment)
-                self.world.assign_pixels_to_road(self.id, road_pixels)
+                self.world.process_new_road_pixels(self.id, road_pixels, nodes=[end_node, new_segment])
                 return
             else:
                 attempt += 1

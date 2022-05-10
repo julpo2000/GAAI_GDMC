@@ -22,7 +22,7 @@ class Agent:
         self.world.buildings.append(best_building)
         return True
 
-    def evaluate_location(self, building: Building) -> float:
+    def evaluate_location(self, building: Building, height) -> float:
         raise NotImplementedError()
 
     def is_in_build_area(self, point: ivec2, margin=5):

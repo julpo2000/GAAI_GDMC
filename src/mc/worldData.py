@@ -8,7 +8,7 @@ from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
 import numpy as np
-from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS
+from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS
 import matplotlib.pyplot as plt
 
 
@@ -37,7 +37,6 @@ class WorldData:
         self.surface_blocks = self.__get_surface_blocks()
         self.__generate_feature_maps()
         self.__generate_slope_map()
-
 
         if self.debug_plot:
             imgs = [self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
@@ -120,8 +119,8 @@ class WorldData:
 
     def get_slope_in_rect(self, rect: Rect):
         sum = np.sum(self.slope_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
-        average = sum / (rect.size.x * rect.size.y)
-        return average
+        # average = sum / (rect.size.x * rect.size.y)
+        return sum
 
     def get_water_blocks_in_rect(self, rect: Rect):
         sum = np.sum(self.water_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
@@ -156,7 +155,7 @@ class WorldData:
         x1, z1, dx, dz = self.world_slice.rect
         tested_positive = []
         for block in blocks_to_check:
-            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) != 'minecraft:air':
+            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) not in AIR_BLOCKS:
                 tested_positive.append(block)
         return tested_positive
 

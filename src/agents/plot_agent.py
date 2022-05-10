@@ -70,6 +70,10 @@ class PlotAgent(Agent):
 
         perpendicular_to_road = perpendicular(road_direction)
 
+        offset = self.world.plot_map.rect.middle
+        height = random_road.get_pixel_height(node1=node1 + offset, node2=node2 + offset,
+                                              pixel=random_point_on_road + offset,
+                                              world_data=self.world.world_data)
         if self.world.road_map.get(random_point_on_road) == 0:
             for i in range(-4, 5):
                 if self.world.road_map.get(random_point_on_road + perpendicular_to_road * i) == 1:
@@ -107,28 +111,40 @@ class PlotAgent(Agent):
         corner1 = road_edge - down_space * road_direction
 
         # check how "deep" the house can be in the direction away from the road
-        anti_road_direction_length = self.check_availible_plot_size(corner1, road_direction, build_direction,
+        max_build_depth = self.check_availible_plot_size(corner1, road_direction, build_direction,
                                                                     road_direction_length, self.maximal_house_depth)
 
-        if anti_road_direction_length < self.minimal_house_depth:
+        if max_build_depth < self.minimal_house_depth:
             # print("house depth too low")
             return None, 0
 
-        # total plot size
-        plot_size = road_direction_length * abs(road_direction) + anti_road_direction_length * abs(build_direction)
+        best_rect = None
+        best_evaluation = -math.inf
 
-        # finding corner with smallest coords so we can define the rect.
-        corner_offset = ivec2(0, 0)
+        for i in range(self.minimal_house_depth, max_build_depth):
+            # total plot size
+            plot_size = road_direction_length * abs(road_direction) + max_build_depth * abs(build_direction)
 
-        if min(build_direction) < 0:
-            corner_offset += (plot_size - 1)*build_direction
-        if min(road_direction) < 0:
-            corner_offset += up_space*road_direction + down_space * road_direction
+            # finding corner with smallest coords so we can define the rect.
+            corner_offset = ivec2(0, 0)
 
-        plot_rect = Rect(corner1 + corner_offset, plot_size)
-        evaluation = self.evaluate_location(plot_rect)
+            if min(build_direction) < 0:
+                corner_offset += (plot_size - 1)*build_direction
+            if min(road_direction) < 0:
+                corner_offset += up_space*road_direction + down_space * road_direction
 
-        return Plot(plot_rect, door=road_edge, road_id=road_id), evaluation
+            plot_rect = Rect(corner1 + corner_offset, plot_size)
+
+            evaluation = self.evaluate_location(plot_rect, height)
+
+            if evaluation > best_evaluation:
+                best_rect = plot_rect
+                best_evaluation = evaluation
+
+        if best_rect is None:
+            return None, 0
+
+        return Plot(best_rect, door=road_edge, road_id=road_id, height=height), best_evaluation
 
     def check_road_direction_plot_length(self, road_edge, road_direction):
         up_space = 0
@@ -177,14 +193,22 @@ class PlotAgent(Agent):
     def commit_plot(self, new_plot):
         self.world.add_plot(new_plot)
 
-    def evaluate_location(self, rect: Rect):
+    def evaluate_location(self, rect: Rect, height):
         offset_rect = Rect(offset=rect.offset + self.world.plot_map.rect.middle, size=rect.size)
-        slope_score = -self.world.world_data.get_slope_in_rect(offset_rect)
-        water_blocks = self.world.world_data.get_water_blocks_in_rect(offset_rect)
-        if water_blocks > 0:
-            print("plot hit water :( - ", water_blocks)
-            return -math.inf
-        return slope_score
+        plot_size = rect.size[0]*rect.size[1]
+
+        slope_score = -self.world.world_data.get_slope_in_rect(offset_rect) / plot_size
+        water_blocks = -self.world.world_data.get_water_blocks_in_rect(offset_rect) * 0.1
+        size_score = plot_size * 0.001
+        height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(offset_rect) - height - 1)
+        # print("height score: ", height_score)
+        # if water_blocks > 0:
+        #     # print("plot hit water :( - ", water_blocks)
+        #     return -math.inf
+
+        score = slope_score + water_blocks + size_score + height_score
+        return score
+
 
 
 

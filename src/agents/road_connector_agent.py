@@ -2,6 +2,8 @@ import random
 from typing import List
 from glm import ivec2, vec2
 import numpy as np
+
+from agents.road_extender_agent import RoadExtenderAgent
 from mc.vectorUtil import line_to_pixels, length2
 
 from util.polar_coords import PolarCoords
@@ -15,19 +17,24 @@ from .plot import Road
 
 
 class RoadConnectorAgent(RoadAgent):
-    def __init__(self, world, min_improvement_factor=3):
+    def __init__(self, world, min_improvement_factor, search_radius: Range, minimum_eval: float):
         super().__init__(world)
+        self.search_radius = search_radius
+        self.minimum_eval = minimum_eval
         self.min_improvement_factor = min_improvement_factor
 
     def step(self):
-        if len(self.world.road_nodes) < 5:
+        all_nodes = []
+        for road in self.world.roads:
+            all_nodes += road.nodes
+        if len(all_nodes) < 5:
             return
 
         best_improvement_factor = 0
         current_node1 = None
         current_node2 = None
-        for node1 in self.world.road_nodes:
-            for node2 in self.world.road_nodes:
+        for node1 in all_nodes:
+            for node2 in all_nodes:
                 if node1 != node2:
                     direct_distance = self.direct_distance(node1, node2)
                     if direct_distance > 80:
@@ -43,33 +50,39 @@ class RoadConnectorAgent(RoadAgent):
         if best_improvement_factor < self.min_improvement_factor:
             return
 
-        width = self.world.get_road_from_node(current_node1).width - 1
+        road1 = self.world.get_road_from_node(current_node1)
+        road2 = self.world.get_road_from_node(current_node2)
+
+        width = road1.width - 1
         new_road = True
         extending_road2 = False
-        if self.world.is_end_node(current_node1):
+        if current_node1 in [road1.nodes[0], road1.nodes[-1]]:
             new_road = False
-            width = self.world.get_road_from_node(current_node1).width
+            width = road1.width
 
-        if self.world.is_end_node(current_node2):
+        if current_node2 in [road2.nodes[0], road2.nodes[-1]]:
             new_road = False
-            width = self.world.get_road_from_node(current_node2).width
             extending_road2 = True
+            width = road2.width
 
         road_pixel_range: Range[ivec2] = Range(current_node1, current_node2)
         road_pixels = line_to_pixels(road_pixel_range, width)
 
         if not self.collides(road_pixels, bulldoze=True):
-            for i, px in enumerate(road_pixels):
-                self.world.road_map.set(px, 1)
-
             if new_road:
-                self.world.roads.append(Road(id=len(self.world.roads) + 1, nodes=[], pixels=road_pixels, width=width))
+                new_agent = RoadExtenderAgent(self.world, self.search_radius,
+                                              nodes=[current_node1, current_node2], pixels=road_pixels,
+                                              road_width=width, minimum_eval=self.minimum_eval)
+                self.world.road_agents.append(new_agent)
+
                 print("alleyway type road made !")
             else:
                 if extending_road2:
-                    self.world.assign_pixels_to_road(road_id=self.world.get_road_from_node(current_node2).id, new_pixels=road_pixels)
+                    self.world.process_new_road_pixels(road_id=road2.id, new_pixels=road_pixels,
+                                                       nodes=[current_node2, current_node1])
                 else:
-                    self.world.assign_pixels_to_road(road_id=self.world.get_road_from_node(current_node1).id, new_pixels=road_pixels)
+                    self.world.process_new_road_pixels(road_id=road1.id, new_pixels=road_pixels,
+                                                       nodes=[current_node1, current_node2])
             print("ROAD CONNECTED!@!!@!@")
             return
 

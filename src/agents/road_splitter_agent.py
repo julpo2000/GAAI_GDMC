@@ -15,11 +15,10 @@ from .building import Building
 
 
 class RoadSplitterAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, angle_range, split_distance: int, split_angle: float,
-                 service_distance: int, road_width: int, start_loc, minumum_eval: float):
+    def __init__(self, world, search_radius: Range, split_distance: int, split_angle: float,
+                 service_distance: int, road_width: int, start_loc, minimum_eval: float):
         super().__init__(world)
         self.search_radius  = search_radius
-        self.angle_range   = angle_range
         self.split_angle = split_angle
         self.split_distance = split_distance
         self.splits: ivec2 = []
@@ -27,7 +26,7 @@ class RoadSplitterAgent(RoadAgent):
         self.road_width = road_width
         self.max_split_attemps = 10
         self.start_loc = start_loc
-        self.minimum_eval = minumum_eval
+        self.minimum_eval = minimum_eval
 
     def step(self):
         # Process existing roads.
@@ -35,8 +34,9 @@ class RoadSplitterAgent(RoadAgent):
             agent.step()
         # Add new roads.
         if len(self.world.road_agents) == 0:
-            agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, self.start_loc,
-                                      self.road_width, self.minimum_eval)
+            agent = RoadExtenderAgent(self.world, self.search_radius, nodes=[self.start_loc],
+                                      pixels=[self.start_loc], road_width=self.road_width,
+                                      minimum_eval=self.minimum_eval)
             self.world.road_agents.append(agent)
         else:
             attempt = 0
@@ -81,15 +81,11 @@ class RoadSplitterAgent(RoadAgent):
                         continue
 
                     if not self.collides(road_pixels, bulldoze=True):
-                        new_agent = RoadExtenderAgent(self.world, self.search_radius, self.angle_range, node,
-                                                      self.road_width - 1, self.minimum_eval)
-                        for px in road_pixels[1:]:
-                            new_agent.world.road_map.set(px, 1)
-                            new_agent.road_pixels.append(px)
+                        new_agent = RoadExtenderAgent(self.world, self.search_radius, nodes=[node, new_segment],
+                                                      pixels=road_pixels, road_width=self.road_width - 1,
+                                                      minimum_eval=self.minimum_eval)
 
-                        new_agent.nodes.append(new_segment)
                         self.world.road_agents.append(new_agent)
-                        self.world.road_nodes.append(new_segment)
                         self.splits.append(node)
                         return
 

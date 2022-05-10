@@ -62,16 +62,20 @@ def generate_streets(world_data: WorldData):
     offset.y = 0
     world = World(location_attempts=10, true_world_rect=area.toRect(), world_data=world_data)
     start_location = world_data.get_best_build_location() - world.road_map.rect.middle
+
+    road_length = Range(16, 32)
+    min_road_eval = -0.3
     agents: List[Agent] = [
 
-        RoadSplitterAgent(world, Range(16,32), 0.1, split_distance=100, split_angle=0.2, service_distance=14,
-                          road_width=4, start_loc=start_location, minumum_eval=-0.1),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
+        RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
+                          road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.5),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
 
     ]
 
-    connector_agent = RoadConnectorAgent(world, min_improvement_factor=3)
+    connector_agent = RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
+                                         minimum_eval=min_road_eval)
 
     simulation = AgentSimulator(agents, connector_agent=connector_agent)
 
@@ -91,3 +95,6 @@ if __name__ == '__main__':
     generate_streets(world_data)
 
     print("Total time: " + str(time.time() - start) + " seconds")
+
+# /setbuildarea ~ 1 ~ ~200 ~40 ~200
+

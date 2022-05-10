@@ -18,3 +18,7 @@ MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
                   'minecraft:crimson_planks', 'minecraft:warped_planks',
                   'minecraft:cut_sandstone', 'minecraft:smooth_sandstone',
                   'minecraft:hay_block' + 'minecraft:farmland') + ARTIFICIAL
+
+
+AIR_BLOCKS = ('minecraft:air', 'minecraft:void_air', 'minecraft:cave_air')
+

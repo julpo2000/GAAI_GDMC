@@ -1,3 +1,4 @@
+import copy
 from typing import List
 import numpy as np
 from glm import ivec2, ivec3
@@ -12,11 +13,12 @@ from mc.interface import Interface
 from mc.geometry import placeArea, placeCuboid, placeList
 
 from .building import Building
-from .plot import Plot, Road
+from .plot import Plot, Road, RoadPiece
 
 import matplotlib.pyplot as plt
 from gdpc.lookup import COLORS
-from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS
+from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS, AIR_BLOCKS
+
 
 def get_block_type(buildingType: Building.Type):
     if buildingType is Building.Type.Farm:
@@ -49,7 +51,6 @@ class World:
         self.road_agents = []
 
         self.plots = []
-        self.road_nodes = []
         self.roads = []
 
     def add_plot(self, plot: Plot):
@@ -126,26 +127,24 @@ class World:
 
     def build_roads_layout(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
-
+        offset = self.road_map.rect.middle
+        print("roads: ", self.roads)
         for road in self.roads:
-            for px in road.pixels:
-                offset_px = px + self.road_map.rect.middle
-                height = self.world_data.heightmap[offset_px.x, offset_px.y] - 1
-                placeArea(itf, Area(ivec3(offset_px.x, height, offset_px.y), XYZ),
-                          Block(COLORS[road.id % len(COLORS)] + "_wool"))
-                placeArea(itf, Area(ivec3(offset_px.x, height + 1, offset_px.y), XYZ), Block("air"))
+            locations = road.generate_road_pixel_heights(world_data=self.world_data, offset=offset)
+            placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
 
-                area_air = Area(addY(offset_px, height + 1), ivec3(1, 40, 1)).inner
+            for px in locations:
+                area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
                 blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
                 placeList(itf, blocks_to_replace, Block("air"))
 
         for plot in self.plots:
-            offset = self.road_map.rect.middle
             height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
+            height = plot.height
             area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
             placeArea(itf, area,  Block("red_wool"))
 
-            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=40).inner
+            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=10).inner
             blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
             placeList(itf, blocks_to_replace,  Block("air"))
 
@@ -157,10 +156,28 @@ class World:
 
         itf.transform.pop(transform)
 
-    def assign_pixels_to_road(self, road_id, new_pixels):
+    def process_new_road_pixels(self, road_id, new_pixels, nodes):
+        for px in new_pixels:
+            self.road_map.set(px, 1)
+
         for road in self.roads:
             if road.id == road_id:
                 road.pixels += new_pixels
+
+                if nodes:
+                    road.road_pieces.append(RoadPiece(nodes=nodes, pixels=new_pixels))
+                else:
+                    if len(road.nodes) == 2:
+                        road.road_pieces.append(RoadPiece(nodes=copy.deepcopy(road.nodes), pixels=new_pixels))
+
+                if nodes:
+                    if nodes[0] == road.nodes[0]:
+                        road.nodes.insert(0, nodes[1])
+                    elif nodes[0] == road.nodes[-1]:
+                        road.nodes.append(nodes[1])
+                    else:
+                        print("bug in world.py process_new_road_pixels @#$()$#&*(#$&*(&#$(*&()*#$()&*#$)&(*#$)&@#$")
+
 
     def update_nodes_of_road(self, road_id, node_list):
         for road in self.roads:
