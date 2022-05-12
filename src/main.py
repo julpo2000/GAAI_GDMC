@@ -36,7 +36,7 @@ def main():
 
     world = World(location_attempts=10)
     agents: List[Agent] = [
-        
+
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
         ResidentialAgent  (world, population_bonus=3, size=2),
         IndustryAgent     (world, production=3, workers=3, income=5, size=4),
@@ -65,19 +65,19 @@ def generate_streets(world_data: WorldData):
     start_location = world_data.get_best_build_location() - world.road_map.rect.middle
 
     road_length = Range(16, 32)
-    min_road_eval = -0.3
-    structure_agents: List[Agent] = [
+    min_road_eval = -0.1
+    agents: List[Agent] = [
 
         RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.5),
+        # PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.5),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
     ]
 
     connector_agent = RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                                          minimum_eval=min_road_eval)
 
-    blueprint_simulation = AgentSimulator(structure_agents, connector_agent=connector_agent)
+    blueprint_simulation = AgentSimulator(agents, connector_agent=connector_agent)
     structure_agents: List[Agent] = [
         
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
@@ -89,9 +89,9 @@ def generate_streets(world_data: WorldData):
     structure_simulation = AgentSimulator(structure_agents)
 
     for i in range(1):
-        blueprint_simulation.run(40)
+        blueprint_simulation.run(10)
         world.build_roads_layout(itf, Transform(offset))
-        structure_simulation.run(40)
+        structure_simulation.run(10)
         world.build(itf, Transform(center))
         itf.sendBufferedBlocks()
 
@@ -108,4 +108,3 @@ if __name__ == '__main__':
     print("Total time: " + str(time.time() - start) + " seconds")
 
 # /setbuildarea ~ 1 ~ ~200 ~40 ~200
-
