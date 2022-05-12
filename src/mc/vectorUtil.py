@@ -285,11 +285,22 @@ def areaBetween(cornerA: ivec3, cornerB: ivec3):
     return Area(first, last - first + 1)
 
 
+def rotateSize2D(size: ivec2, rotation: int):
+    """ Returns the size of a rect of size [size] that has been rotated under [rotation] """
+    return ivec2(size.y, size.x) if rotation in [1, 3] else size
+
+
+def rotateSize3D(size: ivec3, rotation: int):
+    """ Returns the size of an area of size [size] that has been rotated under [rotation] """
+    return addY(rotateSize2D(dropY(size), rotation), size.y)
+
+
 def rotatedAreaTransform(area: Area, rotation: int):
     """
-    Returns a transform that maps the area <(0,0,0) - [area].size> to [area], under [rotation].
-    If [area] is not square in the XZ-plane, the mapping is not perfect. However, (0,0,0) will
-    always be mapped to a corner of [area].
+    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size)> to [area],
+    under [rotation].
+    Note that rotateSize3D([area].size) == [area].size iff [area] is square in the XZ-plane or
+    [rotation] is 0 or 2
     """
     return Transform(
         translation = area.offset + ivec3(
