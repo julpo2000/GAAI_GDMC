@@ -5,7 +5,7 @@ from .agent import Agent
 
 
 class AgentSimulator:
-    def __init__(self, agents: List[Agent], connector_agent: Agent):
+    def __init__(self, agents: List[Agent], connector_agent: Agent = None):
         self.agents = agents
         self.connector_agent = connector_agent
 
@@ -15,5 +15,5 @@ class AgentSimulator:
             for agent in self.agents:
                 agent.step()
 
-            if i % 5 == 0:
+            if self.connector_agent and i % 5 == 0:
                 self.connector_agent.step()

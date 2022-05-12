@@ -121,7 +121,7 @@ class World:
 
         for building in self.buildings:
             block_type = get_block_type(building.type)
-            placeArea(itf, building.rect.toArea(sizeY=1), Block(block_type))
+            placeArea(itf, building.plot.rect.toArea(sizeY=1), Block(block_type))
 
         itf.transform.pop(transform)
 

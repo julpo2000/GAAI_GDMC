@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum, auto
+from agents.plot import Plot
 
 # from util.polar_coords import PolarCoords
 
@@ -20,7 +21,7 @@ class Building:
     #     self.coords = polar_coords.to_cartesian()
     #     self.radius = radius
 
-    rect: Rect
+    plot: Plot
     type: Type
 
     # def is_colliding(self, other) -> bool:
