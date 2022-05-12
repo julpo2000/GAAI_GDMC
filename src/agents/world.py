@@ -121,7 +121,7 @@ class World:
 
         for building in self.buildings:
             block_type = get_block_type(building.type)
-            placeArea(itf, building.rect.toArea(sizeY=1), Block(block_type))
+            placeArea(itf, building.plot.rect.toArea(sizeY=1), Block(block_type))
 
         itf.transform.pop(transform)
 
@@ -179,22 +179,8 @@ class World:
                         print("bug in world.py process_new_road_pixels @#$()$#&*(#$&*(&#$(*&()*#$()&*#$)&(*#$)&@#$")
 
 
-    def update_nodes_of_road(self, road_id, node_list):
-        for road in self.roads:
-            if road.id == road_id:
-                road.nodes = node_list
-
-    def is_end_node(self, node: ivec2):
-        for road in self.roads:
-            if len(road.nodes) < 1:
-                continue
-            if road.nodes[-1] == node or road.nodes[0] == node:
-                return True
-        return False
-
     def get_road_from_node(self, node: ivec2):
         for road in self.roads:
             if node in road.nodes:
                 return road
         return None
-

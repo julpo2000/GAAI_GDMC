@@ -26,7 +26,7 @@ class IndustryAgent(Agent):
     def evaluate_location(self, building: Building):
         score = np.random.uniform()
         for other in self.world.buildings:
-            dist = distance(other.rect.offset, building.rect.offset)
+            dist = distance(other.plot.rect.offset, building.plot.rect.offset)
             # if distance > location.size*5:
             #     continue
             if other.type is Building.Type.Industry:
