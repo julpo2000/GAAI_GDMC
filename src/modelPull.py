@@ -6,7 +6,7 @@ import argparse
 from glm import ivec3
 
 from util.util import eprint
-from mc.vectorUtil import Area, rotatedAreaTransform, areaBetween
+from mc.vectorUtil import Area, rotateSize3D, rotatedAreaTransform, areaBetween
 from mc.interface import getBuildArea, getWorldSlice
 from mc.block import Block
 from mc.model import Model
@@ -18,7 +18,7 @@ def dumpModel(area: Area, rotation: int, filteredBlocks: List[str], filteredBloc
     worldSlice = getWorldSlice(area.toRect())
     transform = rotatedAreaTransform(area, rotation)
 
-    model = Model(area.size if rotation in [0,2] else area.size.zyx)
+    model = Model(rotateSize3D(area.size, rotation))
 
     for vec in area.inner:
         blockCompound = worldSlice.getBlockCompoundAt(vec.x, vec.y, vec.z)
