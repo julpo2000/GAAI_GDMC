@@ -26,7 +26,7 @@ class Agent:
     def evaluate_location(self, building: Building, height) -> float:
         raise NotImplementedError()
 
-    def is_in_build_area(self, point: ivec2, margin=5):
+    def is_in_build_area(self, point: ivec2, margin=10):
         if point.x + self.world.road_map.rect.middle.x + margin >= self.world.true_world_rect.size.x:
             return False
 

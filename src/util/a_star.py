@@ -87,10 +87,11 @@ class AStarRoadPath(AStar):
 
     @abstractmethod
     def distance_between(self, n1, n2):
-        base_cost = 0.01
-        slope_cost = self.world_data.slope_map[n2.x, n2.y]
-        print(slope_cost)
-        return base_cost + slope_cost
+        base_cost = 1
+        slope_cost = 10*self.world_data.slope_map[n2.x, n2.y]
+        road_cost = 0 if self.road_map[n2.x, n2.y] == 0 else -1
+        # print(slope_cost)
+        return base_cost + slope_cost + road_cost
 
     @abstractmethod
     def heuristic_cost_estimate(self, current, goal):
