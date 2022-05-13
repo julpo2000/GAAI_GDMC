@@ -4,10 +4,12 @@ from time import sleep
 from typing import List
 
 from glm import ivec2, ivec3
+
+from agents.plot import Road
 from agents.plot_agent import PlotAgent
 from mc.geometry import placeList
 
-from mc.vectorUtil import Transform, addY, vecString, line_to_pixels
+from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area
 from mc.interface import Interface, getBuildArea
 from mc.worldData import WorldData
 from agents.world import World
@@ -24,7 +26,7 @@ from util.range import Range
 import time
 import numpy as np
 import matplotlib.pyplot as plt
-from util.a_star import AStarRoadPath
+from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
 from mc.block import Block
 
 
@@ -92,7 +94,7 @@ def generate_streets(world_data: WorldData):
     structure_simulation = AgentSimulator(structure_agents)
 
     for i in range(1):
-        blueprint_simulation.run(30)
+        blueprint_simulation.run(35)
         world.build_roads_layout(itf, Transform(offset))
         # structure_simulation.run(10)
         # world.build(itf, Transform(center))
@@ -123,7 +125,39 @@ def test_road_a_star(world, world_data):
 
     itf.transform.pop(Transform(offset))
 
-    return
+
+def test_advanced_road_a_star(world, world_data):
+    area = getBuildArea()
+    build_rect = area.toRect()
+    start_point = ivec2(10, 10)
+    end_point = build_rect.size - ivec2(10, 10)
+    AStarAgent = AStarRoadPathAdvanced(road_map=world.road_map.map, building_map=world.plot_map.map,
+                                       world_data=world_data, start=start_point, goal=end_point, road_width=2,
+                                       road_piece_length=10)
+    road_pieces = AStarAgent.get_path()
+    all_nodes = []
+    all_pixels = []
+    for piece in road_pieces:
+        all_nodes.append(piece.nodes[1])
+        all_pixels.append(piece.pixels)
+
+    road = Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
+
+
+    itf = Interface(buffering=True)
+    offset = area.offset
+    offset.y = 0
+    itf.transform.push(Transform(offset))
+
+    locations = road.generate_road_pixel_heights(world_data=world_data, offset=ivec2(0, 0))
+    placeList(itf, locations, Block("cobblestone"))
+
+    for px in locations:
+        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air)
+        placeList(itf, blocks_to_replace, Block("air"))
+
+    itf.transform.pop(Transform(offset))
 
 
 if __name__ == '__main__':
@@ -135,7 +169,7 @@ if __name__ == '__main__':
 
     world = generate_streets(world_data)
 
-    test_road_a_star(world, world_data)
+    test_advanced_road_a_star(world, world_data)
 
     print("Total time: " + str(time.time() - start) + " seconds")
 

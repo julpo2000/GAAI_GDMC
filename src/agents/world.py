@@ -118,7 +118,7 @@ class World:
     def build_roads_layout(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
         offset = self.road_map.rect.middle
-        print("roads: ", self.roads)
+
         for road in self.roads:
             locations = road.generate_road_pixel_heights(world_data=self.world_data, offset=offset)
             placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
@@ -132,22 +132,22 @@ class World:
             height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
             height = plot.height
 
-            rect = Rect(plot.rect.offset + offset, plot.rect.size)
-            debugHouse = DebugHouse()
-            debugHouse.build(itf, rect, height, plot.door - plot.rect.offset)
+            # rect = Rect(plot.rect.offset + offset, plot.rect.size)
+            # debugHouse = DebugHouse()
+            # debugHouse.build(itf, rect, height, plot.door - plot.rect.offset)
 
-            # area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
-            # placeArea(itf, area,  Block("red_wool"))
+            area = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+            placeArea(itf, area,  Block("red_wool"))
 
-            # area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=10).inner
-            # blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
-            # placeList(itf, blocks_to_replace, Block("air"))
+            area_air = Rect(plot.rect.offset + offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=10).inner
+            blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
+            placeList(itf, blocks_to_replace, Block("air"))
 
-            # placeCuboid(itf, first=addY(plot.door + offset, height), last=addY(plot.door + offset, height),
-            #             block=Block("yellow_wool"))
-            # placeCuboid(itf, first=addY(plot.rect.middle + offset, height),
-            #             last=addY(plot.rect.middle + offset, height) + ivec3(1, 0, 1),
-            #             block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
+            placeCuboid(itf, first=addY(plot.door + offset, height), last=addY(plot.door + offset, height),
+                        block=Block("yellow_wool"))
+            placeCuboid(itf, first=addY(plot.rect.middle + offset, height),
+                        last=addY(plot.rect.middle + offset, height) + ivec3(1, 0, 1),
+                        block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
 
         itf.transform.pop(transform)
 

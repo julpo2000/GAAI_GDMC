@@ -5,6 +5,9 @@ import numpy as np
 from glm import ivec2
 from mc.vectorUtil import length2
 from mc.worldData import WorldData
+from agents.plot import RoadPiece
+from mc.vectorUtil import line_to_pixels
+from util.range import Range
 
 
 class AStarNumpyArray(AStar):
@@ -39,12 +42,6 @@ class AStarNumpyArray(AStar):
     @abstractmethod
     def heuristic_cost_estimate(self, current, goal):
         return abs(current.x - goal.x) + abs(current.y - goal.y)
-
-    def is_goal_reached(self, current, goal):
-        if current == self.goal:
-            return True
-        else:
-            return False
 
     def get_path_length(self):
         path = list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
@@ -90,18 +87,19 @@ class AStarRoadPath(AStar):
         base_cost = 1
         slope_cost = 10*self.world_data.slope_map[n2.x, n2.y]
         road_cost = 0 if self.road_map[n2.x, n2.y] == 0 else -1
+        water_cost = 0 if self.world_data.water_map[n2.x, n2.y] == 0 else 5
+        height_difference_cost = abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])
         # print(slope_cost)
-        return base_cost + slope_cost + road_cost
+        print("slope cost: ", slope_cost)
+        print("road_cost: ", road_cost)
+        print("water_cost: ", water_cost)
+        print("height_difference_cost", height_difference_cost)
+
+        return base_cost + slope_cost + road_cost + water_cost + height_difference_cost
 
     @abstractmethod
     def heuristic_cost_estimate(self, current, goal):
         return abs(current.x - goal.x) + abs(current.y - goal.y)
-
-    def is_goal_reached(self, current, goal):
-        if current == self.goal:
-            return True
-        else:
-            return False
 
     def get_path_length(self):
         path = list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
@@ -113,4 +111,131 @@ class AStarRoadPath(AStar):
         return list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
                                     heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
                                     distance_between_fnct=self.distance_between))
+
+
+class AStarRoadPathAdvanced(AStar):
+    def __init__(self, road_map: np.array, building_map, world_data: WorldData, start: ivec2, goal: ivec2,
+                 road_width=4, road_piece_length=10):
+        self.road_map = road_map
+        self.building_map = building_map
+        self.world_data = world_data
+        self.start = start
+        self.goal = goal
+
+        self.road_piece_length = road_piece_length
+        self.road_width = road_width
+
+    @abstractmethod
+    def neighbors(self, roadPiece):
+        node: ivec2 = roadPiece.nodes[1]
+
+        skewness = 2
+
+        potential_nodes = []
+        map_size = self.building_map.shape
+
+        if node.x + self.road_piece_length + 1 < map_size[0] and self.building_map[node.x + 1, node.y] < 1:
+            potential_nodes.append(ivec2(node.x + self.road_piece_length, node.y))
+            if node.y + 3 < map_size[1]:
+                potential_nodes.append(ivec2(node.x + self.road_piece_length - skewness, node.y + skewness))
+
+            if node.y - 3 >= 0:
+                potential_nodes.append(ivec2(node.x + self.road_piece_length - skewness, node.y - skewness))
+
+        if node.x - self.road_piece_length - 1 >= 0 and self.building_map[node.x - 1, node.y] < 1:
+            potential_nodes.append(ivec2(node.x - self.road_piece_length, node.y))
+
+            if node.y + skewness + 1 < map_size[1]:
+                potential_nodes.append(ivec2(node.x - self.road_piece_length + skewness, node.y + skewness))
+
+            if node.y - skewness - 1 >= 0:
+                potential_nodes.append(ivec2(node.x - self.road_piece_length + skewness, node.y - skewness))
+
+        if node.y + self.road_piece_length + 1 < map_size[1] and self.building_map[node.x, node.y + 1] < 1:
+            potential_nodes.append(ivec2(node.x, node.y + self.road_piece_length))
+
+            if node.x + skewness + 1 < map_size[0]:
+                potential_nodes.append(ivec2(node.x + skewness, node.y + self.road_piece_length - skewness))
+
+            if node.x - skewness - 1 >= 0:
+                potential_nodes.append(ivec2(node.x - skewness, node.y + self.road_piece_length - skewness))
+
+        if node.y - self.road_piece_length - 1 >= 0 and self.building_map[node.x, node.y - 1] < 1:
+            potential_nodes.append(ivec2(node.x, node.y - self.road_piece_length))
+
+            if node.x + skewness + 1 < map_size[0]:
+                potential_nodes.append(ivec2(node.x + skewness, node.y - self.road_piece_length + skewness))
+
+            if node.x - skewness - 1 >= 0:
+                potential_nodes.append(ivec2(node.x - skewness, node.y - self.road_piece_length + skewness))
+
+        road_pieces = []
+        for new_node in potential_nodes:
+            possible = True
+            new_pixels = line_to_pixels(Range(node, new_node), self.road_width)
+            pixels_to_place = []
+
+            for pixel in new_pixels:
+                if self.building_map[pixel.x, pixel.y] != 0:
+                    possible = False
+                    break
+
+                if self.road_map[pixel.x, pixel.y] == 0:
+                    pixels_to_place.append(pixel)
+
+            if possible:
+                road_pieces.append(RoadPiece(nodes=(node, new_node), pixels=tuple(pixels_to_place)))
+
+        return road_pieces
+
+    @abstractmethod
+    def distance_between(self, rp1: RoadPiece, rp2: RoadPiece):
+        node1 = rp2.nodes[0]
+        node2 = rp2.nodes[1]
+        base_cost = 0
+        slope_cost = 0
+        road_cost = 0
+        water_cost = 0
+
+        for px in rp2.pixels:
+            slope_cost += 40 * self.world_data.slope_map[px.x, px.y]
+            road_cost += 2 if self.road_map[px.x, px.y] == 0 else 1
+            water_cost += 20 * self.world_data.water_map[px.x, px.y]
+
+        slope_cost /= max(len(rp2.pixels), 1)
+        height_difference_cost = abs(self.world_data.heightmap[node1.x, node1.y] - self.world_data.heightmap[node2.x, node2.y])
+        # print(slope_cost)
+        # print("slope cost: ", slope_cost)
+        # print("road_cost: ", road_cost)
+        # print("water_cost: ", water_cost)
+        # print("height_difference_cost", height_difference_cost)
+
+        return base_cost + slope_cost + road_cost + water_cost + height_difference_cost
+
+    @abstractmethod
+    def heuristic_cost_estimate(self, current, goal):
+        node1 = current.nodes[1]
+        return abs(node1.x - goal.x) + abs(node1.y - goal.y)
+
+    def is_goal_reached(self, current: RoadPiece, goal: ivec2):
+        if self.heuristic_cost_estimate(current, goal) < self.road_piece_length + 1:
+            return True
+        else:
+            return False
+
+    def get_path_length(self):
+        path = list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
+                                    heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
+                                    distance_between_fnct=self.distance_between,
+                                    is_goal_reached_fnct=self.is_goal_reached))
+        return len(path)
+
+    def get_path(self):
+        start_piece = RoadPiece(nodes=(self.start, self.start), pixels=(self.start,))
+
+        return list(astar.find_path(start=start_piece, goal=self.goal, neighbors_fnct=self.neighbors,
+                                    heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
+                                    distance_between_fnct=self.distance_between,
+                                    is_goal_reached_fnct=self.is_goal_reached))
+
 
