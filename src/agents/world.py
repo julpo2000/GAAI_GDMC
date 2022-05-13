@@ -43,8 +43,7 @@ class World:
     income = 0
     buildings: List[Building] = []
 
-    def __init__(self, location_attempts: int, true_world_rect: Rect, world_data: WorldData):
-        self.location_attempts = location_attempts
+    def __init__(self, true_world_rect: Rect, world_data: WorldData):
         self.true_world_rect = true_world_rect
         self.world_data = world_data
         self.road_map = CenterMappedMatrix(true_world_rect)
@@ -106,16 +105,6 @@ class World:
         # end = np.round(PolarCoords(r_end, theta).to_cartesian())
         # start = np.round(PolarCoords(r_start, theta).to_cartesian())
         return Rect(start, end - start + 1)
-
-    def generate_locations(self, size: int) -> List[Rect]:
-        potential_locations = []
-        for _ in range(self.location_attempts):
-            new_location = self.generate_coords(size)
-
-            if all(not new_location.collides(building.rect) for building in self.buildings):
-                potential_locations.append(new_location)
-
-        return potential_locations
 
     def build(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)

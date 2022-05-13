@@ -66,7 +66,7 @@ class RoadAgent(Agent):
             # print("road touched water, TODO: bridge?")
             return -math.inf
 
-        score = slope_score - water * 0.1
+        score = slope_score - water * 0.03
         return score
 
 

@@ -23,6 +23,7 @@ from util.range import Range
 import time
 import numpy as np
 import matplotlib.pyplot as plt
+from util.a_star import AStarRoadPath
 
 
 def main():
@@ -61,7 +62,7 @@ def generate_streets(world_data: WorldData):
     itf = Interface(buffering=True)
     offset = area.offset
     offset.y = 0
-    world = World(location_attempts=10, true_world_rect=area.toRect(), world_data=world_data)
+    world = World(true_world_rect=area.toRect(), world_data=world_data)
     start_location = world_data.get_best_build_location() - world.road_map.rect.middle
 
     road_length = Range(16, 32)
@@ -89,11 +90,23 @@ def generate_streets(world_data: WorldData):
     structure_simulation = AgentSimulator(structure_agents)
 
     for i in range(1):
-        blueprint_simulation.run(10)
+        blueprint_simulation.run(30)
         world.build_roads_layout(itf, Transform(offset))
         structure_simulation.run(10)
         world.build(itf, Transform(center))
         itf.sendBufferedBlocks()
+
+    return world
+
+
+def test_road_a_star(world, world_data):
+    build_rect = getBuildArea().toRect()
+    start_point = build_rect.offset
+    end_point = build_rect.offset + build_rect.size
+    AStarAgent = AStarRoadPath(road_map=world.road_map.map, building_map=world.plot_map.map, world_data=world_data, start=start_point, goal=end_point)
+    path = AStarAgent.get_path()
+    print(path)
+    return
 
 
 if __name__ == '__main__':
@@ -103,8 +116,14 @@ if __name__ == '__main__':
     print(world_data.trees)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
-    generate_streets(world_data)
+    world = generate_streets(world_data)
+
+    test_road_a_star(world, world_data)
 
     print("Total time: " + str(time.time() - start) + " seconds")
+
+
+
+
 
 # /setbuildarea ~ 1 ~ ~200 ~40 ~200
