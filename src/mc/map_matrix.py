@@ -6,7 +6,7 @@ from mc.vectorUtil import Rect
 
 class NormalMappedMatrix:
     def __init__(self, true_world_rect: Rect) -> None:
-        self.map = np.zeros(true_world_rect.size.to_tuple())
+        self.map = np.zeros(true_world_rect.size.to_tuple(), dtype=int)
         self.rect = Rect(ivec2(0,0), true_world_rect.size)
 
     def get(self, position: ivec2):
@@ -49,7 +49,7 @@ class NormalMappedMatrix:
     def rect_dist_to_non_zero(self, rect: Rect, search_dist=20):
         if self.get_rect_sum(rect) > 0:
             return 0
-        
+
         for i in range(1, search_dist + 1):
             rect_start = rect.begin - ivec2(i,i)
             rect_size = rect.size + ivec2(2,2) * i

@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 import sys
 from copy import deepcopy
+import numpy as np
 
 
 def filledList(n: int, element):
@@ -21,3 +22,10 @@ def stdoutToStderr():
         yield
     finally:
         sys.stdout = old_stdout
+
+
+# Based on https://stackoverflow.com/a/21032099
+def normalized(a, order=2, axis=-1):
+    norm = np.atleast_1d(np.linalg.norm(a, order, axis))
+    norm[norm==0] = 1
+    return a / np.expand_dims(norm, axis)

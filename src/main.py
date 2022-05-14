@@ -8,6 +8,7 @@ from glm import ivec2, ivec3
 
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
+from agents.wall_agent import WallAgent
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid
 
 from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect
@@ -55,6 +56,7 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
         # PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
+        WallAgent(world)
     ]
 
     blueprint_simulation = AgentSimulator(agents)

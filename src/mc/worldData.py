@@ -17,17 +17,17 @@ class WorldData:
     build_rect: Rect
     debug_plot: bool
     world_slice: WorldSlice = field(init=False)
-    heightmap: np.array = field(init=False)
+    heightmap: np.ndarray = field(init=False)
 
     biomes: List[str] = field(init=False)
     trees: List[str] = field(init=False)
 
     surface_blocks: List[List[str]] = field(init=False)
-    tree_map: np.array = field(init=False)
-    river_map: np.array = field(init=False)
-    water_map: np.array = field(init=False)
-    slope_map: np.array = field(init=False)
-    structure_map: np.array = field(init=False)
+    tree_map: np.ndarray = field(init=False)
+    river_map: np.ndarray = field(init=False)
+    water_map: np.ndarray = field(init=False)
+    slope_map: np.ndarray = field(init=False)
+    structure_map: np.ndarray = field(init=False)
 
     def __post_init__(self):
         self.world_slice = getWorldSlice(self.build_rect)
@@ -83,9 +83,9 @@ class WorldData:
 
     def __generate_feature_maps(self):
         x1, z1, dx, dz = self.world_slice.rect
-        self.water_map = np.zeros((dx, dz))
-        self.river_map = np.zeros((dx, dz))
-        self.structure_map = np.zeros((dx, dz))
+        self.water_map = np.zeros((dx, dz), dtype=int)
+        self.river_map = np.zeros((dx, dz), dtype=int)
+        self.structure_map = np.zeros((dx, dz), dtype=int)
 
         for x in range(dx):
             for z in range(dz):
@@ -158,4 +158,3 @@ class WorldData:
             if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) not in AIR_BLOCKS:
                 tested_positive.append(block)
         return tested_positive
-
