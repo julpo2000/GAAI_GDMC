@@ -17,17 +17,17 @@ class WorldData:
     build_rect: Rect
     debug_plot: bool
     world_slice: WorldSlice = field(init=False)
-    heightmap: np.array = field(init=False)
+    heightmap: np.ndarray = field(init=False)
 
     biomes: List[str] = field(init=False)
     trees: List[str] = field(init=False)
 
     surface_blocks: List[List[str]] = field(init=False)
-    tree_map: np.array = field(init=False)
-    river_map: np.array = field(init=False)
-    water_map: np.array = field(init=False)
-    slope_map: np.array = field(init=False)
-    structure_map: np.array = field(init=False)
+    tree_map: np.ndarray = field(init=False)
+    river_map: np.ndarray = field(init=False)
+    water_map: np.ndarray = field(init=False)
+    slope_map: np.ndarray = field(init=False)
+    structure_map: np.ndarray = field(init=False)
 
     def __post_init__(self):
         self.world_slice = getWorldSlice(self.build_rect)
