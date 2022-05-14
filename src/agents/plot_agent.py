@@ -70,9 +70,6 @@ class PlotAgent(Agent):
 
         perpendicular_to_road = perpendicular(road_direction)
 
-        height = 4 #random_road.get_pixel_height(node1=node1, node2=node2,
-                                              # pixel=random_point_on_road,
-                                              # world_data=self.world.world_data)
 
         # decide which side of the road to build on
         side = random.getrandbits(1)*2 - 1
@@ -128,6 +125,7 @@ class PlotAgent(Agent):
 
             plot_rect = Rect(corner1 + corner_offset, plot_size)
 
+            height = self.world.world_data.get_average_height_in_rect(plot_rect)
             evaluation = self.evaluate_location(plot_rect, height)
 
             if evaluation > best_evaluation:
