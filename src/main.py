@@ -28,6 +28,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
 from mc.block import Block
+import cProfile
+import pstats
 
 
 def generate_blueprint(itf, build_rect, world_data: WorldData,):
@@ -143,11 +145,14 @@ def indicate_build_area(itf, build_rect, world_data):
 
 
 if __name__ == '__main__':
+    # start cProfiler
+    profiler = cProfile.Profile()
+    profiler.enable()
+
+    # get build area and start build interface
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
     itf = Interface(buffering=True)
-    offset = addY(build_rect.offset, y=0)
-    # itf.transform.push(transform)
 
     # loading all the chunk data and analyzing world map
     start = time.time()
@@ -170,6 +175,11 @@ if __name__ == '__main__':
 
     print("Total time: " + str(time.time() - start) + " seconds")
 
+    # close and safe profiler data
+    profiler.disable()
+    stats = pstats.Stats(profiler).sort_stats('ncalls').strip_dirs()
+    profiler.dump_stats('cprofile/runtime_analysis.prof')
 
 
 # /setbuildarea ~ 1 ~ ~200 ~40 ~200
+# snakeviz src/cprofile/runtime_analysis.prof

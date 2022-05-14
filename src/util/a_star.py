@@ -203,7 +203,7 @@ class AStarRoadPathAdvanced(AStar):
             water_cost += 20 * self.world_data.water_map[px.x, px.y]
 
         slope_cost /= max(len(rp2.pixels), 1)
-        height_difference_cost = abs(self.world_data.heightmap[node1.x, node1.y] - self.world_data.heightmap[node2.x, node2.y])
+        height_difference_cost = 4*abs(self.world_data.heightmap[node1.x, node1.y] - self.world_data.heightmap[node2.x, node2.y])**2
         # print(slope_cost)
         # print("slope cost: ", slope_cost)
         # print("road_cost: ", road_cost)
