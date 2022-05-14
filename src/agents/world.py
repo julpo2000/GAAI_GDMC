@@ -161,7 +161,7 @@ class World:
         placeList(
             itf,
             [ivec3(pixels[0][i], heights[i], pixels[1][i]) for i in range(len(heights))],
-            Block("cobblestone")
+            Block("stone_bricks")
         )
 
         itf.transform.pop(transform)
