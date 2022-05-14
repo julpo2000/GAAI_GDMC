@@ -67,7 +67,7 @@ class AStarRoadPath(AStar):
         self.water_map = self.world_data.water_map
         for i in range(width - 1):
             self.building_map = ndimage.binary_dilation(self.building_map)
-            self.road_map = ndimage.binary_dilation(self.road_map)
+            # self.road_map = ndimage.binary_dilation(self.road_map)
             self.water_map = ndimage.binary_dilation(self.water_map)
 
         self.start = start
@@ -78,20 +78,21 @@ class AStarRoadPath(AStar):
     def neighbors(self, node):
         nodes = []
         map_size = self.building_map.shape
+        margin = 7
 
-        if node.x + 1 < map_size[0] and self.building_map[node.x + 1, node.y] < 1:
+        if node.x + margin < map_size[0] and self.building_map[node.x + 1, node.y] < 1:
             if not (self.avoid_roads and self.road_map[node.x + 1, node.y] > 0):
                 nodes.append(ivec2(node.x + 1, node.y))
 
-        if node.x - 1 >= 0 and self.building_map[node.x - 1, node.y] < 1:
+        if node.x - margin >= 0 and self.building_map[node.x - 1, node.y] < 1:
             if not (self.avoid_roads and self.road_map[node.x - 1, node.y] > 0):
                 nodes.append(ivec2(node.x - 1, node.y))
 
-        if node.y + 1 < map_size[1] and self.building_map[node.x, node.y + 1] < 1:
+        if node.y + margin < map_size[1] and self.building_map[node.x, node.y + 1] < 1:
             if not (self.avoid_roads and self.road_map[node.x, node.y + 1] > 0):
                 nodes.append(ivec2(node.x, node.y + 1))
 
-        if node.y - 1 >= 0 and self.building_map[node.x, node.y - 1] < 1:
+        if node.y - margin >= 0 and self.building_map[node.x, node.y - 1] < 1:
             if not (self.avoid_roads and self.road_map[node.x, node.y - 1] > 0):
                 nodes.append(ivec2(node.x, node.y - 1))
 
@@ -119,12 +120,19 @@ class AStarRoadPath(AStar):
         path = list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
                                     heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
                                     distance_between_fnct=self.distance_between))
-        return len(path)
+        if path:
+            return len(path)
+        else:
+            return None
 
     def get_path(self):
-        return list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
+        path = astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,
                                     heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
-                                    distance_between_fnct=self.distance_between))
+                                    distance_between_fnct=self.distance_between)
+        if path:
+            return list(path)
+        else:
+            return None
 
 
 class AStarRoadPathAdvanced(AStar):

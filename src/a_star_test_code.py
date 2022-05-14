@@ -1,21 +1,22 @@
 from glm import ivec2, ivec3
 from agents.plot import Road, RoadPiece
 from mc.geometry import placeList
-from mc.vectorUtil import Transform, line_to_pixels, Area
+from mc.vectorUtil import Transform, line_to_pixels, Area, addY
 from mc.interface import Interface, getBuildArea
 from util.range import Range
 from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
 from mc.block import Block
 
 
-def test_road_a_star(world, world_data, width=2, avoid_roads=False):
-    area = getBuildArea()
-    build_rect = area.toRect()
-    start_point = ivec2(10, 10)
-    end_point = build_rect.size - ivec2(10, 10)
+def make_road_between_points(world, world_data, node1, node2, width=2, avoid_roads=False):
+    start_point = node1
+    end_point = node2
     AStarAgent = AStarRoadPath(road_map=world.road_map.map, building_map=world.plot_map.map, world_data=world_data,
                                start=start_point, goal=end_point, width=width, avoid_roads=avoid_roads)
     path = AStarAgent.get_path()
+    if path is None:
+        print("no A* path found")
+        return None
 
     road_pieces = []
     all_nodes = [path[0]]
@@ -30,12 +31,38 @@ def test_road_a_star(world, world_data, width=2, avoid_roads=False):
         all_nodes.append(node2)
         all_pixels.append(pixels)
 
-    road = Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
+    return Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
+
+
+def test_road_a_star(world, world_data, width=2, avoid_roads=False):
+    build_rect = world.build_rect
+    start_point = ivec2(10, 10)
+    end_point = build_rect.size - ivec2(10, 10)
+    AStarAgent = AStarRoadPath(road_map=world.road_map.map, building_map=world.plot_map.map, world_data=world_data,
+                               start=start_point, goal=end_point, width=width, avoid_roads=avoid_roads)
+    path = AStarAgent.get_path()
+
+    if path is None:
+        print("no A* path found")
+        return
+
+    road_pieces = []
+    all_nodes = [path[0]]
+    all_pixels = []
+
+    for index in range(10, len(path), 10):
+        node1 = path[index - 10]
+        node2 = path[index]
+        pixels = line_to_pixels(Range(node1, node2), width=2)
+        road_pieces.append(RoadPiece(nodes=(node1, node2), pixels=pixels))
+
+        all_nodes.append(node2)
+        all_pixels.append(pixels)
+
+    road = Road(id=100, width=2, road_pieces=road_pieces)
 
     itf = Interface(buffering=True)
-    offset = area.offset
-    offset.y = 0
-    itf.transform.push(Transform(offset))
+    itf.transform.push(Transform(addY(build_rect.offset, 0)))
 
     locations = road.generate_road_pixel_heights(world_data=world_data, offset=ivec2(0, 0))
     placeList(itf, locations, Block("cobblestone"))
@@ -45,7 +72,8 @@ def test_road_a_star(world, world_data, width=2, avoid_roads=False):
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
         placeList(itf, blocks_to_replace, Block("air"))
 
-    itf.transform.pop(Transform(offset))
+    itf.transform.pop(Transform(addY(build_rect.offset, 0)))
+    itf.sendBufferedBlocks()
 
 
 def test_advanced_road_a_star(world, world_data):

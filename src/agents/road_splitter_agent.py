@@ -3,8 +3,10 @@ import random
 from typing import List
 from glm import ivec2, vec2
 import numpy as np
+
+from agents.plot import RoadPiece
 from agents.road_extender_agent import RoadExtenderAgent
-from mc.vectorUtil import distance, distance2, line_to_pixels
+from mc.vectorUtil import distance, distance2, line_to_pixels, to_basis_vector, perpendicular
 
 from util.polar_coords import PolarCoords
 
@@ -15,17 +17,17 @@ from .building import Building
 
 
 class RoadSplitterAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, split_distance: int, split_angle: float,
+    def __init__(self, world, road_length_range: Range, split_distance: int, split_angle: float,
                  service_distance: int, road_width: int, start_loc, minimum_eval: float):
         super().__init__(world)
-        self.search_radius  = search_radius
+        self.road_length_range = road_length_range
         self.split_angle = split_angle
         self.split_distance = split_distance
-        self.splits: ivec2 = []
+        self.splits = []
         self.service_distance = service_distance
         self.road_width = road_width
         self.max_split_attemps = 10
-        self.start_loc = start_loc
+        self.start_nodes = (start_loc, start_loc + ivec2(10, 0))
         self.minimum_eval = minimum_eval
 
     def step(self, _):
@@ -34,95 +36,91 @@ class RoadSplitterAgent(RoadAgent):
             agent.step(_)
         # Add new roads.
         if len(self.world.road_agents) == 0:
-            agent = RoadExtenderAgent(self.world, self.search_radius, nodes=[self.start_loc],
-                                      pixels=[self.start_loc], road_width=self.road_width,
+            agent = RoadExtenderAgent(self.world, self.road_length_range, nodes=self.start_nodes,
+                                      pixels=tuple(line_to_pixels(Range(self.start_nodes[0], self.start_nodes[1]),
+                                                                  width=self.road_width)), road_width=self.road_width,
                                       minimum_eval=self.minimum_eval)
             self.world.road_agents.append(agent)
         else:
             attempt = 0
             while attempt < self.max_split_attemps:
-                rand_road_nodes = random.choice(self.world.road_agents).nodes
-                if len(rand_road_nodes) >= 3:
-                    rand_i = random.randint(1, len(rand_road_nodes) - 2)
-                    prev_node = rand_road_nodes[rand_i-1]
-                    node = rand_road_nodes[rand_i]
-                    next_node = rand_road_nodes[rand_i+1]
-                    for n in [prev_node, node, next_node]:
-                        if n in self.splits:
-                            return None
-                    if self.dist_to_nearest_split(node) < self.split_distance:
-                        attempt += 1
-                        continue
+                # rand_road_nodes = random.choice(self.world.road_agents).nodes
+                random_road = random.choice(self.world.roads)
+                random_road_pieces = random_road.road_pieces
 
-                    segment_1 = self.road_segment_from_nodes(node, prev_node)
-                    segment_2 = self.road_segment_from_nodes(node, next_node)
-                    new_segment = self.random_segment(segment_1, segment_2)
-                    if not new_segment:
-                        attempt += 1
-                        continue
-                    new_segment += node
+                if len(random_road_pieces) < 2:
+                    return None
 
-                    if not self.is_in_build_area(new_segment):
-                        # print("not in build area")
-                        attempt += 1
-                        continue
+                rand_i = random.randint(0, len(random_road_pieces) - 2)
+                prev_piece = random_road_pieces[rand_i]
+                next_piece = random_road_pieces[rand_i+1]
 
-                    if self.is_serviced(new_segment) or self.too_distant_from_plots(new_segment):
-                        # print("splitter serviced or too distant")
-                        attempt += 1
-                        continue
+                split_node = prev_piece.nodes[1]
 
-                    road_pixel_range: Range[ivec2] = Range(node, new_segment)
-                    road_pixels = line_to_pixels(road_pixel_range, self.road_width - 1)
+                for n in [prev_piece.nodes[0], split_node, next_piece.nodes[1]]:
+                    if n in self.splits:
+                        return None
 
-                    evaluation = self.evaluate_location(road_pixels)
-                    if evaluation < self.minimum_eval:
-                        attempt += 1
-                        continue
+                if self.dist_to_nearest_split(split_node) < self.split_distance:
+                    attempt += 1
+                    continue
 
-                    if not self.collides(road_pixels, bulldoze=True):
-                        new_agent = RoadExtenderAgent(self.world, self.search_radius, nodes=[node, new_segment],
-                                                      pixels=road_pixels, road_width=self.road_width - 1,
-                                                      minimum_eval=self.minimum_eval)
+                segment_1 = prev_piece.get_road_vector()
+                segment_2 = next_piece.get_road_vector()
+                new_segment = self.random_segment(segment_1, segment_2)
+                if not new_segment:
+                    attempt += 1
+                    continue
+                new_node = new_segment + prev_piece.nodes[1]
 
-                        self.world.road_agents.append(new_agent)
-                        self.splits.append(node)
-                        return
+                if not self.is_in_build_area(new_node):
+                    attempt += 1
+                    continue
 
-                attempt += 1
+                if self.is_serviced(new_node):
+                    attempt += 1
+                    continue
 
-    def road_segment_from_nodes(self, begin, end):
-        segment = vec2(end) - vec2(begin) # Need floats
-        polar_segment = PolarCoords.from_cartesian(segment)
-        return polar_segment
+                road_pixels = line_to_pixels(Range(prev_piece.nodes[1], new_node), self.road_width - 1)
 
-    def random_segment(self, segment_1: PolarCoords, segment_2: PolarCoords):
-        r = np.random.uniform(self.search_radius.min, self.search_radius.max)
+                evaluation = self.evaluate_location(road_pixels)
+                if evaluation < self.minimum_eval:
+                    attempt += 1
+                    continue
 
-        # Segment 1 must always be smaller
-        if segment_2.theta < segment_1.theta:
-            segment_1, segment_2 = segment_2, segment_1
+                if not self.collides(road_pixels, bulldoze=True):
+                    new_agent = RoadExtenderAgent(self.world, self.road_length_range, nodes=(split_node, new_node),
+                                                  pixels=tuple(road_pixels), road_width=self.road_width - 1,
+                                                  minimum_eval=self.minimum_eval)
 
-        max_theta = segment_2.theta - segment_1.theta
+                    self.world.road_agents.append(new_agent)
+                    self.splits.append(split_node)
+                    return
 
-        if np.random.uniform() > 0.5:
-            base_segment = segment_1
+    # def road_segment_from_nodes(self, begin, end):
+    #     segment = vec2(end) - vec2(begin) # Need floats
+    #     polar_segment = from_cartesian()
+    #     return polar_segment
+
+    def random_segment(self, segment_1: ivec2, segment_2: ivec2):
+        new_segment_length = np.random.uniform(self.road_length_range.min, self.road_length_range.max)
+
+        direction1 = to_basis_vector(segment_1)
+        direction2 = to_basis_vector(segment_1)
+
+        random_side = random.getrandbits(1) * 2 - 1
+
+        if direction1 == direction2:
+            new_direction = random_side * perpendicular(direction1)
         else:
-            max_theta = 1 - max_theta
-            base_segment = segment_2
+            return None
 
-        if (max_theta < 2 * self.split_angle):
-                return None
-        theta = np.random.uniform(max_theta - 2 * self.split_angle)
-        theta += base_segment.theta + self.split_angle
-        theta = self.push_angle_back_to_grid(theta)
-
-        return ivec2(PolarCoords(r, theta).to_cartesian())
+        return new_segment_length * new_direction
 
     def dist_to_nearest_split(self, split):
         nearest = math.inf
         for s in self.splits:
-            dist = distance2(s, split)
+            dist = abs(s.x - split.x)**2 + abs(s.y - split.y)
             if dist < nearest:
                 nearest = dist
         return nearest

@@ -43,7 +43,7 @@ def rotateXZ(vec: ivec3, rotation: int):
     raise ValueError("rotateXZ: rotation must be in {0,1,2,3}")
 
 
-def to_unit_vector(vec: ivec2):
+def to_basis_vector(vec: ivec2):
     if abs(vec.x) > abs(vec.y):
         if vec.x < 0:
             return ivec2(-1, 0)
@@ -74,6 +74,7 @@ def distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return glm.distance(vec3(vecA), vec3(vecB))
     raise ValueError()
 
+# TODO what is this supposed to do? its deffo not carthesian distance (when used with ivec2's)
 def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance2(vec2(vecA), vec2(vecB)))
     if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance2(vec3(vecA), vec3(vecB)))

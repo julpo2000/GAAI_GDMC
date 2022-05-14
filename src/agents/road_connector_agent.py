@@ -12,7 +12,7 @@ from util.a_star import AStarNumpyArray
 
 from .road_agent import RoadAgent
 from .building import Building
-from .plot import Road
+from .plot import Road, RoadPiece
 
 
 class RoadConnectorAgent(RoadAgent):
@@ -23,12 +23,14 @@ class RoadConnectorAgent(RoadAgent):
         self.min_improvement_factor = min_improvement_factor
 
     def step(self, n: int):
-        if (n % 5 != 0):
+        if n % 5 != 0:
             return
 
         all_nodes = []
         for road in self.world.roads:
-            all_nodes += road.nodes
+            all_nodes.append(road.road_pieces[0].nodes[0])
+            for road_piece in road.road_pieces:
+                all_nodes.append(road_piece.nodes[1])
         if len(all_nodes) < 5:
             return
 
@@ -58,17 +60,16 @@ class RoadConnectorAgent(RoadAgent):
         width = road1.width - 1
         new_road = True
         extending_road2 = False
-        if current_node1 in [road1.nodes[0], road1.nodes[-1]]:
+        if current_node1 in [road1.get_head_node(), road1.get_tail_node()]:
             new_road = False
             width = road1.width
 
-        if current_node2 in [road2.nodes[0], road2.nodes[-1]]:
+        if current_node2 in [road2.get_head_node(), road2.get_tail_node()]:
             new_road = False
             extending_road2 = True
             width = road2.width
 
-        road_pixel_range: Range[ivec2] = Range(current_node1, current_node2)
-        road_pixels = line_to_pixels(road_pixel_range, width)
+        road_pixels = tuple(line_to_pixels(Range(current_node1, current_node2), width))
 
         if not self.collides(road_pixels, bulldoze=True):
             if new_road:
@@ -80,11 +81,21 @@ class RoadConnectorAgent(RoadAgent):
                 print("alleyway type road made !")
             else:
                 if extending_road2:
-                    self.world.process_new_road_pixels(road_id=road2.id, new_pixels=road_pixels,
-                                                       nodes=[current_node2, current_node1])
+                    self.world.process_new_road_pixels(new_pixels=road_pixels)
+                    if current_node2 == road2.get_head_node():
+                        piece = RoadPiece(nodes=(current_node2, current_node1), pixels=road_pixels)
+                        road2.road_pieces.append(piece)
+                    else:
+                        piece = RoadPiece(nodes=(current_node1, current_node2), pixels=road_pixels)
+                        road2.road_pieces.insert(0, piece)
                 else:
-                    self.world.process_new_road_pixels(road_id=road1.id, new_pixels=road_pixels,
-                                                       nodes=[current_node1, current_node2])
+                    self.world.process_new_road_pixels(new_pixels=road_pixels)
+                    if current_node1 == road1.get_head_node():
+                        piece = RoadPiece(nodes=(current_node1, current_node2), pixels=road_pixels)
+                        road1.road_pieces.append(piece)
+                    else:
+                        piece = RoadPiece(nodes=(current_node2, current_node1), pixels=road_pixels)
+                        road1.road_pieces.insert(0, piece)
             print("ROAD CONNECTED!@!!@!@")
             return
 
@@ -93,5 +104,4 @@ class RoadConnectorAgent(RoadAgent):
         return len
 
     def road_distance(self, start: ivec2, end: ivec2):
-        offset = self.world.road_map.rect.middle
-        return AStarNumpyArray(self.world.road_map.map, start + offset, end + offset).get_path_length()
+        return AStarNumpyArray(self.world.road_map.map, start, end).get_path_length()

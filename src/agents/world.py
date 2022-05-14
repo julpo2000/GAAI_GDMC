@@ -2,7 +2,7 @@ import copy
 from typing import List
 import numpy as np
 from glm import ivec2, ivec3
-from mc.map_matrix import CenterMappedMatrix
+from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 from structures.debugHouse import DebugHouse
 
@@ -43,11 +43,11 @@ class World:
     income = 0
     buildings: List[Building] = []
 
-    def __init__(self, true_world_rect: Rect, world_data: WorldData):
-        self.true_world_rect = true_world_rect
+    def __init__(self, build_rect: Rect, world_data: WorldData):
+        self.build_rect = build_rect
         self.world_data = world_data
-        self.road_map = CenterMappedMatrix(true_world_rect)
-        self.plot_map = CenterMappedMatrix(true_world_rect)
+        self.road_map = NormalMappedMatrix(build_rect)
+        self.plot_map = NormalMappedMatrix(build_rect)
         self.plot_map.map += self.world_data.structure_map
         self.road_agents = []
 
@@ -76,7 +76,7 @@ class World:
             print("yo wtf?")
 
     def regenerate_plot_map(self):
-        self.plot_map = CenterMappedMatrix(self.true_world_rect)
+        self.plot_map = NormalMappedMatrix(self.build_rect)
         self.plot_map.map += self.world_data.structure_map
         for plot in self.plots:
             self.plot_map.set_rect(plot.rect, 1)
@@ -119,7 +119,7 @@ class World:
 
     def build_roads_layout(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
-        offset = self.road_map.rect.middle
+        offset = ivec2(0, 0)
 
         for road in self.roads:
             locations = road.generate_road_pixel_heights(world_data=self.world_data, offset=offset)
@@ -132,7 +132,7 @@ class World:
 
         for plot in self.plots:
             height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
-            height = plot.height
+            # height = plot.height
 
             # rect = Rect(plot.rect.offset + offset, plot.rect.size)
             # debugHouse = DebugHouse()
@@ -153,31 +153,37 @@ class World:
 
         itf.transform.pop(transform)
 
-    def process_new_road_pixels(self, road_id, new_pixels, nodes):
+    def process_new_road_pixels(self, new_pixels):
         for px in new_pixels:
             self.road_map.set(px, 1)
 
+        # for road in self.roads:
+        #     if road.id == road_id:
+        #         road.pixels += new_pixels
+        #
+        #         if nodes:
+        #             road.road_pieces.append(RoadPiece(nodes=nodes, pixels=new_pixels))
+        #         else:
+        #             if len(road.nodes) == 2:
+        #                 road.road_pieces.append(RoadPiece(nodes=copy.deepcopy(road.nodes), pixels=new_pixels))
+        #
+        #         if nodes:
+        #             if nodes[0] == road.nodes[0]:
+        #                 road.nodes.insert(0, nodes[1])
+        #             elif nodes[0] == road.nodes[-1]:
+        #                 road.nodes.append(nodes[1])
+        #             else:
+        #                 print("bug in world.py process_new_road_pixels @#$()$#&*(#$&*(&#$(*&()*#$()&*#$)&(*#$)&@#$")
+
+    def get_road_from_id(self, road_id):
         for road in self.roads:
             if road.id == road_id:
-                road.pixels += new_pixels
-
-                if nodes:
-                    road.road_pieces.append(RoadPiece(nodes=nodes, pixels=new_pixels))
-                else:
-                    if len(road.nodes) == 2:
-                        road.road_pieces.append(RoadPiece(nodes=copy.deepcopy(road.nodes), pixels=new_pixels))
-
-                if nodes:
-                    if nodes[0] == road.nodes[0]:
-                        road.nodes.insert(0, nodes[1])
-                    elif nodes[0] == road.nodes[-1]:
-                        road.nodes.append(nodes[1])
-                    else:
-                        print("bug in world.py process_new_road_pixels @#$()$#&*(#$&*(&#$(*&()*#$()&*#$)&(*#$)&@#$")
-
+                return road
+        raise KeyError("invalid road id")
 
     def get_road_from_node(self, node: ivec2):
         for road in self.roads:
-            if node in road.nodes:
-                return road
-        return None
+            for road_piece in road.road_pieces:
+                if node in road_piece.nodes:
+                    return road
+        raise KeyError("node is not part of road network")

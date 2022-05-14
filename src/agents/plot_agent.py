@@ -9,7 +9,7 @@ from mc.vectorUtil import Rect
 from util.polar_coords import PolarCoords
 from .agent import Agent
 from util.range import Range
-from mc.vectorUtil import to_unit_vector, perpendicular
+from mc.vectorUtil import to_basis_vector, perpendicular
 
 from .plot import Plot
 import matplotlib.pyplot as plt
@@ -50,38 +50,31 @@ class PlotAgent(Agent):
 
     def intelligent_plot(self):
         random_road = random.choice(self.world.roads)
-        random_road_nodes = random_road.nodes
-        if len(random_road_nodes) < 2:
+
+        if len(random_road.road_pieces) < 1:
             return None, 0
 
-        # find road section to build next to
-        node1_index = random.randrange(len(random_road_nodes))
-        node2_index = node1_index + 1 if node1_index + 1 < len(random_road_nodes) else node1_index - 1
-        node1 = random_road_nodes[node1_index]
-        node2 = random_road_nodes[node2_index]
+        random_road_piece = random.choice(random_road.road_pieces)
+        if len(random_road_piece.pixels) < 10:
+            return None, 0
 
         road_id = random_road.id
 
+        node1 = random_road_piece.nodes[0]
+        node2 = random_road_piece.nodes[1]
         road_vector = node2 - node1
-        road_direction = to_unit_vector(road_vector)
+        road_direction = to_basis_vector(road_vector)
 
         # select spot on road to build at
-        random_point_on_road = node1 + road_direction * random.randrange(max(abs(road_vector)))
+        random_point_on_road = random.choice(random_road_piece.pixels)
 
         perpendicular_to_road = perpendicular(road_direction)
 
-        offset = self.world.plot_map.rect.middle
-        height = random_road.get_pixel_height(node1=node1 + offset, node2=node2 + offset,
-                                              pixel=random_point_on_road + offset,
-                                              world_data=self.world.world_data)
-        if self.world.road_map.get(random_point_on_road) == 0:
-            for i in range(-4, 5):
-                if self.world.road_map.get(random_point_on_road + perpendicular_to_road * i) == 1:
-                    random_point_on_road = random_point_on_road + perpendicular_to_road * i
-                    break
-            if self.world.road_map.get(random_point_on_road) == 0:
-                return None, 0
+        height = 4 #random_road.get_pixel_height(node1=node1, node2=node2,
+                                              # pixel=random_point_on_road,
+                                              # world_data=self.world.world_data)
 
+        # decide which side of the road to build on
         side = random.getrandbits(1)*2 - 1
         build_direction = side * perpendicular_to_road
 
@@ -104,7 +97,7 @@ class PlotAgent(Agent):
                 road_edge += i * build_direction
                 break
 
-        if up_space + down_space < self.minimal_house_width:
+        if up_space + down_space < self.minimal_house_width or up_space < 1 or down_space < 1:
             return None, 0
 
         road_direction_length = up_space + down_space + 1
@@ -193,18 +186,17 @@ class PlotAgent(Agent):
     def commit_plot(self, new_plot):
         self.world.add_plot(new_plot)
 
-    def evaluate_location(self, rect: Rect, height):
-        offset_rect = Rect(offset=rect.offset + self.world.plot_map.rect.middle, size=rect.size)
+    def evaluate_location(self, rect, height):
         plot_size = rect.size[0]*rect.size[1]
 
-        slope_score = -self.world.world_data.get_slope_in_rect(offset_rect) / plot_size
-        water_blocks = -self.world.world_data.get_water_blocks_in_rect(offset_rect) * 0.1
+        slope_score = -self.world.world_data.get_slope_in_rect(rect) / plot_size
+        water_blocks = -self.world.world_data.get_water_blocks_in_rect(rect) * 0.1
         size_score = plot_size * 0.001
-        height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(offset_rect) - height - 1)
-        # print("height score: ", height_score)
+        height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(rect) - height)
         # if water_blocks > 0:
         #     # print("plot hit water :( - ", water_blocks)
         #     return -math.inf
 
+        # print("slope score: ", slope_score, ", water score: ", water_blocks, ", size_score: ", size_score, ", height score: ", height_score)
         score = slope_score + water_blocks + size_score + height_score
         return score

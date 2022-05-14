@@ -27,16 +27,16 @@ class Agent:
         raise NotImplementedError()
 
     def is_in_build_area(self, point: ivec2, margin=10):
-        if point.x + self.world.road_map.rect.middle.x + margin >= self.world.true_world_rect.size.x:
+        if point.x + margin >= self.world.build_rect.size.x:
             return False
 
-        if point.x + self.world.road_map.rect.middle.x - margin < 0:
+        if point.x - margin < 0:
             return False
 
-        if point.y + self.world.road_map.rect.middle.y + margin >= self.world.true_world_rect.size.y:
+        if point.y + margin >= self.world.build_rect.size.y:
             return False
 
-        if point.y + self.world.road_map.rect.middle.y - margin < 0:
+        if point.y - margin < 0:
             return False
 
         return True

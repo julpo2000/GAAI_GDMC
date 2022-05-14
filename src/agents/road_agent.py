@@ -18,7 +18,7 @@ class RoadAgent(Agent):
         collision_count = 0
         for px in road_pixels:
 
-            if self.world.road_map.get(px) == 1:
+            if self.world.road_map.map[px.x, px.y] == 1:
                 collision_count += 1
 
             max_overlap = 0.2
@@ -46,20 +46,12 @@ class RoadAgent(Agent):
 
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
 
-    def push_angle_back_to_grid(self, theta: float):
-        if 0.125 > theta % 0.25 > 0.05:
-            return theta - 0.08
-        if 0.2 > theta % 0.25 > 0.125:
-            return theta + 0.08
-        return theta
-
     def evaluate_location(self, road_pixels: List[ivec2]):
         slope_score = 0
         water = 0
         for px in road_pixels:
-            offset_px = px + self.world.road_map.rect.middle
-            slope_score -= self.world.world_data.slope_map[offset_px.x, offset_px.y] / len(road_pixels)
-            water += self.world.world_data.water_map[offset_px.x, offset_px.y]
+            slope_score -= self.world.world_data.slope_map[px.x, px.y] / len(road_pixels)
+            water += self.world.world_data.water_map[px.x, px.y]
 
         if water > 5:
             # print("road touched water, TODO: bridge?")

@@ -7,6 +7,12 @@ import glm
 from mc.vectorUtil import distance
 
 
+def from_cartesian(coord: Union[vec2, ivec2]):
+    r = glm.distance(vec2(coord), vec2(0,0))
+    theta = math.atan2(coord.y, coord.x) / math.tau
+    return PolarCoords(r, theta)
+
+
 class PolarCoords:
     def __init__(self, r, theta):
         self.r = r
@@ -18,8 +24,3 @@ class PolarCoords:
             self.r * cos(math.tau * self.theta),
             self.r * sin(math.tau * self.theta)
         )
-
-    def from_cartesian(coord: Union[vec2,ivec2]):
-        r = glm.distance(vec2(coord), vec2(0,0))
-        theta = math.atan2(coord.y, coord.x) / math.tau
-        return PolarCoords(r, theta)

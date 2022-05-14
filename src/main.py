@@ -43,19 +43,18 @@ PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 def generate_blueprint(itf, build_rect, world_data: WorldData,):
     offset = addY(build_rect.offset, y=0)
 
-    world = World(true_world_rect=build_rect, world_data=world_data)
-    start_location = world_data.get_best_build_location() - world.road_map.rect.middle
+    world = World(build_rect=build_rect, world_data=world_data)
+    start_location = world_data.get_best_build_location()
 
     road_length = Range(10, 20)
     min_road_eval = -0.3
     agents: List[Agent] = [
-
-        RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
+        # PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
     ]
 
     blueprint_simulation = AgentSimulator(agents)
@@ -70,7 +69,7 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
 
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(30)
+    blueprint_simulation.run(40)
     world.build_roads_layout(itf, Transform(offset))
     # structure_simulation.run(10)
     # world.build(itf, Transform(center))
@@ -118,11 +117,11 @@ if __name__ == '__main__':
     world = generate_blueprint(itf, build_rect, world_data)
 
     # test of A* algorithm going from 1 corner of build area to opposite corner
-    # print("starting A*, might be kinda slow tbh")
-    # a_star_start = time.time()
-    # # test_advanced_road_a_star(world, world_data)
-    # test_road_a_star(world, world_data, width=3, avoid_roads=False)
-    # print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
+    print("starting A*, might be kinda slow tbh")
+    a_star_start = time.time()
+    # test_advanced_road_a_star(world, world_data)
+    test_road_a_star(world, world_data, width=3, avoid_roads=False)
+    print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
 
     # TODO: use blueprint generated above to place structures
 

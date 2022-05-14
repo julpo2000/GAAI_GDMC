@@ -2,84 +2,79 @@ import random
 from typing import List
 from glm import ivec2, vec2
 import numpy as np
-from mc.vectorUtil import line_to_pixels
+from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular
 
-from util.polar_coords import PolarCoords
+from util.polar_coords import PolarCoords, from_cartesian
 
 from util.range import Range
 
 from .road_agent import RoadAgent
 from .building import Building
-from .plot import Road
+from .plot import Road, RoadPiece
 
 
 class RoadExtenderAgent(RoadAgent):
-    def __init__(self, world, search_radius: Range, nodes: List[ivec2], pixels: List[ivec2], road_width: int, minimum_eval: float):
+    def __init__(self, world, extension_range, nodes, pixels, road_width, minimum_eval):
         super().__init__(world)
-        self.search_radius  = search_radius
+        self.extension_range = extension_range
         self.nodes: List[ivec2] = nodes
         self.road_width = road_width
         self.attempts = 10
         self.minimum_eval = minimum_eval
 
         self.id = len(self.world.roads) + 1
-        self.world.roads.append(Road(id=self.id, nodes=self.nodes, pixels=pixels, width=self.road_width))
-        self.world.process_new_road_pixels(road_id=self.id, new_pixels=pixels, nodes=[])
-
-    def random_segment(self, neighbour: PolarCoords = None):
-        r = np.random.uniform(self.search_radius.min, self.search_radius.max)
-
-        if neighbour:
-            theta = np.random.uniform(low=-0.1, high=0.1)  # + random.choice([0, 0.25, 0.5])
-            theta += neighbour.theta
-            theta = self.push_angle_back_to_grid(theta)
-
-        else:
-            theta = random.choice([0, 0.25, 0.5, 0.75])
-        return ivec2(PolarCoords(r, theta).to_cartesian())
+        road_piece = RoadPiece(nodes=nodes, pixels=pixels)
+        self.road = Road(id=self.id, width=self.road_width)
+        self.road.road_pieces.append(road_piece)
+        self.world.roads.append(self.road)
+        self.world.process_new_road_pixels(new_pixels=pixels)
 
     def step(self, _):
         attempt = 0
         while attempt < self.attempts:
-            if len(self.nodes) > 1:
-                if bool(random.getrandbits(1)):
-                    end_node = self.nodes[0]
-                    neighbour_node = self.nodes[1]
-                else:
-                    end_node = self.nodes[-1]
-                    neighbour_node = self.nodes[-2]
-
-                neighbour_segment = vec2(end_node) - vec2(neighbour_node) # Need floats
-                polar_neighbour_segment = PolarCoords.from_cartesian(neighbour_segment)
-                new_segment: ivec2 = end_node + self.random_segment(polar_neighbour_segment)
+            if bool(random.getrandbits(1)):
+                append_at_head = True
+                road_piece = self.road.road_pieces[-1]
+                start_node = road_piece.nodes[1]
             else:
-                end_node = self.nodes[0]
-                new_segment: ivec2 = end_node + self.random_segment()
+                append_at_head = False
+                road_piece = self.road.road_pieces[0]
+                start_node = road_piece.nodes[0]
 
-            if not self.is_in_build_area(new_segment):
+            road_vector = road_piece.get_road_vector()
+
+            extension_length = np.random.uniform(self.extension_range.min, self.extension_range.max)
+            skewness = random.randrange(round(0.4*extension_length))
+            random_diversion = skewness * (random.getrandbits(1) * 2 - 1) * perpendicular(to_basis_vector(road_vector))
+
+            if append_at_head:
+                new_node = start_node + extension_length*to_basis_vector(road_vector) + random_diversion
+            else:
+                new_node = start_node - extension_length*to_basis_vector(road_vector) + random_diversion
+
+            if not self.is_in_build_area(new_node):
                 attempt += 1
                 continue
 
-            if self.is_serviced(new_segment):
+            if self.is_serviced(new_node):
                 attempt += 1
                 continue
 
-            if self.too_distant_from_plots(new_segment):
-                attempt += 1
-                continue
-
-            road_pixel_range: Range[ivec2] = Range(end_node, new_segment)
-
-            road_pixels = line_to_pixels(road_pixel_range, self.road_width)
+            road_pixels = line_to_pixels(Range(start_node, new_node), self.road_width)
 
             evaluation = self.evaluate_location(road_pixels)
             if evaluation < self.minimum_eval:
                 attempt += 1
                 continue
 
-            if not self.collides(road_pixels): #True: #not self.world.road_map.line_collides(end_node, new_segment):
-
-                self.world.process_new_road_pixels(self.id, road_pixels, nodes=[end_node, new_segment])
+            if not self.collides(road_pixels):
+                self.world.process_new_road_pixels(road_pixels)
+                if append_at_head:
+                    piece = RoadPiece(nodes=(start_node, new_node), pixels=road_pixels)
+                    self.road.road_pieces.append(piece)
+                else:
+                    piece = RoadPiece(nodes=(new_node, start_node), pixels=road_pixels)
+                    self.road.road_pieces.insert(0, piece)
                 return
             else:
                 attempt += 1
