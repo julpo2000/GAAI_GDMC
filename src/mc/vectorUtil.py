@@ -270,6 +270,19 @@ class Area:
         return f"{vecString(self.begin)} - {vecString(self.end)}"
 
 
+def rectBetween(cornerA: ivec2, cornerB: ivec2):
+    """ Returns the Rect between [cornerA] and [cornerB], which may be any opposing corners """
+    first = ivec2(
+        cornerA.x if cornerA.x <= cornerB.x else cornerB.x,
+        cornerA.y if cornerA.y <= cornerB.y else cornerB.y,
+    )
+    last = ivec2(
+        cornerA.x if cornerA.x > cornerB.x else cornerB.x,
+        cornerA.y if cornerA.y > cornerB.y else cornerB.y,
+    )
+    return Rect(first, last - first + 1)
+
+
 def areaBetween(cornerA: ivec3, cornerB: ivec3):
     """ Returns the Area between [cornerA] and [cornerB], which may be any opposing corners """
     first = ivec3(
@@ -315,6 +328,8 @@ def rotatedAreaTransform(area: Area, rotation: int):
 def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
     delta = vec2(line.max - line.min)
     max_delta = int(max(abs(delta)))
+    if max_delta == 0:
+        return np.array([[]])
     pixels = np.zeros((max_delta + 1, 2), dtype=np.signedinteger)
     # This loop could perhaps be further optimized with numpy
     for i in range(max_delta + 1):
