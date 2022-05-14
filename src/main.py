@@ -113,16 +113,16 @@ if __name__ == '__main__':
     print(world_data.trees)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
+    indicate_build_area(itf, build_rect, world_data)
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, build_rect, world_data)
-    indicate_build_area(itf, build_rect, world_data)
 
     # test of A* algorithm going from 1 corner of build area to opposite corner
-    print("starting A*, might be kinda slow tbh")
-    a_star_start = time.time()
-    # test_advanced_road_a_star(world, world_data)
-    test_road_a_star(world, world_data, width=3, avoid_roads=False)
-    print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
+    # print("starting A*, might be kinda slow tbh")
+    # a_star_start = time.time()
+    # # test_advanced_road_a_star(world, world_data)
+    # test_road_a_star(world, world_data, width=3, avoid_roads=False)
+    # print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
 
     # TODO: use blueprint generated above to place structures
 
