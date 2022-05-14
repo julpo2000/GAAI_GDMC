@@ -48,6 +48,7 @@ class World:
         self.world_data = world_data
         self.road_map = CenterMappedMatrix(true_world_rect)
         self.plot_map = CenterMappedMatrix(true_world_rect)
+        self.plot_map.map += self.world_data.structure_map
         self.road_agents = []
 
         self.plots = []
@@ -76,6 +77,7 @@ class World:
 
     def regenerate_plot_map(self):
         self.plot_map = CenterMappedMatrix(self.true_world_rect)
+        self.plot_map.map += self.world_data.structure_map
         for plot in self.plots:
             self.plot_map.set_rect(plot.rect, 1)
             self.plot_map.set(plot.door, 2)
