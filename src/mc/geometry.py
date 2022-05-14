@@ -17,7 +17,7 @@ def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation:
     globalRotation = (rotation + itf.transform.rotation) % 4 # We cannot interpolate rotations, so we take only one
     geometry.placeLine(
         globalFirst.x, globalFirst.y, globalFirst.z,
-        globalLast .x, globalLast .z, globalLast .z,
+        globalLast .x, globalLast .y, globalLast .z,
         block.toString(globalRotation),
         replace,
         interface = itf.gdpcInterface
