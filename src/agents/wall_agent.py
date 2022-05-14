@@ -1,21 +1,28 @@
 import numpy as np
 from scipy import spatial
-import glm
-from glm import ivec2, vec2
+from glm import ivec2
 
-from util.util import eprint, normalized
 from util.range import Range
 
-from mc.vectorUtil import Rect, line_to_pixels_numpy
+from mc.vectorUtil import line_to_pixels_numpy
 
-from agents.building import Building
-from agents.world import World
 from agents.agent import Agent
+from agents.building import Building
+
+
+# ==================================================================================================
+# Constants
+# ==================================================================================================
 
 
 WALL_STEP          = 25
 WALL_THICCNESS     = 2  # Half the thickness of the wall, including the center
 WALL_INSIDE_MARGIN = 1
+
+
+# ==================================================================================================
+# Implementation
+# ==================================================================================================
 
 
 class WallAgent(Agent):
@@ -38,7 +45,7 @@ class WallAgent(Agent):
         convex_hull = spatial.ConvexHull(plot_points_t)
         wall_nodes_t = plot_points_t[convex_hull.vertices]
 
-        wall_nodes_t = wall_nodes_t + np.rint(np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN))
+        wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
         # Set wall points in world
