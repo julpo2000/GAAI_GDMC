@@ -131,7 +131,7 @@ if __name__ == '__main__':
     # close and safe profiler data
     profiler.disable()
     stats = pstats.Stats(profiler).sort_stats('ncalls').strip_dirs()
-    os.makedirs(os.path.dirname(PROFILE_PATH))
+    os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     profiler.dump_stats(PROFILE_PATH)
 
 
