@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import os
 from time import sleep
 from typing import List
 
@@ -31,6 +32,12 @@ from mc.block import Block
 import cProfile
 import pstats
 from a_star_test_code import test_advanced_road_a_star, test_road_a_star
+
+
+script_dir = os.path.dirname(os.path.realpath(__file__))
+
+
+PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
 
 def generate_blueprint(itf, build_rect, world_data: WorldData,):
@@ -124,8 +131,9 @@ if __name__ == '__main__':
     # close and safe profiler data
     profiler.disable()
     stats = pstats.Stats(profiler).sort_stats('ncalls').strip_dirs()
-    profiler.dump_stats('cprofile/runtime_analysis.prof')
+    os.makedirs(os.path.dirname(PROFILE_PATH))
+    profiler.dump_stats(PROFILE_PATH)
 
 
 # /setbuildarea ~ 1 ~ ~200 ~40 ~200
-# snakeviz src/cprofile/runtime_analysis.prof
+# snakeviz cprofile/runtime_analysis.prof
