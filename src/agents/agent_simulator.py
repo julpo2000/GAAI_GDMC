@@ -5,9 +5,8 @@ from .agent import Agent
 
 
 class AgentSimulator:
-    def __init__(self, agents: List[Agent], connector_agent: Agent = None):
+    def __init__(self, agents: List[Agent]):
         self.agents = agents
-        self.connector_agent = connector_agent
 
     def run(self, n_steps: int):
         for i in range(n_steps):
