@@ -3,6 +3,8 @@ from astar import AStar
 import astar
 import numpy as np
 from glm import ivec2
+from scipy import ndimage
+
 from mc.vectorUtil import length2
 from mc.worldData import WorldData
 from agents.plot import RoadPiece
@@ -56,12 +58,21 @@ class AStarNumpyArray(AStar):
 
 
 class AStarRoadPath(AStar):
-    def __init__(self, road_map: np.array, building_map, world_data: WorldData, start: ivec2, goal: ivec2):
-        self.road_map = road_map
-        self.building_map = building_map
+    def __init__(self, road_map: np.array, building_map, world_data: WorldData, start: ivec2, goal: ivec2, width=2,
+                 avoid_roads=False):
         self.world_data = world_data
+
+        self.building_map = building_map
+        self.road_map = road_map
+        self.water_map = self.world_data.water_map
+        for i in range(width - 1):
+            self.building_map = ndimage.binary_dilation(self.building_map)
+            self.road_map = ndimage.binary_dilation(self.road_map)
+            self.water_map = ndimage.binary_dilation(self.water_map)
+
         self.start = start
         self.goal = goal
+        self.avoid_roads = avoid_roads
 
     @abstractmethod
     def neighbors(self, node):
@@ -69,16 +80,20 @@ class AStarRoadPath(AStar):
         map_size = self.building_map.shape
 
         if node.x + 1 < map_size[0] and self.building_map[node.x + 1, node.y] < 1:
-            nodes.append(ivec2(node.x + 1, node.y))
+            if not (self.avoid_roads and self.road_map[node.x + 1, node.y] > 0):
+                nodes.append(ivec2(node.x + 1, node.y))
 
         if node.x - 1 >= 0 and self.building_map[node.x - 1, node.y] < 1:
-            nodes.append(ivec2(node.x - 1, node.y))
+            if not (self.avoid_roads and self.road_map[node.x - 1, node.y] > 0):
+                nodes.append(ivec2(node.x - 1, node.y))
 
         if node.y + 1 < map_size[1] and self.building_map[node.x, node.y + 1] < 1:
-            nodes.append(ivec2(node.x, node.y + 1))
+            if not (self.avoid_roads and self.road_map[node.x, node.y + 1] > 0):
+                nodes.append(ivec2(node.x, node.y + 1))
 
         if node.y - 1 >= 0 and self.building_map[node.x, node.y - 1] < 1:
-            nodes.append(ivec2(node.x, node.y - 1))
+            if not (self.avoid_roads and self.road_map[node.x, node.y - 1] > 0):
+                nodes.append(ivec2(node.x, node.y - 1))
 
         return nodes
 
@@ -86,14 +101,13 @@ class AStarRoadPath(AStar):
     def distance_between(self, n1, n2):
         base_cost = 1
         slope_cost = 10*self.world_data.slope_map[n2.x, n2.y]
-        road_cost = 0 if self.road_map[n2.x, n2.y] == 0 else -1
-        water_cost = 0 if self.world_data.water_map[n2.x, n2.y] == 0 else 5
-        height_difference_cost = abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])
-        # print(slope_cost)
-        print("slope cost: ", slope_cost)
-        print("road_cost: ", road_cost)
-        print("water_cost: ", water_cost)
-        print("height_difference_cost", height_difference_cost)
+        road_cost = 2 if self.road_map[n2.x, n2.y] == 0 else 1
+        water_cost = 0 if self.water_map[n2.x, n2.y] == 0 else 10
+        height_difference_cost = 4*abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])**3
+        # print("slope cost: ", slope_cost)
+        # print("road_cost: ", road_cost)
+        # print("water_cost: ", water_cost)
+        # print("height_difference_cost", height_difference_cost)
 
         return base_cost + slope_cost + road_cost + water_cost + height_difference_cost
 

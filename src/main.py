@@ -5,7 +5,7 @@ from typing import List
 
 from glm import ivec2, ivec3
 
-from agents.plot import Road
+from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid
 
@@ -30,6 +30,7 @@ from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
 from mc.block import Block
 import cProfile
 import pstats
+from a_star_test_code import test_advanced_road_a_star, test_road_a_star
 
 
 def generate_blueprint(itf, build_rect, world_data: WorldData,):
@@ -39,12 +40,12 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
     start_location = world_data.get_best_build_location() - world.road_map.rect.middle
 
     road_length = Range(10, 20)
-    min_road_eval = -0.1
+    min_road_eval = -0.3
     agents: List[Agent] = [
 
         RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
     ]
 
     connector_agent = RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
@@ -69,62 +70,6 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
     itf.sendBufferedBlocks()
 
     return world
-
-
-def test_road_a_star(world, world_data):
-    area = getBuildArea()
-    build_rect = area.toRect()
-    start_point = ivec2(1, 1)
-    end_point = build_rect.size - ivec2(1, 1)
-    AStarAgent = AStarRoadPath(road_map=world.road_map.map, building_map=world.plot_map.map, world_data=world_data, start=start_point, goal=end_point)
-    path = AStarAgent.get_path()
-    blocks = []
-
-    for pixel in path:
-        blocks.append(addY(pixel, y=world_data.heightmap[pixel.x, pixel.y] - 1))
-
-    itf = Interface(buffering=True)
-    offset = area.offset
-    offset.y = 0
-    itf.transform.push(Transform(offset))
-
-    placeList(itf, blocks, Block("cobblestone"))
-
-
-    itf.transform.pop(Transform(offset))
-
-
-def test_advanced_road_a_star(world, world_data):
-    area = getBuildArea()
-    build_rect = area.toRect()
-    start_point = ivec2(10, 10)
-    end_point = build_rect.size - ivec2(10, 10)
-    AStarAgent = AStarRoadPathAdvanced(road_map=world.road_map.map, building_map=world.plot_map.map,
-                                       world_data=world_data, start=start_point, goal=end_point, road_width=2,
-                                       road_piece_length=10)
-    road_pieces = AStarAgent.get_path()
-    all_nodes = []
-    all_pixels = []
-    for piece in road_pieces:
-        all_nodes.append(piece.nodes[1])
-        all_pixels.append(piece.pixels)
-
-    road = Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
-
-    itf = Interface(buffering=True)
-    offset = area.offset
-    offset.y = 0
-    itf.transform.push(Transform(offset))
-
-    locations = road.generate_road_pixel_heights(world_data=world_data, offset=ivec2(0, 0))
-    placeList(itf, locations, Block("cobblestone"))
-
-    for px in locations:
-        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
-        blocks_to_replace = world_data.get_non_air_blocks(area_air)
-        placeList(itf, blocks_to_replace, Block("air"))
-
-    itf.transform.pop(Transform(offset))
 
 
 def indicate_build_area(itf, build_rect, world_data):
@@ -168,7 +113,8 @@ if __name__ == '__main__':
     # test of A* algorithm going from 1 corner of build area to opposite corner
     print("starting A*, might be kinda slow tbh")
     a_star_start = time.time()
-    test_advanced_road_a_star(world, world_data)
+    # test_advanced_road_a_star(world, world_data)
+    test_road_a_star(world, world_data, width=3, avoid_roads=False)
     print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
 
     # TODO: use blueprint generated above to place structures

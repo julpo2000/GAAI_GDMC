@@ -19,6 +19,9 @@ class RoadPiece:
     nodes: Tuple[ivec2, ivec2]
     pixels: Tuple[ivec2]
 
+    def __hash__(self):
+        return hash(self.nodes[1])
+
 
 @dataclass
 class Road:
@@ -40,8 +43,8 @@ class Road:
             road_length = max(max(abs(road_vector)), 1)
             road_direction = to_unit_vector(road_vector)
             incline = (end_height - start_height)/road_length
-            # print(road_direction)
-            for k in range(-1, road_length + 1):
+
+            for k in range(road_length):
                 for pixel in piece.pixels:
                     offset_pixel = pixel + offset
                     if max(abs(offset_pixel*road_direction)) == max(abs(node1*road_direction) + k*road_direction):
