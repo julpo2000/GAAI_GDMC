@@ -83,9 +83,9 @@ class WorldData:
 
     def __generate_feature_maps(self):
         x1, z1, dx, dz = self.world_slice.rect
-        self.water_map = np.zeros((dx, dz))
-        self.river_map = np.zeros((dx, dz))
-        self.structure_map = np.zeros((dx, dz))
+        self.water_map = np.zeros((dx, dz), dtype=int)
+        self.river_map = np.zeros((dx, dz), dtype=int)
+        self.structure_map = np.zeros((dx, dz), dtype=int)
 
         for x in range(dx):
             for z in range(dz):
@@ -158,4 +158,3 @@ class WorldData:
             if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) not in AIR_BLOCKS:
                 tested_positive.append(block)
         return tested_positive
-
