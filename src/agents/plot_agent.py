@@ -26,7 +26,7 @@ class PlotAgent(Agent):
         self.minimal_house_depth = minimal_plot_size.y
         self.maximal_house_depth = 20
 
-    def step(self) -> None:
+    def step(self, _) -> None:
         # try 20 times to find a good plot
         options = []
         for i in range(20):
@@ -208,10 +208,3 @@ class PlotAgent(Agent):
 
         score = slope_score + water_blocks + size_score + height_score
         return score
-
-
-
-
-
-        
-        

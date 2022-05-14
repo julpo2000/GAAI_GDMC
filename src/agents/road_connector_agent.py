@@ -23,7 +23,10 @@ class RoadConnectorAgent(RoadAgent):
         self.minimum_eval = minimum_eval
         self.min_improvement_factor = min_improvement_factor
 
-    def step(self):
+    def step(self, n: int):
+        if (n % 5 != 0):
+            return
+
         all_nodes = []
         for road in self.world.roads:
             all_nodes += road.nodes
@@ -93,5 +96,3 @@ class RoadConnectorAgent(RoadAgent):
     def road_distance(self, start: ivec2, end: ivec2):
         offset = self.world.road_map.rect.middle
         return AStarNumpyArray(self.world.road_map.map, start + offset, end + offset).get_path_length()
-
-

@@ -13,7 +13,4 @@ class AgentSimulator:
         for i in range(n_steps):
             eprint(f"step {i}")
             for agent in self.agents:
-                agent.step()
-
-            if self.connector_agent and i % 5 == 0:
-                self.connector_agent.step()
+                agent.step(i)

@@ -12,7 +12,7 @@ class FarmAgent(Agent):
         self.size       = size
 
 
-    def step(self):
+    def step(self, _):
         if self.world.food <= self.world.population:
             if self.try_build(self.size, Building.Type.Farm):
                 self.world.food         += self.food_bonus
