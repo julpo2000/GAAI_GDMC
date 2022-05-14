@@ -313,32 +313,32 @@ def rotatedAreaTransform(area: Area, rotation: int):
 
 
 def line_to_pixels(line: Range[ivec2], width=1):
+    pixels = []
+    delta = vec2(line.max - line.min)
+    max_delta = int(max(abs(delta)))
+    for i in range(max_delta + 1):
+        pixel = vec2(line.min) + ( (i * delta) / max_delta )
+        pixel = ivec2(round(pixel.x), round(pixel.y))
+        pixels.append(pixel)
+
+    if width > 1:
+        min_x = min(line.max.x, line.min.x)
+        min_z = min(line.max.y, line.min.y)
+
+        # convert pixel list to np array
+        array = np.zeros((max_delta + width*2, max_delta + width*2))
+        for pixel in pixels:
+            array[pixel.x - min_x + width, pixel.y - min_z + width] = 1
+
+        # dilate pixel array (make it THICC)
+        for i in range(width - 1):
+            array = ndimage.binary_dilation(array)
+
+        # rebuild pixel list from array
         pixels = []
-        delta = vec2(line.max - line.min)
-        max_delta = int(max(abs(delta)))
-        for i in range(max_delta + 1):
-            pixel = vec2(line.min) + ( (i * delta) / max_delta )
-            pixel = ivec2(round(pixel.x), round(pixel.y))
-            pixels.append(pixel)
+        for x in range(max_delta + width*2):
+            for z in range(max_delta + width*2):
+                if array[x, z]:
+                    pixels.append(ivec2(x + min_x - width, z + min_z - width))
 
-        if width > 1:
-            min_x = min(line.max.x, line.min.x)
-            min_z = min(line.max.y, line.min.y)
-
-            # convert pixel list to np array
-            array = np.zeros((max_delta + width*2, max_delta + width*2))
-            for pixel in pixels:
-                array[pixel.x - min_x + width, pixel.y - min_z + width] = 1
-
-            # dilate pixel array (make it THICC)
-            for i in range(width - 1):
-                array = ndimage.binary_dilation(array)
-
-            # rebuild pixel list from array
-            pixels = []
-            for x in range(max_delta + width*2):
-                for z in range(max_delta + width*2):
-                    if array[x, z]:
-                        pixels.append(ivec2(x + min_x - width, z + min_z - width))
-
-        return pixels
+    return pixels

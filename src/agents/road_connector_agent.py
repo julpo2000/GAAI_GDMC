@@ -7,12 +7,11 @@ from agents.road_extender_agent import RoadExtenderAgent
 from mc.vectorUtil import line_to_pixels, length2
 
 from util.polar_coords import PolarCoords
-
 from util.range import Range
+from util.a_star import AStarNumpyArray
 
 from .road_agent import RoadAgent
 from .building import Building
-from util.a_star import AStarNumpyArray
 from .plot import Road
 
 

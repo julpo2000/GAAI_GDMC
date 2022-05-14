@@ -1,12 +1,11 @@
 import math
 from typing import List
-
+import numpy as np
 from glm import ivec2
 
 from agents.building import Building
 from mc.vectorUtil import Rect
 from .agent import Agent
-import numpy as np
 
 
 class RoadAgent(Agent):
@@ -68,5 +67,3 @@ class RoadAgent(Agent):
 
         score = slope_score - water * 0.03
         return score
-
-
