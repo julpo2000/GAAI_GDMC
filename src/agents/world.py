@@ -48,11 +48,13 @@ class World:
         self.world_data = world_data
         self.road_map = CenterMappedMatrix(true_world_rect)
         self.plot_map = CenterMappedMatrix(true_world_rect)
+        self.wall_map = CenterMappedMatrix(true_world_rect)
+        self.walled_in_map = CenterMappedMatrix(true_world_rect)
         self.plot_map.map += self.world_data.structure_map
         self.road_agents = []
 
-        self.plots = []
-        self.roads = []
+        self.plots: List[Plot] = []
+        self.roads: List[Road] = []
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
@@ -121,6 +123,7 @@ class World:
         itf.transform.push(transform)
         offset = self.road_map.rect.middle
 
+        # Roads
         for road in self.roads:
             locations = road.generate_road_pixel_heights(world_data=self.world_data, offset=offset)
             placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
@@ -130,6 +133,7 @@ class World:
                 blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
                 placeList(itf, blocks_to_replace, Block("air"))
 
+        # Plots
         for plot in self.plots:
             height = self.world_data.get_average_height_in_rect(Rect(plot.rect.offset + offset, plot.rect.size)) - 1
             height = plot.height
@@ -150,6 +154,15 @@ class World:
             placeCuboid(itf, first=addY(plot.rect.middle + offset, height),
                         last=addY(plot.rect.middle + offset, height) + ivec3(1, 0, 1),
                         block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
+
+        # Walls
+        pixels = np.nonzero(self.wall_map.map)
+        heights = self.world_data.heightmap[pixels]
+        placeList(
+            itf,
+            [ivec3(pixels[0][i], heights[i], pixels[1][i]) for i in range(len(heights))],
+            Block("cobblestone")
+        )
 
         itf.transform.pop(transform)
 
