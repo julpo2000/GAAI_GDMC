@@ -46,14 +46,14 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
         RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
+        RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
+                           minimum_eval=min_road_eval),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
     ]
 
-    connector_agent = RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
-                                         minimum_eval=min_road_eval)
-
-    blueprint_simulation = AgentSimulator(agents, connector_agent=connector_agent)
+    blueprint_simulation = AgentSimulator(agents)
     structure_agents: List[Agent] = [
-        
+
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
         ResidentialAgent  (world, population_bonus=3, size=2),
         IndustryAgent     (world, production=3, workers=3, income=5, size=4),

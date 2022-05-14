@@ -17,7 +17,7 @@ class CommerceAgent(Agent):
         self.size      = size
 
 
-    def step(self):
+    def step(self, _):
         if self.world.free_workers > 0 and self.world.goods > 0:
             if self.try_build(self.size, Building.Type.Commerce):
                 self.world.income       -= self.price

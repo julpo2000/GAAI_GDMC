@@ -16,7 +16,7 @@ class EntertainmentAgent(Agent):
         self.size    = size
 
 
-    def step(self):
+    def step(self, _):
         if self.world.free_workers > 0 and self.world.income > 0:
             if self.try_build(self.size, Building.Type.Entertainment):
                 self.world.income       -= self.price

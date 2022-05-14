@@ -28,7 +28,7 @@ class RoadExtenderAgent(RoadAgent):
 
     def random_segment(self, neighbour: PolarCoords = None):
         r = np.random.uniform(self.search_radius.min, self.search_radius.max)
-        
+
         if neighbour:
             theta = np.random.uniform(low=-0.1, high=0.1)  # + random.choice([0, 0.25, 0.5])
             theta += neighbour.theta
@@ -38,7 +38,7 @@ class RoadExtenderAgent(RoadAgent):
             theta = random.choice([0, 0.25, 0.5, 0.75])
         return ivec2(PolarCoords(r, theta).to_cartesian())
 
-    def step(self):
+    def step(self, _):
         attempt = 0
         while attempt < self.attempts:
             if len(self.nodes) > 1:
@@ -83,4 +83,3 @@ class RoadExtenderAgent(RoadAgent):
                 return
             else:
                 attempt += 1
-

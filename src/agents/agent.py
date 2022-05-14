@@ -9,7 +9,7 @@ class Agent:
     def __init__(self, world: World):
         self.world = world
 
-    def step(self) -> None:
+    def step(self, n: int) -> None:
         raise NotImplementedError()
 
     def try_build(self, size: int, buildingType: Building.Type):

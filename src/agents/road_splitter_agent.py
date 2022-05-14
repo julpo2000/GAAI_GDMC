@@ -28,10 +28,10 @@ class RoadSplitterAgent(RoadAgent):
         self.start_loc = start_loc
         self.minimum_eval = minimum_eval
 
-    def step(self):
+    def step(self, _):
         # Process existing roads.
         for agent in self.world.road_agents:
-            agent.step()
+            agent.step(_)
         # Add new roads.
         if len(self.world.road_agents) == 0:
             agent = RoadExtenderAgent(self.world, self.search_radius, nodes=[self.start_loc],
@@ -126,5 +126,3 @@ class RoadSplitterAgent(RoadAgent):
             if dist < nearest:
                 nearest = dist
         return nearest
-
-

@@ -15,7 +15,7 @@ class IndustryAgent(Agent):
         self.size       = size
 
 
-    def step(self):
+    def step(self, _):
         if self.world.free_workers > 0 and self.world.goods < 7:
             if self.try_build(self.size, Building.Type.Industry):
                 self.world.goods += self.production
