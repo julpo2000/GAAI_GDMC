@@ -97,16 +97,11 @@ class RoadSplitterAgent(RoadAgent):
                     self.splits.append(split_node)
                     return
 
-    # def road_segment_from_nodes(self, begin, end):
-    #     segment = vec2(end) - vec2(begin) # Need floats
-    #     polar_segment = from_cartesian()
-    #     return polar_segment
-
     def random_segment(self, segment_1: ivec2, segment_2: ivec2):
         new_segment_length = np.random.uniform(self.road_length_range.min, self.road_length_range.max)
 
         direction1 = to_basis_vector(segment_1)
-        direction2 = to_basis_vector(segment_1)
+        direction2 = to_basis_vector(segment_2)
 
         random_side = random.getrandbits(1) * 2 - 1
 
