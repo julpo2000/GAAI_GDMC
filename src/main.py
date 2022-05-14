@@ -7,9 +7,9 @@ from glm import ivec2, ivec3
 
 from agents.plot import Road
 from agents.plot_agent import PlotAgent
-from mc.geometry import placeList
+from mc.geometry import placeList, placeRect, placeLine, placeCuboid
 
-from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area
+from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect
 from mc.interface import Interface, getBuildArea
 from mc.worldData import WorldData
 from agents.world import World
@@ -30,52 +30,18 @@ from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
 from mc.block import Block
 
 
-def main():
-    """Generate a village within the target area."""
+def generate_blueprint(itf, build_rect, world_data: WorldData,):
+    offset = addY(build_rect.offset, y=0)
 
-    area = getBuildArea()
-    print(f"Build area: {area}")
-
-    itf = Interface(buffering=True)
-    center = addY(area.toRect().middle, y=5)
-
-    world = World(location_attempts=10)
-    agents: List[Agent] = [
-
-        FarmAgent         (world, food_bonus=8, workers=1, size=5),
-        ResidentialAgent  (world, population_bonus=3, size=2),
-        IndustryAgent     (world, production=3, workers=3, income=5, size=4),
-        CommerceAgent     (world, inventory=2, price=2, workers=2, size=3),
-        EntertainmentAgent(world, price=1, workers=1, size=3),
-    ]
-    simulation = AgentSimulator(agents)
-    simulation.run(25)
-    world.build(itf, Transform(center))
-    itf.sendBufferedBlocks()
-    sleep(5)
-    simulation.run(25)
-    world.build(itf, Transform(center))
-    itf.sendBufferedBlocks()
-
-
-def generate_streets(world_data: WorldData):
-    area = getBuildArea()
-    center = addY(area.toRect().middle, y=5)
-    print(f"Build area: {area}")
-
-    itf = Interface(buffering=True)
-    offset = area.offset
-    offset.y = 0
-    world = World(true_world_rect=area.toRect(), world_data=world_data)
+    world = World(true_world_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location() - world.road_map.rect.middle
 
-    road_length = Range(16, 32)
+    road_length = Range(10, 20)
     min_road_eval = -0.1
     agents: List[Agent] = [
 
         RoadSplitterAgent(world, search_radius=road_length, split_distance=100, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        # PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.5),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.1),
     ]
 
@@ -91,14 +57,14 @@ def generate_streets(world_data: WorldData):
         CommerceAgent     (world, inventory=2, price=2, workers=2, size=3),
         EntertainmentAgent(world, price=1, workers=1, size=3),
     ]
+
     structure_simulation = AgentSimulator(structure_agents)
 
-    for i in range(1):
-        blueprint_simulation.run(35)
-        world.build_roads_layout(itf, Transform(offset))
-        # structure_simulation.run(10)
-        # world.build(itf, Transform(center))
-        itf.sendBufferedBlocks()
+    blueprint_simulation.run(30)
+    world.build_roads_layout(itf, Transform(offset))
+    # structure_simulation.run(10)
+    # world.build(itf, Transform(center))
+    itf.sendBufferedBlocks()
 
     return world
 
@@ -143,7 +109,6 @@ def test_advanced_road_a_star(world, world_data):
 
     road = Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
 
-
     itf = Interface(buffering=True)
     offset = area.offset
     offset.y = 0
@@ -160,20 +125,50 @@ def test_advanced_road_a_star(world, world_data):
     itf.transform.pop(Transform(offset))
 
 
+def indicate_build_area(itf, build_rect, world_data):
+    # places red outline in air around build area for debugging
+    height = world_data.get_average_height_in_rect(Rect(offset=ivec2(0, 0), size=build_rect.size)) + 15
+    print("indicating, build area, height: ", height)
+
+    placeLine(itf, first=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + 1),
+              last=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + 1),
+              last=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + build_rect.size.y - 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + build_rect.size.y - 1),
+              last=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + build_rect.size.y - 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + build_rect.size.y - 1),
+              last=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + 1), block=Block("red_wool"))
+
+    itf.sendBufferedBlocks()
+
+
 if __name__ == '__main__':
+    build_rect = getBuildArea().toRect()
+    print(f"Build area: {build_rect}")
+    itf = Interface(buffering=True)
+    offset = addY(build_rect.offset, y=0)
+    # itf.transform.push(transform)
+
+    # loading all the chunk data and analyzing world map
     start = time.time()
-    world_data = WorldData(area=getBuildArea(), debug_plot=False)
+    world_data = WorldData(build_rect=build_rect, debug_plot=False)
     print(world_data.biomes)
     print(world_data.trees)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
-    world = generate_streets(world_data)
+    # generating blueprint of city (road and structure placements)
+    world = generate_blueprint(itf, build_rect, world_data)
+    indicate_build_area(itf, build_rect, world_data)
 
+    # test of A* algorithm going from 1 corner of build area to opposite corner
+    print("starting A*, might be kinda slow tbh")
+    a_star_start = time.time()
     test_advanced_road_a_star(world, world_data)
+    print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
+
+    # TODO: use blueprint generated above to place structures
 
     print("Total time: " + str(time.time() - start) + " seconds")
-
-
 
 
 

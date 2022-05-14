@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 @dataclass
 class WorldData:
-    area: Area
+    build_rect: Rect
     debug_plot: bool
     world_slice: WorldSlice = field(init=False)
     heightmap: np.array = field(init=False)
@@ -30,7 +30,7 @@ class WorldData:
     structure_map: np.array = field(init=False)
 
     def __post_init__(self):
-        self.world_slice = getWorldSlice(self.area.toRect())
+        self.world_slice = getWorldSlice(self.build_rect)
         self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"]
         self.biomes = self.__grid_search_biomes()
 
