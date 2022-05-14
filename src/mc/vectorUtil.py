@@ -1,4 +1,4 @@
-from typing import Union
+from typing import List, Union
 from dataclasses import dataclass
 import glm
 from glm import ivec2, ivec3, vec2, vec3
@@ -312,33 +312,33 @@ def rotatedAreaTransform(area: Area, rotation: int):
     )
 
 
-def line_to_pixels(line: Range[ivec2], width=1):
-    pixels = []
+def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
     delta = vec2(line.max - line.min)
     max_delta = int(max(abs(delta)))
+    pixels = np.zeros((max_delta + 1, 2), dtype=np.signedinteger)
+    # This loop could perhaps be further optimized with numpy
     for i in range(max_delta + 1):
-        pixel = vec2(line.min) + ( (i * delta) / max_delta )
-        pixel = ivec2(round(pixel.x), round(pixel.y))
-        pixels.append(pixel)
+        pixel = np.array(line.min, dtype=float) + ( (i * delta) / max_delta )
+        pixel = np.rint(pixel).astype(np.signedinteger)
+        pixels[i] = pixel
 
     if width > 1:
-        min_x = min(line.max.x, line.min.x)
-        min_z = min(line.max.y, line.min.y)
+        min_pixel = np.array([min(line.max.x, line.min.x), min(line.max.y, line.min.y)])
 
         # convert pixel list to np array
-        array = np.zeros((max_delta + width*2, max_delta + width*2))
-        for pixel in pixels:
-            array[pixel.x - min_x + width, pixel.y - min_z + width] = 1
+        array = np.zeros((max_delta + width*2, max_delta + width*2), dtype=int)
+        array[tuple(np.transpose(pixels - min_pixel + width))] = 1
 
         # dilate pixel array (make it THICC)
         for i in range(width - 1):
             array = ndimage.binary_dilation(array)
 
         # rebuild pixel list from array
-        pixels = []
-        for x in range(max_delta + width*2):
-            for z in range(max_delta + width*2):
-                if array[x, z]:
-                    pixels.append(ivec2(x + min_x - width, z + min_z - width))
+        pixels = np.argwhere(array) + min_pixel - width
 
     return pixels
+
+
+def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
+    pixel_array = line_to_pixels_numpy(line, width)
+    return [ivec2(pixel[0], pixel[1]) for pixel in pixel_array]
