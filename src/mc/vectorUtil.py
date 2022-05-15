@@ -56,7 +56,7 @@ def to_basis_vector(vec: ivec2):
             return ivec2(0, 1)
 
 
-# For some reason, glm's length, length2, distance and distance2 refuse to work with integer
+# For some reason, glm's length, length2, distance, distance2 and l1Norm refuse to work with integer
 # vectors. We provide some wrappers.
 
 def length(vec: Union[ivec2, ivec3]):
@@ -75,10 +75,21 @@ def distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     raise ValueError()
 
 # TODO what is this supposed to do? its deffo not carthesian distance (when used with ivec2's)
+# NOTE: de naam is wat confusing - het is de squared distance. Handig als je afstanden wil
+# vergelijken en de dure sqrt() niet nodig hebt. Iemand stelde al voor om het distanceSquared te
+# noemen.
 def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance2(vec2(vecA), vec2(vecB)))
     if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance2(vec3(vecA), vec3(vecB)))
     raise ValueError()
+
+def l1Norm(vec: Union[ivec2, ivec3]):
+    if isinstance(vec, ivec2): return abs(vec.x) + abs(vec.y)
+    if isinstance(vec, ivec3): return abs(vec.x) + abs(vec.y) + abs(vec.z)
+    raise ValueError()
+
+def l1Distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
+    return l1Norm(vecA - vecB)
 
 def vecString(vec: Union[ivec2, ivec3]):
     """ The default __str__ is not very nice to read """
