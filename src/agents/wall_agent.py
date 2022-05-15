@@ -1,13 +1,14 @@
 from typing import List
 import numpy as np
 from scipy import spatial, ndimage
-from glm import ivec2
+import glm
+from glm import ivec2, vec2
 import astar
 
 from util.range import Range
 from util.a_star import neighbors
 
-from mc.vectorUtil import Rect, l1Distance, line_to_pixels_numpy
+from mc.vectorUtil import Rect, distance, l1Distance, line_to_pixels_numpy, perpendicular
 
 from agents.agent import Agent
 from agents.building import Building
@@ -81,8 +82,10 @@ class WallAgent(Agent):
 
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
-        dilated_plot_map = ndimage.binary_dilation(self.world.plot_map.map, iterations=WALL_THICCNESS)
-        dilated_road_map = ndimage.binary_dilation(self.world.road_map.map, iterations=WALL_THICCNESS)
+        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS)
+        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS)
+        dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1) # Not sure why the +1 is needed
+        water_edge_map    = dilated_water_map - self.world.world_data.water_map
 
         valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_BUILD_AREA_MARGIN)
 
@@ -92,15 +95,17 @@ class WallAgent(Agent):
         straight_line_points_t = line_to_pixels_numpy(Range(first, last))
         mean_height = np.mean(self.world.world_data.heightmap[tuple(np.transpose(straight_line_points_t))])
 
+        straight_direction = last - first
+
         def astar_neighbors(point: ivec2):
             return [
                 point
-                for point in neighbors(point, valid_wall_rect)
+                for point in neighbors(point, valid_wall_rect, diagonal=True)
                 if not dilated_plot_map[point.x, point.y] # No building on top of plots!
             ]
 
         def astar_distance_between(point_a: ivec2, point_b: ivec2):
-            cost_base = 1
+            cost_base = distance(point_a, point_b) # sqrt(2) for diagonals
 
             # We want the high ground!
             height_a = self.world.world_data.heightmap[point_a.x, point_a.y]
@@ -112,9 +117,25 @@ class WallAgent(Agent):
             cost_road = 0.25 if dilated_road_map[point_b.x, point_b.y] else 0
 
             # We'd REALLY like to avoid water
-            cost_water = 20 if self.world.world_data.water_map[point_b.x, point_b.y] else 0
+            # Still, the penalty shouldn't be too high, or we can get some super wonky evasive
+            # manouvers.
+            cost_water = 5 if self.world.world_data.water_map[point_b.x, point_b.y] else 0
 
-            return cost_base + cost_height + cost_road + cost_water
+            # Being next to water is great, though!
+            cost_not_next_to_water = .25 if not water_edge_map[point_b.x, point_b.y] else 0
+
+            # Never go back!
+            direction = vec2(point_a - point_b)
+            is_backward = glm.dot(direction, vec2(straight_direction)) > 0
+            cost_backward = 20 if is_backward else 0
+
+            # We prefer being convex over concave: more space for the same amount of wall!
+            # This computation uses the fact that the the convex hull points go counter-clockwise,
+            # so the outside of the wall is to the right of first->last.
+            is_concave = glm.dot(vec2(point_b - first), vec2(perpendicular(straight_direction))) < 0
+            cost_concave = 0.1 if is_concave else 0
+
+            return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_backward + cost_concave
 
         path = astar.find_path(
             start          = first,
