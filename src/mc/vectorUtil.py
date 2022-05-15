@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import List, Union, overload
 from dataclasses import dataclass
 import glm
 from glm import ivec2, ivec3, vec2, vec3
@@ -26,8 +26,19 @@ def addY(vec: ivec2, y: int = 0):
     return ivec3(vec.x, y, vec.y)
 
 
-def perpendicular(vec: ivec2):
-    return ivec2(vec.y, -vec.x)
+
+@overload
+def perpendicular(vec: vec2) -> vec2:
+    ...
+@overload
+def perpendicular(vec: ivec2) -> ivec2:
+    ...
+def perpendicular(vec: Union[vec2, ivec2]):
+    """ Returns a vector perpendicular to [vec] that points to the right of [vec], and has the same
+        length as [vec]. """
+    if isinstance(vec,  vec2): return  vec2(vec.y, -vec.x)
+    if isinstance(vec, ivec2): return ivec2(vec.y, -vec.x)
+    raise ValueError()
 
 
 def rotateXZ(vec: ivec3, rotation: int):
@@ -56,7 +67,7 @@ def to_basis_vector(vec: ivec2):
             return ivec2(0, 1)
 
 
-# For some reason, glm's length, length2, distance and distance2 refuse to work with integer
+# For some reason, glm's length, length2, distance, distance2 and l1Norm refuse to work with integer
 # vectors. We provide some wrappers.
 
 def length(vec: Union[ivec2, ivec3]):
@@ -75,10 +86,21 @@ def distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     raise ValueError()
 
 # TODO what is this supposed to do? its deffo not carthesian distance (when used with ivec2's)
+# NOTE: de naam is wat confusing - het is de squared distance. Handig als je afstanden wil
+# vergelijken en de dure sqrt() niet nodig hebt. Iemand stelde al voor om het distanceSquared te
+# noemen.
 def distance2(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
     if isinstance(vecA, ivec2) and isinstance(vecB, ivec2): return int(glm.distance2(vec2(vecA), vec2(vecB)))
     if isinstance(vecA, ivec3) and isinstance(vecB, ivec2): return int(glm.distance2(vec3(vecA), vec3(vecB)))
     raise ValueError()
+
+def l1Norm(vec: Union[ivec2, ivec3]):
+    if isinstance(vec, ivec2): return abs(vec.x) + abs(vec.y)
+    if isinstance(vec, ivec3): return abs(vec.x) + abs(vec.y) + abs(vec.z)
+    raise ValueError()
+
+def l1Distance(vecA: Union[ivec2, ivec3], vecB: Union[ivec2, ivec3]):
+    return l1Norm(vecA - vecB)
 
 def vecString(vec: Union[ivec2, ivec3]):
     """ The default __str__ is not very nice to read """
@@ -200,6 +222,12 @@ class Rect:
             for y in range(self.begin.y, self.end.y)
         )
 
+    def contains(self, vec: ivec2):
+        return (
+            self.begin.x <= vec.x < self.end.x and
+            self.begin.y <= vec.y < self.end.y
+        )
+
     def collides(self, other: 'Rect'):
         return (
             self.begin.x <= other.end  .x and
@@ -212,6 +240,19 @@ class Rect:
         dx = max(self.begin.x - other.x, 0, other.x - (self.end.x - 1))
         dy = max(self.begin.y - other.y, 0, other.y - (self.end.y - 1))
         return dx*dx + dy*dy
+
+    def dilate(self, dilation: int = 1):
+        self.offset -= dilation
+        self.size   += dilation*2
+
+    def dilated(self, dilation: int = 1):
+        return Rect(self.offset - dilation, self.size + dilation*2)
+
+    def erode(self, erosion: int = 1):
+        self.dilate(-erosion)
+
+    def eroded(self, erosion: int = 1):
+        return self.dilated(-erosion)
 
     def toArea(self, offsetY = 0, sizeY = 0):
         return Area(addY(self.offset, offsetY), addY(self.size, sizeY))
@@ -254,6 +295,13 @@ class Area:
             for z in range(self.begin.z, self.end.z)
         )
 
+    def contains(self, vec: ivec3):
+        return (
+            self.begin.x <= vec.x < self.end.x and
+            self.begin.y <= vec.y < self.end.y and
+            self.begin.z <= vec.z < self.end.z
+        )
+
     def collides(self, other: 'Area'):
         return (
             self.begin.x <= other.end  .x and
@@ -263,6 +311,19 @@ class Area:
             self.begin.z <= other.end  .z and
             self.end  .z >= other.begin.z
         )
+
+    def dilate(self, dilation: int = 1):
+        self.offset -= dilation
+        self.size   += dilation*2
+
+    def dilated(self, dilation: int = 1):
+        return Rect(self.offset - dilation, self.size + dilation*2)
+
+    def erode(self, erosion: int = 1):
+        self.dilate(-erosion)
+
+    def eroded(self, erosion: int = 1):
+        return self.dilated(-erosion)
 
     def toRect(self):
         return Rect(dropY(self.offset), dropY(self.size))
@@ -346,8 +407,7 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
         array[tuple(np.transpose(pixels - min_pixel + width))] = 1
 
         # dilate pixel array (make it THICC)
-        for i in range(width - 1):
-            array = ndimage.binary_dilation(array)
+        array = ndimage.binary_dilation(array, iterations = width - 1)
 
         # rebuild pixel list from array
         pixels = np.argwhere(array) + min_pixel - width
@@ -357,4 +417,4 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
 
 def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     pixel_array = line_to_pixels_numpy(line, width)
-    return [ivec2(pixel[0], pixel[1]) for pixel in pixel_array]
+    return [ivec2(*pixel) for pixel in pixel_array]
