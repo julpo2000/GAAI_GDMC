@@ -41,7 +41,7 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
 
-def generate_blueprint(itf, build_rect, world_data: WorldData,):
+def generate_blueprint(itf, build_rect, world_data: WorldData):
     offset = addY(build_rect.offset, y=0)
 
     world = World(build_rect=build_rect, world_data=world_data)
@@ -80,9 +80,9 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
     return world
 
 
-def indicate_build_area(itf, build_rect, world_data):
+def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData):
     # places red outline in air around build area for debugging
-    height = world_data.get_average_height_in_rect(Rect(offset=ivec2(0, 0), size=build_rect.size)) + 15
+    height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     print("indicating, build area, height: ", height)
 
     placeLine(itf, first=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + 1),
@@ -97,7 +97,7 @@ def indicate_build_area(itf, build_rect, world_data):
     itf.sendBufferedBlocks()
 
 
-if __name__ == '__main__':
+def main():
     # start cProfiler
     profiler = cProfile.Profile()
     profiler.enable()
@@ -107,16 +107,21 @@ if __name__ == '__main__':
     print(f"Build area: {build_rect}")
     itf = Interface(buffering=True)
 
+    # The world rect is one block smaller than the build rect, to avoid the build area indication
+    # (it messes up some calculations)
+    # TODO: remove if we remove the indication
+    world_rect = build_rect.eroded(1)
+
     # loading all the chunk data and analyzing world map
     start = time.time()
-    world_data = WorldData(build_rect=build_rect, debug_plot=False)
+    world_data = WorldData(build_rect=world_rect, debug_plot=False)
     print(world_data.biomes)
     print(world_data.trees)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     indicate_build_area(itf, build_rect, world_data)
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, build_rect, world_data)
+    world = generate_blueprint(itf, world_rect, world_data)
 
     # test of A* algorithm going from 1 corner of build area to opposite corner
     print("starting A*, might be kinda slow tbh")
@@ -134,6 +139,10 @@ if __name__ == '__main__':
     stats = pstats.Stats(profiler).sort_stats('ncalls').strip_dirs()
     os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     profiler.dump_stats(PROFILE_PATH)
+
+
+if __name__ == '__main__':
+    main()
 
 
 # /setbuildarea ~ 1 ~ ~200 ~40 ~200
