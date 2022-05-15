@@ -132,7 +132,7 @@ class WallAgent(Agent):
             start          = first,
             goal           = last,
             neighbors_fnct = astar_neighbors,
-            heuristic_cost_estimate_fnct = l1Distance,
+            heuristic_cost_estimate_fnct = distance,
             distance_between_fnct        = astar_distance_between
         )
 
