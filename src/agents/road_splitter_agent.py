@@ -83,7 +83,7 @@ class RoadSplitterAgent(RoadAgent):
 
                 road_pixels = line_to_pixels(Range(prev_piece.nodes[1], new_node), self.road_width - 1)
 
-                evaluation = self.evaluate_location(road_pixels)
+                evaluation = self.evaluate_location(road_pixels, nodes=[prev_piece.nodes[1], new_node])
                 if evaluation < self.minimum_eval:
                     attempt += 1
                     continue

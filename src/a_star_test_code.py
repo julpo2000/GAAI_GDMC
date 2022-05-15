@@ -49,11 +49,12 @@ def test_road_a_star(world, world_data, width=2, avoid_roads=False):
     road_pieces = []
     all_nodes = [path[0]]
     all_pixels = []
+    road_lenghts = 20
 
-    for index in range(10, len(path), 10):
-        node1 = path[index - 10]
+    for index in range(road_lenghts, len(path), road_lenghts):
+        node1 = path[index - road_lenghts]
         node2 = path[index]
-        pixels = line_to_pixels(Range(node1, node2), width=2)
+        pixels = tuple(line_to_pixels(Range(node1, node2), width=2))
         road_pieces.append(RoadPiece(nodes=(node1, node2), pixels=pixels))
 
         all_nodes.append(node2)
@@ -64,7 +65,7 @@ def test_road_a_star(world, world_data, width=2, avoid_roads=False):
     itf = Interface(buffering=True)
     itf.transform.push(Transform(addY(build_rect.offset, 0)))
 
-    locations = road.generate_road_pixel_heights(world_data=world_data, offset=ivec2(0, 0))
+    locations = road.generate_road_pixel_heights(world_data=world_data)
     placeList(itf, locations, Block("cobblestone"))
 
     for px in locations:
@@ -98,7 +99,7 @@ def test_advanced_road_a_star(world, world_data):
     offset.y = 0
     itf.transform.push(Transform(offset))
 
-    locations = road.generate_road_pixel_heights(world_data=world_data, offset=ivec2(0, 0))
+    locations = road.generate_road_pixel_heights(world_data=world_data)
     placeList(itf, locations, Block("cobblestone"))
 
     for px in locations:

@@ -31,6 +31,8 @@ class RoadConnectorAgent(RoadAgent):
             all_nodes.append(road.road_pieces[0].nodes[0])
             for road_piece in road.road_pieces:
                 all_nodes.append(road_piece.nodes[1])
+
+        all_nodes = list(set(all_nodes))
         if len(all_nodes) < 5:
             return
 

@@ -62,7 +62,7 @@ class RoadExtenderAgent(RoadAgent):
 
             road_pixels = line_to_pixels(Range(start_node, new_node), self.road_width)
 
-            evaluation = self.evaluate_location(road_pixels)
+            evaluation = self.evaluate_location(road_pixels, nodes=[start_node, new_node])
             if evaluation < self.minimum_eval:
                 attempt += 1
                 continue

@@ -70,35 +70,39 @@ class PlotAgent(Agent):
 
         perpendicular_to_road = perpendicular(road_direction)
 
-
         # decide which side of the road to build on
         side = random.getrandbits(1)*2 - 1
         build_direction = side * perpendicular_to_road
 
         # find spot just next to the road
         road_edge = ivec2(0, 0)
-        for i in range(10):
-            if self.world.road_map.get(random_point_on_road + i * build_direction) == 0:
+        for i in range(20):
+            if random_point_on_road + i * build_direction in random_road_piece.pixels:
                 road_edge = random_point_on_road + i * build_direction
+            else:
                 break
         if road_edge == ivec2(0, 0):
             # print("unable to find spot next to road")
             return None, 0
 
+        height = random_road_piece.get_pixel_height(self.world.world_data, road_edge)
+
+        door_location = road_edge + build_direction
+
         # check how long the side of the house facing the road can be
         up_space = 0
         down_space = 0
         for i in range(0, self.max_distance_from_road):
-            up_space, down_space = self.check_road_direction_plot_length(road_edge + i * build_direction, road_direction)
+            up_space, down_space = self.check_road_direction_plot_length(door_location + i * build_direction, road_direction)
             if up_space + down_space >= self.minimal_house_width:
-                road_edge += i * build_direction
+                door_location += i * build_direction
                 break
 
         if up_space + down_space < self.minimal_house_width or up_space < 1 or down_space < 1:
             return None, 0
 
         road_direction_length = up_space + down_space + 1
-        corner1 = road_edge - down_space * road_direction
+        corner1 = door_location - down_space * road_direction
 
         # check how "deep" the house can be in the direction away from the road
         max_build_depth = self.check_availible_plot_size(corner1, road_direction, build_direction,
@@ -125,7 +129,6 @@ class PlotAgent(Agent):
 
             plot_rect = Rect(corner1 + corner_offset, plot_size)
 
-            height = self.world.world_data.get_average_height_in_rect(plot_rect)
             evaluation = self.evaluate_location(plot_rect, height)
 
             if evaluation > best_evaluation:
@@ -135,7 +138,7 @@ class PlotAgent(Agent):
         if best_rect is None:
             return None, 0
 
-        return Plot(best_rect, door=road_edge, road_id=road_id, height=height), best_evaluation
+        return Plot(best_rect, door=door_location, road_id=road_id, height=height, road_edge=road_edge), best_evaluation
 
     def check_road_direction_plot_length(self, road_edge, road_direction):
         up_space = 0

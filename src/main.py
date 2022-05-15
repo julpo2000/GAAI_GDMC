@@ -47,8 +47,8 @@ def generate_blueprint(itf, build_rect, world_data: WorldData,):
     world = World(build_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location()
 
-    road_length = Range(10, 20)
-    min_road_eval = -0.3
+    road_length = Range(15, 30)
+    min_road_eval = -0.6
     agents: List[Agent] = [
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
@@ -122,7 +122,7 @@ if __name__ == '__main__':
     print("starting A*, might be kinda slow tbh")
     a_star_start = time.time()
     # test_advanced_road_a_star(world, world_data)
-    test_road_a_star(world, world_data, width=3, avoid_roads=False)
+    test_road_a_star(world, world_data, width=3, avoid_roads=True)
     print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
 
     # TODO: use blueprint generated above to place structures

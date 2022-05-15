@@ -46,16 +46,19 @@ class RoadAgent(Agent):
 
         return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
 
-    def evaluate_location(self, road_pixels: List[ivec2]):
+    def evaluate_location(self, road_pixels, nodes):
         slope_score = 0
         water = 0
         for px in road_pixels:
             slope_score -= self.world.world_data.slope_map[px.x, px.y] / len(road_pixels)
             water += self.world.world_data.water_map[px.x, px.y]
 
-        if water > 5:
+        road_lenght = abs(nodes[0].x - nodes[1].x) + abs(nodes[0].y - nodes[1].y)
+        height_score = -0.1*abs(self.world.world_data.heightmap[nodes[0].x, nodes[0].y] - self.world.world_data.heightmap[nodes[1].x, nodes[1].y])**2 / road_lenght
+
+        if water > 15:
             # print("road touched water, TODO: bridge?")
             return -math.inf
 
-        score = slope_score - water * 0.03
+        score = slope_score - water * 0.03 + height_score
         return score
