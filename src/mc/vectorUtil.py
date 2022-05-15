@@ -407,8 +407,7 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
         array[tuple(np.transpose(pixels - min_pixel + width))] = 1
 
         # dilate pixel array (make it THICC)
-        for i in range(width - 1):
-            array = ndimage.binary_dilation(array)
+        array = ndimage.binary_dilation(array, iterations = width - 1)
 
         # rebuild pixel list from array
         pixels = np.argwhere(array) + min_pixel - width
