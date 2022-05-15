@@ -67,22 +67,9 @@ class WallAgent(Agent):
         new_wall_map = ndimage.binary_dilation(new_wall_map, iterations=WALL_THICCNESS-1)
         self.world.wall_map.map |= new_wall_map
 
-        # for i in range(-1, len(wall_nodes_t)-1):
-        #     wall_points_t = line_to_pixels_numpy(
-        #         Range(ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1])),
-        #         width=WALL_THICCNESS
-        #     )
-        #     # TODO: make this a function
-        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] >= 0]
-        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] >= 0]
-        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] < self.world.wall_map.map.shape[0]]
-        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] < self.world.wall_map.map.shape[0]]
-
-        #     self.world.wall_map.map[tuple(np.transpose(wall_points_t))] = 1
-
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
-        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS)
+        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS+WALL_INSIDE_MARGIN)
         dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS)
         dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1) # Not sure why the +1 is needed
         water_edge_map    = dilated_water_map - self.world.world_data.water_map
@@ -95,7 +82,7 @@ class WallAgent(Agent):
         straight_line_points_t = line_to_pixels_numpy(Range(first, last))
         mean_height = np.mean(self.world.world_data.heightmap[tuple(np.transpose(straight_line_points_t))])
 
-        straight_direction = last - first
+        straight_direction = vec2(last - first)
 
         def astar_neighbors(point: ivec2):
             return [
@@ -119,21 +106,21 @@ class WallAgent(Agent):
             # We'd REALLY like to avoid water
             # Still, the penalty shouldn't be too high, or we can get some super wonky evasive
             # manouvers.
-            cost_water = 5 if self.world.world_data.water_map[point_b.x, point_b.y] else 0
+            cost_water = 7 if self.world.world_data.water_map[point_b.x, point_b.y] else 0
 
             # Being next to water is great, though!
             cost_not_next_to_water = .25 if not water_edge_map[point_b.x, point_b.y] else 0
 
             # Never go back!
             direction = vec2(point_a - point_b)
-            is_backward = glm.dot(direction, vec2(straight_direction)) > 0
+            is_backward = glm.dot(direction, straight_direction) > 0
             cost_backward = 20 if is_backward else 0
 
             # We prefer being convex over concave: more space for the same amount of wall!
             # This computation uses the fact that the the convex hull points go counter-clockwise,
             # so the outside of the wall is to the right of first->last.
-            is_concave = glm.dot(vec2(point_b - first), vec2(perpendicular(straight_direction))) < 0
-            cost_concave = 0.1 if is_concave else 0
+            is_concave = glm.dot(vec2(point_b - first), perpendicular(straight_direction)) < 0
+            cost_concave = 0.15 if is_concave else 0
 
             return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_backward + cost_concave
 
@@ -145,7 +132,8 @@ class WallAgent(Agent):
             distance_between_fnct        = astar_distance_between
         )
 
-        return list(path) if path is not None else []
+        # Fall back to the straight path if pathfinding failed for some reason
+        return list(path) if path is not None else [ivec2(*point) for point in straight_line_points_t]
 
 
     def evaluate_location(self, building: Building, height) -> float:

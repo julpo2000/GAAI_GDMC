@@ -418,4 +418,4 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
 
 def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     pixel_array = line_to_pixels_numpy(line, width)
-    return [ivec2(pixel[0], pixel[1]) for pixel in pixel_array]
+    return [ivec2(*pixel) for pixel in pixel_array]
