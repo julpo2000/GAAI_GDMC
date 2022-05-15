@@ -13,22 +13,31 @@ from mc.vectorUtil import line_to_pixels
 from util.range import Range
 
 
-def neighbors(point: ivec2, bounding_rect: Rect): # TODO: diagonal option?
+def neighbors(point: ivec2, bounding_rect: Rect, diagonal: bool = False, stride: int = 1):
     """ Returns the neighbors of [point] within [bounding_rect]. Useful for custom astar calls. """
 
     points: List[ivec2] = []
 
-    if point.x - 1 >= bounding_rect.begin.x:
-        points.append(ivec2(point.x - 1, point.y))
+    # The common case of [diagonal]=False might be sped up by computing these booleans only for the
+    # diagonal part.
 
-    if point.y - 1 >= bounding_rect.begin.y:
-        points.append(ivec2(point.x, point.y - 1))
+    left   = point.x - stride >= bounding_rect.begin.x
+    bottom = point.y - stride >= bounding_rect.begin.y
+    right  = point.x + stride < bounding_rect.end.x
+    top    = point.y + stride < bounding_rect.end.y
 
-    if point.x + 1 < bounding_rect.end.x:
-        points.append(ivec2(point.x + 1, point.y))
+    if left:   points.append(ivec2(point.x - stride, point.y         ))
+    if bottom: points.append(ivec2(point.x         , point.y - stride))
+    if right:  points.append(ivec2(point.x + stride, point.y         ))
+    if top:    points.append(ivec2(point.x         , point.y + stride))
 
-    if point.y + 1 < bounding_rect.end.y:
-        points.append(ivec2(point.x, point.y + 1))
+    if not diagonal:
+        return points
+
+    if left and bottom:  points.append(ivec2(point.x - stride, point.y - stride))
+    if left and top:     points.append(ivec2(point.x - stride, point.y + stride))
+    if right and bottom: points.append(ivec2(point.x + stride, point.y - stride))
+    if right and top:    points.append(ivec2(point.x + stride, point.y + stride))
 
     return points
 
