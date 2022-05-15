@@ -24,6 +24,7 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
+from prepare_build_area import prepare_build_area
 from util.range import Range
 import time
 import numpy as np
@@ -71,8 +72,10 @@ def generate_blueprint(itf, build_rect, world_data: WorldData):
 
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(40)
+    blueprint_simulation.run(30)
     world.build_roads_layout(itf, Transform(offset))
+    itf.sendBufferedBlocks()
+
     # structure_simulation.run(10)
     # world.build(itf, Transform(center))
     itf.sendBufferedBlocks()
@@ -123,6 +126,7 @@ def main():
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     indicate_build_area(itf, build_rect, world_data)
+    prepare_build_area(itf, world_data)
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, world_rect, world_data)
 

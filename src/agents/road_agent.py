@@ -18,7 +18,7 @@ class RoadAgent(Agent):
         collision_count = 0
         for px in road_pixels:
 
-            if self.world.road_map.map[px.x, px.y] == 1:
+            if self.world.road_map.map[px.x, px.y] > 0 or self.world.wall_map.map[px.x, px.y] > 0:
                 collision_count += 1
 
             max_overlap = 0.2
@@ -28,7 +28,10 @@ class RoadAgent(Agent):
             if collision_count > max_overlap*len(road_pixels):
                 return True
 
-            if self.world.plot_map.get(px) == 1:
+            if self.world.world_data.structure_map[px.x, px.y] > 0:
+                return True
+
+            if self.world.plot_map.get(px) > 0:
                 if not bulldoze:
                     return True
                 else:

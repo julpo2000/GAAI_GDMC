@@ -50,7 +50,6 @@ class World:
         self.plot_map = NormalMappedMatrix(build_rect)
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
-        self.plot_map.map += self.world_data.structure_map
         self.road_agents = []
 
         self.plots: List[Plot] = []
@@ -59,8 +58,6 @@ class World:
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
         self.plot_map.set_rect(plot.rect, 1)
-        self.plot_map.set(plot.door, 2)
-        self.plot_map.set(plot.rect.offset, 3)
 
     def remove_plot(self, plot_loc: ivec2):
         # find matching plot in plot list, remove and regenerate map
@@ -79,11 +76,9 @@ class World:
 
     def regenerate_plot_map(self):
         self.plot_map = NormalMappedMatrix(self.build_rect)
-        self.plot_map.map += self.world_data.structure_map
+
         for plot in self.plots:
             self.plot_map.set_rect(plot.rect, 1)
-            self.plot_map.set(plot.door, 2)
-            self.plot_map.set(plot.rect.offset, 3)
 
     def generate_coords(self, size: int):
         if self.buildings:
@@ -177,23 +172,6 @@ class World:
         for px in new_pixels:
             self.road_map.set(px, 1)
 
-        # for road in self.roads:
-        #     if road.id == road_id:
-        #         road.pixels += new_pixels
-        #
-        #         if nodes:
-        #             road.road_pieces.append(RoadPiece(nodes=nodes, pixels=new_pixels))
-        #         else:
-        #             if len(road.nodes) == 2:
-        #                 road.road_pieces.append(RoadPiece(nodes=copy.deepcopy(road.nodes), pixels=new_pixels))
-        #
-        #         if nodes:
-        #             if nodes[0] == road.nodes[0]:
-        #                 road.nodes.insert(0, nodes[1])
-        #             elif nodes[0] == road.nodes[-1]:
-        #                 road.nodes.append(nodes[1])
-        #             else:
-        #                 print("bug in world.py process_new_road_pixels @#$()$#&*(#$&*(&#$(*&()*#$()&*#$)&(*#$)&@#$")
 
     def get_road_from_id(self, road_id):
         for road in self.roads:

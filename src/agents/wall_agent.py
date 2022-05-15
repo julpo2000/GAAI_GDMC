@@ -20,9 +20,9 @@ from agents.building import Building
 # ==================================================================================================
 
 
-WALL_STEP          = 25
+WALL_STEP          = 10
 WALL_THICCNESS     = 2  # Half the thickness of the wall, including the center
-WALL_INSIDE_MARGIN = 1
+WALL_INSIDE_MARGIN = 3
 WALL_BUILD_AREA_MARGIN = WALL_THICCNESS + 1
 
 
@@ -34,7 +34,6 @@ WALL_BUILD_AREA_MARGIN = WALL_THICCNESS + 1
 class WallAgent(Agent):
     # def __init__(self, world: World):
     #     super().__init__(world)
-
 
     def step(self, n: int):
         if n != WALL_STEP: # Build a wall only once, at WALL_STEP
@@ -71,10 +70,9 @@ class WallAgent(Agent):
         self.world.walled_in_map.map |= new_wall_map
         self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
 
-
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
         dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS+WALL_INSIDE_MARGIN)
-        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS)
+        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS + 2)
         dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1) # Not sure why the +1 is needed
         water_edge_map    = dilated_water_map - self.world.world_data.water_map
 
@@ -104,8 +102,8 @@ class WallAgent(Agent):
             height = height_a + height_b / 2
             cost_height = max(0, 3 - 0.5 * (height - mean_height))
 
-            # We'd rather avoid roads, but they're not so bad
-            cost_road = 0.25 if dilated_road_map[point_b.x, point_b.y] else 0
+            # We'd rather avoid roads, but they're not so bad ## Jelmer note: fuck roads
+            cost_road = 2 if dilated_road_map[point_b.x, point_b.y] else 0
 
             # We'd REALLY like to avoid water
             # Still, the penalty shouldn't be too high, or we can get some super wonky evasive

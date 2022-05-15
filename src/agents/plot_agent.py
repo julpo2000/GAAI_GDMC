@@ -4,6 +4,8 @@ from operator import itemgetter
 
 from glm import ivec2
 import numpy as np
+
+from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect
 
 from util.polar_coords import PolarCoords
@@ -26,16 +28,23 @@ class PlotAgent(Agent):
         self.minimal_house_depth = minimal_plot_size.y
         self.maximal_house_depth = 20
 
+        self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
+
     def step(self, _) -> None:
+        self.non_buildable_area.map += self.world.plot_map.map
+        self.non_buildable_area.map += self.world.road_map.map
+        self.non_buildable_area.map += self.world.wall_map.map
+        self.non_buildable_area.map += self.world.world_data.structure_map
+
         # try 20 times to find a good plot
         options = []
         for i in range(20):
             new_plot, evaluation = self.intelligent_plot()
             if new_plot:
-                if self.collides(new_plot):
-                    continue
-                if not self.is_serviced(new_plot):
-                    continue
+                # if self.collides(new_plot):
+                #     continue
+                # if not self.is_serviced(new_plot):
+                #     continue
                 options.append((new_plot, evaluation))
 
         if len(options) == 0:
@@ -147,8 +156,7 @@ class PlotAgent(Agent):
                 up_space = i - 1
                 break
 
-            if self.world.road_map.get(road_edge + road_direction * i) > 0 or self.world.plot_map.get(
-                    road_edge + road_direction * i) > 0:
+            if self.non_buildable_area.get(road_edge + road_direction * i) > 0:
                 break
             up_space = i
 
@@ -158,8 +166,7 @@ class PlotAgent(Agent):
                 down_space = i - 1
                 break
 
-            if self.world.road_map.get(road_edge - road_direction * i) > 0 or self.world.plot_map.get(
-                    road_edge - road_direction * i) > 0:
+            if self.non_buildable_area.get(road_edge + road_direction * i) > 0:
                 break
             down_space = i
 
@@ -170,19 +177,9 @@ class PlotAgent(Agent):
             for k in range(parallel_side_size):
                 if not self.is_in_build_area(start_loc + road_direction * k + build_direction * i):
                     return i - 1
-                if self.world.road_map.get(start_loc + road_direction * k + build_direction * i) or\
-                        self.world.plot_map.get(start_loc + road_direction * k + build_direction*i) == 1 :
+                if self.non_buildable_area.get(start_loc + road_direction * k + build_direction * i) > 0:
                     return i
         return max_perpendicular_length
-
-    def collides(self, new_plot):
-        sum = 0
-        sum += self.world.plot_map.get_rect_sum(new_plot.rect)
-        sum += self.world.road_map.get_rect_sum(new_plot.rect)
-        return sum > 0
-
-    def is_serviced(self, new_plot):
-        return self.world.road_map.rect_dist_to_non_zero(new_plot.rect, self.minimum_road_dist) <= self.minimum_road_dist
 
     def commit_plot(self, new_plot):
         self.world.add_plot(new_plot)
