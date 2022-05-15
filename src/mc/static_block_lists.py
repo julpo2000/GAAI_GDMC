@@ -22,3 +22,4 @@ MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
 
 AIR_BLOCKS = ('minecraft:air', 'minecraft:void_air', 'minecraft:cave_air')
 
+LAVA_BLOCKS = ('minecraft:lava', 'minecraft:magma_block')
