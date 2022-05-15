@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import List, Union, overload
 from dataclasses import dataclass
 import glm
 from glm import ivec2, ivec3, vec2, vec3
@@ -26,8 +26,19 @@ def addY(vec: ivec2, y: int = 0):
     return ivec3(vec.x, y, vec.y)
 
 
-def perpendicular(vec: ivec2):
-    return ivec2(vec.y, -vec.x)
+
+@overload
+def perpendicular(vec: vec2) -> vec2:
+    ...
+@overload
+def perpendicular(vec: ivec2) -> ivec2:
+    ...
+def perpendicular(vec: Union[vec2, ivec2]):
+    """ Returns a vector perpendicular to [vec] that points to the right of [vec], and has the same
+        length as [vec]. """
+    if isinstance(vec,  vec2): return  vec2(vec.y, -vec.x)
+    if isinstance(vec, ivec2): return ivec2(vec.y, -vec.x)
+    raise ValueError()
 
 
 def rotateXZ(vec: ivec3, rotation: int):
