@@ -1,41 +1,51 @@
 from abc import abstractmethod
+from typing import List
 from astar import AStar
 import astar
 import numpy as np
 from glm import ivec2
 from scipy import ndimage
 
-from mc.vectorUtil import length2
+from mc.vectorUtil import Rect, length2
 from mc.worldData import WorldData
 from agents.plot import RoadPiece
 from mc.vectorUtil import line_to_pixels
 from util.range import Range
 
 
+def neighbors(point: ivec2, bounding_rect: Rect): # TODO: diagonal option?
+    """ Returns the neighbors of [point] within [bounding_rect]. Useful for custom astar calls. """
+
+    points: List[ivec2] = []
+
+    if point.x - 1 >= bounding_rect.begin.x:
+        points.append(ivec2(point.x - 1, point.y))
+
+    if point.y - 1 >= bounding_rect.begin.y:
+        points.append(ivec2(point.x, point.y - 1))
+
+    if point.x + 1 < bounding_rect.end.x:
+        points.append(ivec2(point.x + 1, point.y))
+
+    if point.y + 1 < bounding_rect.end.y:
+        points.append(ivec2(point.x, point.y + 1))
+
+    return points
+
+
 class AStarNumpyArray(AStar):
-    def __init__(self, map: np.array, start: ivec2, goal: ivec2):
+    def __init__(self, map: np.ndarray, start: ivec2, goal: ivec2):
         self.map = map
         self.start = start
         self.goal = goal
 
     @abstractmethod
-    def neighbors(self, node):
-        nodes = []
-        map_size = self.map.shape
-
-        if node.x + 1 < map_size[0] and self.map[node.x + 1, node.y] > 0:
-            nodes.append(ivec2(node.x + 1, node.y))
-
-        if node.x - 1 >= 0 and self.map[node.x - 1, node.y] > 0:
-            nodes.append(ivec2(node.x - 1, node.y))
-
-        if node.y + 1 < map_size[1] and self.map[node.x, node.y + 1] > 0:
-            nodes.append(ivec2(node.x, node.y + 1))
-
-        if node.y - 1 >= 0 and self.map[node.x, node.y - 1] > 0:
-            nodes.append(ivec2(node.x, node.y - 1))
-
-        return nodes
+    def neighbors(self, node: ivec2):
+        return [
+            node
+            for node in neighbors(node, Rect(size=ivec2(*self.map.shape)))
+            if self.map[node.x, node.y] > 0
+        ]
 
     @abstractmethod
     def distance_between(self, n1, n2):
@@ -76,27 +86,15 @@ class AStarRoadPath(AStar):
 
     @abstractmethod
     def neighbors(self, node):
-        nodes = []
-        map_size = self.building_map.shape
-        margin = 7
-
-        if node.x + margin < map_size[0] and self.building_map[node.x + 1, node.y] < 1:
-            if not (self.avoid_roads and self.road_map[node.x + 1, node.y] > 0):
-                nodes.append(ivec2(node.x + 1, node.y))
-
-        if node.x - margin >= 0 and self.building_map[node.x - 1, node.y] < 1:
-            if not (self.avoid_roads and self.road_map[node.x - 1, node.y] > 0):
-                nodes.append(ivec2(node.x - 1, node.y))
-
-        if node.y + margin < map_size[1] and self.building_map[node.x, node.y + 1] < 1:
-            if not (self.avoid_roads and self.road_map[node.x, node.y + 1] > 0):
-                nodes.append(ivec2(node.x, node.y + 1))
-
-        if node.y - margin >= 0 and self.building_map[node.x, node.y - 1] < 1:
-            if not (self.avoid_roads and self.road_map[node.x, node.y - 1] > 0):
-                nodes.append(ivec2(node.x, node.y - 1))
-
-        return nodes
+        margin = 6
+        return [
+            node
+            for node in neighbors(node, Rect(size=ivec2(*self.building_map.shape)).eroded(margin))
+            if (
+                self.building_map[node.x, node.y] < 1 and
+                not (self.avoid_roads and self.road_map[node.x, node.y] > 0)
+            )
+        ]
 
     @abstractmethod
     def distance_between(self, n1, n2):
@@ -259,5 +257,3 @@ class AStarRoadPathAdvanced(AStar):
                                     heuristic_cost_estimate_fnct=self.heuristic_cost_estimate,
                                     distance_between_fnct=self.distance_between,
                                     is_goal_reached_fnct=self.is_goal_reached))
-
-
