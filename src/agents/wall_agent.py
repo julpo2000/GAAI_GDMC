@@ -54,7 +54,7 @@ class WallAgent(Agent):
         wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
-        print(wall_nodes_t)
+        # print(wall_nodes_t)
 
         # Set wall points in world
 
