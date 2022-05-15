@@ -82,18 +82,21 @@ def generate_blueprint(itf, build_rect, world_data: WorldData):
 
 def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData):
     # places red outline in air around build area for debugging
+    transform = Transform(addY(build_rect.offset, y=0))
+    itf.transform.push(transform)
     height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     print("indicating, build area, height: ", height)
 
-    placeLine(itf, first=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + 1),
-              last=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + 1),
-              last=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + build_rect.size.y - 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(build_rect.offset.x + build_rect.size.x - 1, height, build_rect.offset.y + build_rect.size.y - 1),
-              last=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + build_rect.size.y - 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + build_rect.size.y - 1),
-              last=ivec3(build_rect.offset.x + 1, height, build_rect.offset.y + 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(1, height, 1),
+              last=ivec3(build_rect.size.x - 1, height, 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(build_rect.size.x - 1, height, 1),
+              last=ivec3(build_rect.size.x - 1, height, build_rect.size.y - 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(build_rect.size.x - 1, height, build_rect.size.y - 1),
+              last=ivec3(1, height, build_rect.size.y - 1), block=Block("red_wool"))
+    placeLine(itf, first=ivec3(1, height, build_rect.size.y - 1),
+              last=ivec3(1, height, 1), block=Block("red_wool"))
 
+    itf.transform.pop(transform)
     itf.sendBufferedBlocks()
 
 
