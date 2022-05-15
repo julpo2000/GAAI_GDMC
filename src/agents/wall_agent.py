@@ -1,10 +1,13 @@
+from typing import List
 import numpy as np
-from scipy import spatial
+from scipy import spatial, ndimage
 from glm import ivec2
+import astar
 
 from util.range import Range
+from util.a_star import neighbors
 
-from mc.vectorUtil import line_to_pixels_numpy
+from mc.vectorUtil import Rect, l1Distance, line_to_pixels_numpy
 
 from agents.agent import Agent
 from agents.building import Building
@@ -18,6 +21,7 @@ from agents.building import Building
 WALL_STEP          = 25
 WALL_THICCNESS     = 2  # Half the thickness of the wall, including the center
 WALL_INSIDE_MARGIN = 1
+WALL_BUILD_AREA_MARGIN = WALL_THICCNESS + 1
 
 
 # ==================================================================================================
@@ -48,20 +52,79 @@ class WallAgent(Agent):
         wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
+        print(wall_nodes_t)
+
         # Set wall points in world
 
-        for i in range(-1, len(wall_nodes_t)-1):
-            wall_points_t = line_to_pixels_numpy(
-                Range(ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1])),
-                width=WALL_THICCNESS
-            )
-            # TODO: make this a function
-            wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] >= 0]
-            wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] >= 0]
-            wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] < self.world.wall_map.map.shape[0]]
-            wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] < self.world.wall_map.map.shape[0]]
+        new_wall_map = np.zeros(self.world.wall_map.map.shape)
 
-            self.world.wall_map.map[tuple(np.transpose(wall_points_t))] = 1
+        for i in range(-1, len(wall_nodes_t)-1):
+            wall_vecs = self.get_wall_between(ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
+            if wall_vecs:
+                new_wall_map[tuple(np.transpose(np.array(wall_vecs)))] = 1
+
+        new_wall_map = ndimage.binary_dilation(new_wall_map, iterations=WALL_THICCNESS-1)
+        self.world.wall_map.map |= new_wall_map
+
+        # for i in range(-1, len(wall_nodes_t)-1):
+        #     wall_points_t = line_to_pixels_numpy(
+        #         Range(ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1])),
+        #         width=WALL_THICCNESS
+        #     )
+        #     # TODO: make this a function
+        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] >= 0]
+        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] >= 0]
+        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,0] < self.world.wall_map.map.shape[0]]
+        #     wall_points_t: np.ndarray = wall_points_t[wall_points_t[:,1] < self.world.wall_map.map.shape[0]]
+
+        #     self.world.wall_map.map[tuple(np.transpose(wall_points_t))] = 1
+
+
+    def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
+        dilated_plot_map = ndimage.binary_dilation(self.world.plot_map.map, iterations=WALL_THICCNESS)
+        dilated_road_map = ndimage.binary_dilation(self.world.road_map.map, iterations=WALL_THICCNESS)
+
+        valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_BUILD_AREA_MARGIN)
+
+        if (not valid_wall_rect.contains(first) or not valid_wall_rect.contains(last)):
+            return []
+
+        straight_line_points_t = line_to_pixels_numpy(Range(first, last))
+        mean_height = np.mean(self.world.world_data.heightmap[tuple(np.transpose(straight_line_points_t))])
+
+        def astar_neighbors(point: ivec2):
+            return [
+                point
+                for point in neighbors(point, valid_wall_rect)
+                if not dilated_plot_map[point.x, point.y] # No building on top of plots!
+            ]
+
+        def astar_distance_between(point_a: ivec2, point_b: ivec2):
+            cost_base = 1
+
+            # We want the high ground!
+            height_a = self.world.world_data.heightmap[point_a.x, point_a.y]
+            height_b = self.world.world_data.heightmap[point_b.x, point_b.y]
+            height = height_a + height_b / 2
+            cost_height = max(0, 3 - 0.5 * (height - mean_height))
+
+            # We'd rather avoid roads, but they're not so bad
+            cost_road = 0.25 if dilated_road_map[point_b.x, point_b.y] else 0
+
+            # We'd REALLY like to avoid water
+            cost_water = 20 if self.world.world_data.water_map[point_b.x, point_b.y] else 0
+
+            return cost_base + cost_height + cost_road + cost_water
+
+        path = astar.find_path(
+            start          = first,
+            goal           = last,
+            neighbors_fnct = astar_neighbors,
+            heuristic_cost_estimate_fnct = l1Distance,
+            distance_between_fnct        = astar_distance_between
+        )
+
+        return list(path) if path is not None else []
 
 
     def evaluate_location(self, building: Building, height) -> float:
