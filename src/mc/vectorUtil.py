@@ -200,6 +200,12 @@ class Rect:
             for y in range(self.begin.y, self.end.y)
         )
 
+    def contains(self, vec: ivec2):
+        return (
+            self.begin.x <= vec.x < self.end.x and
+            self.begin.y <= vec.y < self.end.y
+        )
+
     def collides(self, other: 'Rect'):
         return (
             self.begin.x <= other.end  .x and
@@ -212,6 +218,19 @@ class Rect:
         dx = max(self.begin.x - other.x, 0, other.x - (self.end.x - 1))
         dy = max(self.begin.y - other.y, 0, other.y - (self.end.y - 1))
         return dx*dx + dy*dy
+
+    def dilate(self, dilation: int = 1):
+        self.offset -= dilation
+        self.size   += dilation*2
+
+    def dilated(self, dilation: int = 1):
+        return Rect(self.offset - dilation, self.size + dilation*2)
+
+    def erode(self, erosion: int = 1):
+        self.dilate(-erosion)
+
+    def eroded(self, erosion: int = 1):
+        return self.dilated(-erosion)
 
     def toArea(self, offsetY = 0, sizeY = 0):
         return Area(addY(self.offset, offsetY), addY(self.size, sizeY))
@@ -254,6 +273,13 @@ class Area:
             for z in range(self.begin.z, self.end.z)
         )
 
+    def contains(self, vec: ivec3):
+        return (
+            self.begin.x <= vec.x < self.end.x and
+            self.begin.y <= vec.y < self.end.y and
+            self.begin.z <= vec.z < self.end.z
+        )
+
     def collides(self, other: 'Area'):
         return (
             self.begin.x <= other.end  .x and
@@ -263,6 +289,19 @@ class Area:
             self.begin.z <= other.end  .z and
             self.end  .z >= other.begin.z
         )
+
+    def dilate(self, dilation: int = 1):
+        self.offset -= dilation
+        self.size   += dilation*2
+
+    def dilated(self, dilation: int = 1):
+        return Rect(self.offset - dilation, self.size + dilation*2)
+
+    def erode(self, erosion: int = 1):
+        self.dilate(-erosion)
+
+    def eroded(self, erosion: int = 1):
+        return self.dilated(-erosion)
 
     def toRect(self):
         return Rect(dropY(self.offset), dropY(self.size))
