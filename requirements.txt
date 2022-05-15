@@ -3,4 +3,5 @@ pyglm
 pyglm-typing
 numpy
 scipy
+scikit-image
 astar

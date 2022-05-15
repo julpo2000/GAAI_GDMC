@@ -1,6 +1,7 @@
 from typing import List
 import numpy as np
 from scipy import spatial, ndimage
+from skimage.morphology import flood_fill
 import glm
 from glm import ivec2, vec2
 import astar
@@ -65,7 +66,10 @@ class WallAgent(Agent):
                 new_wall_map[tuple(np.transpose(np.array(wall_vecs)))] = 1
 
         new_wall_map = ndimage.binary_dilation(new_wall_map, iterations=WALL_THICCNESS-1)
+
         self.world.wall_map.map |= new_wall_map
+        self.world.walled_in_map.map |= new_wall_map
+        self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
 
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
