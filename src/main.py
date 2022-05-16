@@ -9,7 +9,7 @@ from glm import ivec2, ivec3
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.wall_agent import WallAgent
-from mc.geometry import placeList, placeRect, placeLine, placeCuboid
+from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
 
 from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect
 from mc.interface import Interface, getBuildArea
@@ -89,15 +89,9 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
     itf.transform.push(transform)
     height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     print("indicating, build area, height: ", height)
+    block = Block("red_wool")
 
-    placeLine(itf, first=ivec3(1, height, 1),
-              last=ivec3(build_rect.size.x - 1, height, 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(build_rect.size.x - 1, height, 1),
-              last=ivec3(build_rect.size.x - 1, height, build_rect.size.y - 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(build_rect.size.x - 1, height, build_rect.size.y - 1),
-              last=ivec3(1, height, build_rect.size.y - 1), block=Block("red_wool"))
-    placeLine(itf, first=ivec3(1, height, build_rect.size.y - 1),
-              last=ivec3(1, height, 1), block=Block("red_wool"))
+    placeRectOutline(itf, build_rect, y=height, block=block)
 
     itf.transform.pop(transform)
     itf.sendBufferedBlocks()

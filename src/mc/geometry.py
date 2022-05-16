@@ -50,6 +50,17 @@ def placeList(itf: Interface, block_list: List[ivec3], block: Block, rotation: i
         itf.placeBlock(Transform(block_pos, rotation), block, replace)
 
 
+def placeRectOutline(itf: Interface, rect: Rect, y: int, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
+    placeLine(itf, first=ivec3(0, y, 0), last=ivec3(rect.size.x - 1, y, 0),
+              block=block, rotation=rotation, replace=replace)
+    placeLine(itf, first=ivec3(rect.size.x - 1, y, 0), last=ivec3(rect.size.x - 1, y, rect.size.y - 1),
+              block=block, rotation=rotation, replace=replace)
+    placeLine(itf, first=ivec3(rect.size.x - 1, y, rect.size.y - 1), last=ivec3(0, y, rect.size.y - 1),
+              block=block, rotation=rotation, replace=replace)
+    placeLine(itf, first=ivec3(0, y, rect.size.y - 1), last=ivec3(0, y, 0),
+              block=block, rotation=rotation, replace=replace)
+
+
 def placeCheckeredCuboid(itf: Interface, first: ivec3, last: ivec3, block1: Block, block2: Block = Block("minecraft:air"), rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
     placeCheckeredArea(itf, areaBetween(first, last), block1, block2, rotation, replace)
 
