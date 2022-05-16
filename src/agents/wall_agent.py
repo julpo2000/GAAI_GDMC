@@ -61,14 +61,16 @@ class WallAgent(Agent):
             wall_points = self.get_wall_between(*nodes)
             if not wall_points:
                 continue
+            wall_point_indices = tuple(np.transpose(np.array(wall_points)))
             wall_segment_map = np.zeros(self.world.wall_map.map.shape)
-            wall_segment_map[tuple(np.transpose(np.array(wall_points)))] = 1
+            wall_segment_map[wall_point_indices] = 1
             wall_segment_map = ndimage.binary_dilation(wall_segment_map, iterations=WALL_THICCNESS-1)
-            self.world.walls.append(Wall(nodes, wall_points, np.nonzero(wall_segment_map)))
+            self.world.walls.append(Wall(nodes, wall_point_indices, np.nonzero(wall_segment_map)))
             self.world.wall_map.map |= wall_segment_map
 
         self.world.walled_in_map.map |= self.world.wall_map.map
         self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
+
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
         dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS+WALL_INSIDE_MARGIN)

@@ -25,6 +25,16 @@ def build_wall(
         [ivec3(pixels[0][i], heights[i], pixels[1][i]) for i in range(len(heights))],
         Block("stone_bricks")
     )
+
     for wall in walls:
+        # Overwrite middles
+        heights = world_data.heightmap[wall.middle_points]
+        placeList(
+            itf,
+            [ivec3(wall.middle_points[0][i], heights[i], wall.middle_points[1][i]) for i in range(len(heights))],
+            Block("spruce_planks")
+        )
+
+        # Place node indicator
         startHeight = world_data.heightmap[tuple(wall.nodes[0])]
         placeArea(itf, Area(addY(wall.nodes[0], startHeight + 1), ivec3(1,3,1)), Block("red_concrete"))
