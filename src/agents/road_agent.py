@@ -53,7 +53,7 @@ class RoadAgent(Agent):
         slope_score = 0
         water = 0
         for px in road_pixels:
-            slope_score -= self.world.world_data.slope_map[px.x, px.y] / len(road_pixels)
+            slope_score -= 3*self.world.world_data.slope_map[px.x, px.y] / len(road_pixels)
             water += self.world.world_data.water_map[px.x, px.y]
 
         road_lenght = abs(nodes[0].x - nodes[1].x) + abs(nodes[0].y - nodes[1].y)
@@ -63,5 +63,6 @@ class RoadAgent(Agent):
             # print("road touched water, TODO: bridge?")
             return -math.inf
 
+        print("slope score: ", slope_score, ", water score: ", -water * 0.03, ", height score: ", height_score)
         score = slope_score - water * 0.03 + height_score
         return score

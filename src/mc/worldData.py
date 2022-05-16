@@ -126,12 +126,15 @@ class WorldData:
         sum = np.sum(self.water_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
         return sum
 
-    def get_best_build_location(self, size=50):
+    def get_best_build_location(self, size=50, margin=0):
         best_score = -math.inf
         best_loc = ivec2(0, 0)
 
-        for x in range(0, self.slope_map.shape[0] - size, 10):
-            for z in range(0, self.slope_map.shape[1] - size, 10):
+        if margin == 0:
+            margin = round(self.slope_map.shape[0] * 0.2)
+
+        for x in range(margin, self.slope_map.shape[0] - size - margin, 10):
+            for z in range(margin, self.slope_map.shape[1] - size - margin, 10):
                 rect = Rect(offset=ivec2(x, z), size=ivec2(size, size))
                 score = -self.get_slope_in_rect(rect)
                 score -= self.get_water_blocks_in_rect(rect)
