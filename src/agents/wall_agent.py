@@ -12,6 +12,7 @@ from util.a_star import neighbors
 from mc.vectorUtil import Rect, distance, l1Distance, line_to_pixels_numpy, perpendicular
 
 from agents.agent import Agent
+from agents.wall import Wall
 from agents.building import Building
 
 
@@ -20,10 +21,10 @@ from agents.building import Building
 # ==================================================================================================
 
 
-WALL_STEP          = 10
-WALL_THICCNESS     = 2  # Half the thickness of the wall, including the center
-WALL_INSIDE_MARGIN = 3
-WALL_BUILD_AREA_MARGIN = WALL_THICCNESS + 1
+WALL_STEP              = 10 # Step at which the wall is created
+WALL_THICCNESS         = 2  # Half the thickness of the wall, including the center
+WALL_INSIDE_MARGIN     = 3  # Minimum distance between the wall and plots (on wall creation)
+WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
 
 # ==================================================================================================
@@ -53,21 +54,20 @@ class WallAgent(Agent):
         wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
-        # print(wall_nodes_t)
-
         # Set wall points in world
 
-        new_wall_map = np.zeros(self.world.wall_map.map.shape)
-
         for i in range(-1, len(wall_nodes_t)-1):
-            wall_vecs = self.get_wall_between(ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
-            if wall_vecs:
-                new_wall_map[tuple(np.transpose(np.array(wall_vecs)))] = 1
+            nodes = (ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
+            wall_points = self.get_wall_between(*nodes)
+            if not wall_points:
+                continue
+            wall_segment_map = np.zeros(self.world.wall_map.map.shape)
+            wall_segment_map[tuple(np.transpose(np.array(wall_points)))] = 1
+            wall_segment_map = ndimage.binary_dilation(wall_segment_map, iterations=WALL_THICCNESS-1)
+            self.world.walls.append(Wall(nodes, wall_points, np.nonzero(wall_segment_map)))
+            self.world.wall_map.map |= wall_segment_map
 
-        new_wall_map = ndimage.binary_dilation(new_wall_map, iterations=WALL_THICCNESS-1)
-
-        self.world.wall_map.map |= new_wall_map
-        self.world.walled_in_map.map |= new_wall_map
+        self.world.walled_in_map.map |= self.world.wall_map.map
         self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
@@ -76,7 +76,7 @@ class WallAgent(Agent):
         dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1) # Not sure why the +1 is needed
         water_edge_map    = dilated_water_map - self.world.world_data.water_map
 
-        valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_BUILD_AREA_MARGIN)
+        valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_THICCNESS + WALL_BUILD_AREA_MARGIN)
 
         if (not valid_wall_rect.contains(first) or not valid_wall_rect.contains(last)):
             return []
