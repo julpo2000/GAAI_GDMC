@@ -123,7 +123,7 @@ class World:
         # Roads
         for road in self.roads:
             locations = road.generate_road_pixel_heights(world_data=self.world_data)
-            placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
+            placeList(itf, locations, Block(road.block_pallete[(road.id -1) % len(road.block_pallete)]))
 
             for px in locations:
                 area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
