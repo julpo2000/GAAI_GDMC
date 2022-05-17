@@ -1,12 +1,12 @@
 from typing import List
 import numpy as np
 from scipy import ndimage
-from glm import ivec3
+from glm import ivec2, ivec3
 
 from mc.vectorUtil import addY, Area
 from mc.interface import Interface
 from mc.block import Block
-from mc.geometry import placeArea, placeList
+from mc.geometry import placeArea, placeCuboid, placeList
 from mc.worldData import WorldData
 
 from agents.wall import Wall
@@ -18,7 +18,10 @@ from agents.wall import Wall
 
 
 WALL_THICCNESS  = 2 # MUST BE THE SAME AS WALL_AGENT.PY'S. Cannot import due to circularity
-WALL_HEIGHT_MIN = 3 # Minimum distance between the ground and the top of the wall
+
+WALL_HEIGHT = 3 # Distance between the wall base and the top of the wall
+WALL_BASE_HEIGHT_PERCENTILE = 50 # Percentile of world heights for a wall segment that is used as the base height
+WALL_GROUND_PENETRATION = 2 # Number of blocks the wall penetrates into the ground
 
 
 # ==================================================================================================
@@ -39,7 +42,7 @@ def build_wall(
     # Set a maximum for the height of the ground on which we are allowed to build a wall.
     # The goal here is that natural hills are incorporated into the wall: we don't need to build on
     # top of them!
-    max_base_height = np.mean(heights) + max(1.2*np.std(heights), WALL_HEIGHT_MIN+1)
+    max_base_height = np.mean(heights) + max(1.5*np.std(heights), WALL_HEIGHT+2)
 
     real_wall_points = tuple(np.array(wall_points)[:,heights <= max_base_height])
     real_wall_map = np.zeros(wall_map.shape, dtype=int)
@@ -54,22 +57,37 @@ def build_wall(
         real_wall_segment_map = ndimage.binary_dilation(real_wall_segment_map, iterations=WALL_THICCNESS-1)
         real_wall_segment_points = np.nonzero(real_wall_segment_map)
 
-        # Build wall blueprint
+        # Get heights
         heights = world_data.heightmap[real_wall_segment_points]
-        placeList(
-            itf,
-            [ivec3(real_wall_segment_points[0][i], heights[i], real_wall_segment_points[1][i]) for i in range(len(heights))],
-            Block("stone_bricks")
-        )
+        middle_heights = world_data.heightmap[real_middle_points]
+
+        # Compute wall top height
+        base_height = np.percentile(middle_heights, WALL_BASE_HEIGHT_PERCENTILE)
+        top_height = base_height + WALL_HEIGHT
+
+        # Build wall blueprint
+        for i, height in enumerate(heights):
+            if height >= top_height:
+                continue
+            point = ivec2(real_wall_segment_points[0][i], real_wall_segment_points[1][i])
+            placeCuboid(
+                itf,
+                addY(point, height - WALL_GROUND_PENETRATION),
+                addY(point, top_height),
+                Block("stone_bricks")
+            )
 
         # Overwrite middles
-        heights = world_data.heightmap[real_middle_points]
         placeList(
             itf,
-            [ivec3(real_middle_points[0][i], heights[i], real_middle_points[1][i]) for i in range(len(heights))],
+            [ivec3(real_middle_points[0][i], top_height-1, real_middle_points[1][i]) for i in range(len(middle_heights))],
             Block("spruce_planks")
+        )
+        placeList(
+            itf,
+            [ivec3(real_middle_points[0][i], top_height, real_middle_points[1][i]) for i in range(len(middle_heights))],
+            Block("air")
         )
 
         # Place node indicator
-        startHeight = world_data.heightmap[tuple(wall.nodes[0])]
-        placeArea(itf, Area(addY(wall.nodes[0], startHeight + 1), ivec3(1,3,1)), Block("red_concrete"))
+        placeArea(itf, Area(addY(wall.nodes[0], top_height + 5), ivec3(1,3,1)), Block("red_concrete"))
