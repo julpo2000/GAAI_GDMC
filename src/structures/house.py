@@ -1,86 +1,97 @@
-#!/usr/bin/env python3
-
+from typing import List, Optional
 import random
-from glm import ivec3
+import numpy as np
+from glm import ivec2, ivec3
+
 from mc.block import Block
 from mc.model import Model
-from mc.geometry import placeArea, placeCuboid, placeLine
-from mc.interface import getBuildArea, Interface
-from mc.vectorUtil import Area, Transform, rotatedAreaTransform
+from mc.geometry import placeArea, placeCuboid, placeLine, placeRect
+from mc.interface import getBuildArea, Interface, getWorldSlice
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rotatedAreaTransform, setY
+
 from agents.world import World
-from util.util import eprint, filledList
+from mc.worldData import WorldData
 
-from models import wall3Sign, stairs, wall3Window, wall3Base, wall3Door
+import models
 
-####################################################################################################
-
-def getRandom(list):
-    return random.choice(list)
-
-def rotate(itf, model):
-    itf.transform.translation = itf.transform.apply(ivec3(model.size.x//2,0,model.size.x//2))
-    itf.transform.rotation = (itf.transform.rotation + 1) % 4
+# ==================================================================================================
+# Constants
+# ==================================================================================================
 
 
-class House:
-    def __init__(self, length, width, height):
-        self.length = length
-        self.width = width
-        self.height = height
-
-    def build(self, itf, base, walls):       
-        print(f"Building house at: {itf.transform.translation}")
-        if base is not None:
-            self.buildWalls(itf, base, True)
-            itf.transform.push(Transform(ivec3(0,-1, 0)))
-        self.buildWalls(itf, walls)
-    
-    def buildFloor(self, itf, length, width):
-        itf.transform.push(Transform(ivec3(1, -1, 3)))
-
-        block = Block("minecraft:spruce_planks")
-        blocks = filledList(length, filledList(1, filledList(width, block)))
-        floor = Model(ivec3(length, 1, width), blocks)
-        print(f"Building floor at {itf.transform.translation}")
-        floor.build(itf)
-
-        itf.transform.pop(Transform(ivec3(1, -1, 3)))
+BLOCK_LENGTH = 5 # Length of a single house block
+FLOOR_HEIGHT = 5 # Height of each house floor; distance between floors
+BASE_HEIGHT  = 3 # Excluding blocks above door height
+WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thickness-1
 
 
-    def buildWalls(self, itf, models, base = False):
-        for _ in range(self.height):
-            for _ in range(2):  # East/South, then West/North
-                for _ in range(self.length):
-                    model = getRandom(models)
-                    #model.build(itf)
-                    itf.transform.translation = itf.transform.apply(ivec3(model.size.x-1,0,0))
-                rotate(itf, model)
-
-                for _ in range(self.width):
-                    model = getRandom(models)
-                    #model.build(itf)
-                    itf.transform.translation = itf.transform.apply(ivec3(model.size.x-1,0,0))
-                rotate(itf, model)
-
-            itf.transform.translation = itf.transform.apply(ivec3(0,model.size.y,0))
-            if base:
-                itf.transform.push(Transform(ivec3(0,-1,0)))
-            self.buildFloor(itf, self.length*(model.size.x - 1) - 1, self.width*(model.size.x - 1) - 1)
-            if base:
-                itf.transform.pop(Transform(ivec3(0,-1,0)))
-                break
-
-####################################################################################################
-
-def main():
-    buildarea = getBuildArea()
-    itf = Interface(Transform(buildarea.offset))
-
-    h = House(2, 3, 2)
-    base = [wall3Base]
-    walls = [wall3Sign, wall3Window]
-    h.build(itf, base, walls)
+# ==================================================================================================
+# Implementation
+# ==================================================================================================
 
 
-if __name__ == '__main__':
-    main()
+def build(
+    itf:              Interface,
+    transform:        Transform,
+    size:             ivec3, # In house-blocks, not minecraft blocks!
+    wall_models:      List[Model],
+    wall_models_base: Optional[List[Model]],
+    floor_block:      Block = Block("spruce_planks")
+):
+    size2D = dropY(size)
+
+    # Move so that the wall protrusions do not stick out of our local build area
+    transform = transform @ Transform(ivec3(WALL_PROTRUSION, 0, 0))
+
+    itf.transform.push(transform)
+
+    # If base models are provided, build the base and translate up
+    if wall_models_base:
+        _buildWalls(itf, size2D, wall_models_base)
+        itf.transform.push(Transform(ivec3(0, BASE_HEIGHT, 0)))
+
+    # Build the floors
+    for y in range(size.y + 1):
+        itf.transform.push(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
+        _buildFloor(itf, size2D, floor_block)
+        if y != size.y: # Don't build walls for the roof floor
+            _buildWalls(itf, size2D, wall_models)
+        itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
+
+    # Undo base translation
+    if wall_models_base:
+        itf.transform.pop(Transform(ivec3(0, BASE_HEIGHT, 0)))
+
+    itf.transform.pop(transform)
+
+
+def _buildWalls(itf: Interface, size: ivec2, wall_models: List[Model]):
+    # Build walls
+    for _ in range(2):  # East/South, then West/North
+        for _ in range(size.x):
+            model = random.choice(wall_models)
+            model.build(itf)
+            itf.transform.push(Transform(ivec3(BLOCK_LENGTH-1,0,0)))
+        _rotate(itf)
+
+        for _ in range(size.y):
+            model = random.choice(wall_models)
+            model.build(itf)
+            itf.transform.push(Transform(ivec3(BLOCK_LENGTH-1,0,0)))
+        _rotate(itf)
+
+
+def _rotate(itf: Interface):
+    itf.transform.push(Transform(
+        ivec3(WALL_PROTRUSION, 0, WALL_PROTRUSION),
+        1
+    ))
+
+
+def _buildFloor(itf: Interface, size: ivec2, floor_block: Block):
+    transform = Transform(ivec3(1, -1, WALL_PROTRUSION+1))
+    itf.transform.push(transform)
+
+    placeRect(itf, Rect(size = size*BLOCK_LENGTH - 3), 0, floor_block)
+
+    itf.transform.pop(transform)

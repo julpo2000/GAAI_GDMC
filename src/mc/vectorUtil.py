@@ -26,6 +26,9 @@ def addY(vec: ivec2, y: int = 0):
     return ivec3(vec.x, y, vec.y)
 
 
+def setY(vec: ivec3, y: int = 0):
+    return ivec3(vec.x, y, vec.z)
+
 
 @overload
 def perpendicular(vec: vec2) -> vec2:
