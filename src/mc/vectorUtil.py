@@ -1,5 +1,5 @@
 from typing import List, Union, overload
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import glm
 from glm import ivec2, ivec3, vec2, vec3
 
@@ -116,7 +116,7 @@ def vecString(vec: Union[ivec2, ivec3]):
 
 @dataclass
 class Transform:
-    translation: ivec3 = ivec3()
+    translation: ivec3 = field(default_factory=ivec3)
     rotation:    int   = 0 # XZ-rotation; 0, 1, 2 or 3
 
     def apply(self, vec: ivec3):
