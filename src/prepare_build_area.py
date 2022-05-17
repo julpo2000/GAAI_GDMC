@@ -43,7 +43,7 @@ def remove_surface_lava(itf, world_data):
     itf.sendBufferedBlocks()
 
 
-def remove_trees(itf, world_data, world, margin=3, tree_size=3):
+def remove_trees(itf, world_data, world, margin=3):
     structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
     tree_remove_area = ndimage.binary_dilation(structures_map, iterations=margin)
     trees_to_remove = np.argwhere(tree_remove_area * world_data.tree_map)

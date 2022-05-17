@@ -54,9 +54,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     agents: List[Agent] = [
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world)
     ]
 
@@ -72,7 +73,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(30)
+    blueprint_simulation.run(50)
     print("agents are done simulating..")
 
     if debug_build:
@@ -147,5 +148,5 @@ if __name__ == '__main__':
     main()
 
 
-# /setbuildarea ~ 1 ~ ~200 ~40 ~200
+# /setbuildarea ~ 1 ~ ~300 ~40 ~300
 # snakeviz cprofile/runtime_analysis.prof
