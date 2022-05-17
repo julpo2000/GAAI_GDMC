@@ -3,7 +3,7 @@ from typing import List, Optional
 import random
 from glm import ivec2, ivec3
 
-from util.util import eprint
+from util.util import clamp, eprint
 
 from mc.vectorUtil import Rect, Transform, addY, dropY
 from mc.block import Block
@@ -37,16 +37,28 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
     transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
 
     # This is the upper bound. We could make a smaller house too, of course.
-    size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / BLOCK_LENGTH
+    size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)
 
     if size_in_blocks_2D.x <= 0 or size_in_blocks_2D.y <= 0:
         eprint("house: plot too small!")
         return
 
+    # Try to center the house in the plot on the x-axis, rather than placing at the far left
+    x_offset = ((size.x - 2*WALL_PROTRUSION - 1) % (BLOCK_LENGTH-1)) // 2
+
+    door_block_x = clamp(
+        (doorX - WALL_PROTRUSION - 1 - x_offset) // (BLOCK_LENGTH-1),
+        0, size_in_blocks_2D.x-1
+    )
+
     height_in_blocks = random.randrange(1, 4)
 
-    # TODO: place the door
-    build_default(itf, transform, addY(size_in_blocks_2D, height_in_blocks), doorX)
+    build_default(
+        itf,
+        transform @ Transform(ivec3(x_offset, 0, 0)),
+        addY(size_in_blocks_2D, height_in_blocks),
+        door_block_x
+    )
 
 
 def build_default(
@@ -59,10 +71,11 @@ def build_default(
         itf              = itf,
         transform        = transform,
         size             = size,
+        door_block_x     = doorX,
         wall_models      = [models.wall3Sign, models.wall3Window],
         wall_models_base = [models.wall3Base],
         floor_block      = Block("spruce_planks"),
-        doorX            = doorX
+
     )
 
 
@@ -70,12 +83,11 @@ def build(
     itf:              Interface,
     transform:        Transform,
     size:             ivec3, # In house-blocks, not minecraft blocks!
+    door_block_x:     int,
     wall_models:      List[Model],
     wall_models_base: Optional[List[Model]],
     floor_block:      Block,
-    doorX:            int    
 ):
-    
     size2D = dropY(size)
 
     # Move so that the wall protrusions do not stick out of our local build area
@@ -95,9 +107,7 @@ def build(
         if y != size.y: # Don't build walls for the roof floor
             _buildWalls(itf, size2D, wall_models)
             if y == 0:
-                itf.transform.push(Transform(ivec3((doorX//5 - 1) * BLOCK_LENGTH, 0, 0)))
-                models.wall3Door.build(itf)
-                itf.transform.pop(Transform(ivec3((doorX//5 - 1) * BLOCK_LENGTH, 0, 0)))
+                models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)))
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
     # Undo base translation

@@ -1,7 +1,11 @@
+from typing import TypeVar
 from contextlib import contextmanager
 import sys
 from copy import deepcopy
 import numpy as np
+
+
+T = TypeVar("T")
 
 
 def filledList(n: int, element):
@@ -22,6 +26,10 @@ def stdoutToStderr():
         yield
     finally:
         sys.stdout = old_stdout
+
+
+def clamp(x: T, minimum: T, maximum: T) -> T:
+    return max(minimum, min(maximum, x))
 
 
 # Based on https://stackoverflow.com/a/21032099
