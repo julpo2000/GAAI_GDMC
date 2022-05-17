@@ -25,30 +25,13 @@ class NormalMappedMatrix:
             y_offset = 0
 
         return np.sum(self.map[x_offset:x_offset + rect.size.x][y_offset:y_offset + rect.size.y])
-        # sum = 0
-        # for i in rect.inner:
-        #     try:
-        #         sum += self.get(i)
-        #     except IndexError:
-        #         continue
-        # return sum
 
     def set_rect(self, rect: Rect, value):
         for i in rect.inner:
             self.set(i, value)
 
-    def point_dist_to_non_zero(self, point: ivec2, search_dist=20):
+    def point_dist_to_non_zero(self, point: ivec2):
         idx = np.argwhere(self.map)
         return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
 
-    def rect_dist_to_non_zero(self, rect: Rect, search_dist=20):
-        if self.get_rect_sum(rect) > 0:
-            return 0
 
-        for i in range(1, search_dist + 1):
-            rect_start = rect.begin - ivec2(i,i)
-            rect_size = rect.size + ivec2(2,2) * i
-            search_rect = Rect(rect_start, rect_size)
-            if self.get_rect_sum(search_rect) > 0:
-                return i
-        return search_dist
