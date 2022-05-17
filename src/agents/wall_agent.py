@@ -99,10 +99,8 @@ class WallAgent(Agent):
             cost_base = distance(point_a, point_b) # sqrt(2) for diagonals
 
             # We want the high ground!
-            height_a = self.world.world_data.heightmap[point_a.x, point_a.y]
-            height_b = self.world.world_data.heightmap[point_b.x, point_b.y]
-            height = height_a + height_b / 2
-            cost_height = max(0, 3 - 0.5 * (height - mean_height))
+            height = self.world.world_data.heightmap[point_b.x, point_b.y]
+            cost_height = max(0, 5 - 0.5 * (height - mean_height))
 
             # We'd rather avoid roads, but they're not so bad ## Jelmer note: fuck roads
             cost_road = 2 if dilated_road_map[point_b.x, point_b.y] else 0
