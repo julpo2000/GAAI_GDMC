@@ -4,9 +4,9 @@
 # Because of Python's import rules, this has to be in the main directory. Annoying, I know.
 
 import numpy as np
-from glm import ivec3
+from glm import ivec2, ivec3
 
-from mc.vectorUtil import Transform, addY
+from mc.vectorUtil import Area, Rect, Transform, addY
 from mc.interface import Interface, getBuildArea, getWorldSlice
 
 from structures import house
@@ -18,14 +18,15 @@ def main():
     build_rect = build_area.toRect()
 
     # Create an interface relative to the build area
-    itf = Interface(Transform(addY(build_rect.offset, 0)), buffering=False)
+    itf = Interface(Transform(addY(build_rect.offset, 0)), buffering=True)
 
     # Get the maximum height in the build area
     world_slice = getWorldSlice(build_rect)
     height = np.max(world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"])
 
-    # Build a house
-    house.build_default(itf, Transform(ivec3(0, height, 0)), ivec3(2, 3, 2))
+    # Build two houses
+    house.build_in_plot(itf, Rect(ivec2( 0,0), ivec2(20,15)), height + 3, ivec2(0, 5))
+    house.build_in_plot(itf, Rect(ivec2(20,0), ivec2(15,20)), height + 3, ivec2(0, 5))
 
 
 if __name__ == '__main__':

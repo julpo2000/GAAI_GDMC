@@ -1,19 +1,19 @@
 from typing import List, Optional
 import random
-import numpy as np
 from glm import ivec2, ivec3
 
-from mc.block import Block
-from mc.model import Model
-from mc.geometry import placeArea, placeCuboid, placeLine, placeRect
-from mc.interface import getBuildArea, Interface, getWorldSlice
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rotatedAreaTransform, setY
+from util.util import eprint
 
-from agents.world import World
-from mc.worldData import WorldData
+from mc.vectorUtil import Rect, Transform, addY, dropY
+from mc.block import Block
+from mc.interface import Interface
+from mc.model import Model
+from mc.geometry import placeRect
+
+from structures.util import doorToBottomTransform
 
 import models
-from structures.util import doorToBottomTransform
+
 
 # ==================================================================================================
 # Constants
@@ -29,6 +29,23 @@ WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thick
 # ==================================================================================================
 # Implementation
 # ==================================================================================================
+
+
+def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: ivec2):
+    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition)
+    transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
+
+    # This is the upper bound. We could make a smaller house too, of course.
+    size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / BLOCK_LENGTH
+
+    if size_in_blocks_2D.x <= 0 or size_in_blocks_2D.y <= 0:
+        eprint("house: plot too small!")
+        return
+
+    height_in_blocks = random.randrange(1, 4)
+
+    # TODO: place the door
+    build_default(itf, transform, addY(size_in_blocks_2D, height_in_blocks))
 
 
 def build_default(
@@ -57,9 +74,9 @@ def build(
     size2D = dropY(size)
 
     # Move so that the wall protrusions do not stick out of our local build area
-    transform = transform @ Transform(ivec3(WALL_PROTRUSION, 0, 0))
+    full_transform = transform @ Transform(ivec3(WALL_PROTRUSION, 0, 0))
 
-    itf.transform.push(transform)
+    itf.transform.push(full_transform)
 
     # If base models are provided, build the base and translate up
     if wall_models_base:
@@ -78,7 +95,7 @@ def build(
     if wall_models_base:
         itf.transform.pop(Transform(ivec3(0, BASE_HEIGHT, 0)))
 
-    itf.transform.pop(transform)
+    itf.transform.pop(full_transform)
 
 
 def _buildWalls(itf: Interface, size: ivec2, wall_models: List[Model]):
@@ -108,6 +125,6 @@ def _buildFloor(itf: Interface, size: ivec2, floor_block: Block):
     transform = Transform(ivec3(1, -1, WALL_PROTRUSION+1))
     itf.transform.push(transform)
 
-    placeRect(itf, Rect(size = size*BLOCK_LENGTH - 3), 0, floor_block)
+    placeRect(itf, Rect(size = size*(BLOCK_LENGTH-1) - 1), 0, floor_block)
 
     itf.transform.pop(transform)
