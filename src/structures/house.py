@@ -3,7 +3,7 @@ from typing import List, Optional
 import random
 from glm import ivec2, ivec3
 
-from util.util import eprint
+from util.util import clamp, eprint
 
 from mc.vectorUtil import Rect, Transform, addY, dropY
 from mc.block import Block
@@ -46,7 +46,10 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
     # Try to center the house in the plot on the x-axis, rather than placing at the far left
     x_offset = ((size.x - 2*WALL_PROTRUSION - 1) % (BLOCK_LENGTH-1)) // 2
 
-    door_block_x = max(0, (doorX - WALL_PROTRUSION - 1 - x_offset) // (BLOCK_LENGTH-1))
+    door_block_x = clamp(
+        (doorX - WALL_PROTRUSION - 1 - x_offset) // (BLOCK_LENGTH-1),
+        0, size_in_blocks_2D.x-1
+    )
 
     height_in_blocks = random.randrange(1, 4)
 
