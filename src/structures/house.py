@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import List, Optional
 import random
 from glm import ivec2, ivec3
@@ -45,13 +46,14 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
     height_in_blocks = random.randrange(1, 4)
 
     # TODO: place the door
-    build_default(itf, transform, addY(size_in_blocks_2D, height_in_blocks))
+    build_default(itf, transform, addY(size_in_blocks_2D, height_in_blocks), doorX)
 
 
 def build_default(
     itf:       Interface,
     transform: Transform,
     size:      ivec3, # In house-blocks, not minecraft blocks!
+    doorX:     int
 ):
     build(
         itf              = itf,
@@ -59,7 +61,8 @@ def build_default(
         size             = size,
         wall_models      = [models.wall3Sign, models.wall3Window],
         wall_models_base = [models.wall3Base],
-        floor_block      = Block("spruce_planks")
+        floor_block      = Block("spruce_planks"),
+        doorX            = doorX
     )
 
 
@@ -69,8 +72,10 @@ def build(
     size:             ivec3, # In house-blocks, not minecraft blocks!
     wall_models:      List[Model],
     wall_models_base: Optional[List[Model]],
-    floor_block:      Block
+    floor_block:      Block,
+    doorX:            int    
 ):
+    
     size2D = dropY(size)
 
     # Move so that the wall protrusions do not stick out of our local build area
@@ -89,6 +94,10 @@ def build(
         _buildFloor(itf, size2D, floor_block)
         if y != size.y: # Don't build walls for the roof floor
             _buildWalls(itf, size2D, wall_models)
+            if y == 0:
+                itf.transform.push(Transform(ivec3((doorX//5 - 1) * BLOCK_LENGTH, 0, 0)))
+                models.wall3Door.build(itf)
+                itf.transform.pop(Transform(ivec3((doorX//5 - 1) * BLOCK_LENGTH, 0, 0)))
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
     # Undo base translation
