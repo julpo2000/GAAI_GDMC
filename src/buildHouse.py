@@ -9,8 +9,6 @@ from glm import ivec3
 from mc.vectorUtil import Transform, addY
 from mc.interface import Interface, getBuildArea, getWorldSlice
 
-import models
-
 from structures import house
 
 
@@ -27,9 +25,7 @@ def main():
     height = np.max(world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"])
 
     # Build a house
-    wall_models      = [models.wall3Sign, models.wall3Window]
-    wall_models_base = []#[models.wall3Base]
-    house.build(itf, Transform(ivec3(0, height, 0)), ivec3(2, 3, 2), wall_models, wall_models_base)
+    house.build_default(itf, Transform(ivec3(0, height, 0)), ivec3(2, 3, 2))
 
 
 if __name__ == '__main__':

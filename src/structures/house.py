@@ -13,6 +13,7 @@ from agents.world import World
 from mc.worldData import WorldData
 
 import models
+from structures.util import doorToBottomTransform
 
 # ==================================================================================================
 # Constants
@@ -30,13 +31,28 @@ WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thick
 # ==================================================================================================
 
 
+def build_default(
+    itf:       Interface,
+    transform: Transform,
+    size:      ivec3, # In house-blocks, not minecraft blocks!
+):
+    build(
+        itf              = itf,
+        transform        = transform,
+        size             = size,
+        wall_models      = [models.wall3Sign, models.wall3Window],
+        wall_models_base = [models.wall3Base],
+        floor_block      = Block("spruce_planks")
+    )
+
+
 def build(
     itf:              Interface,
     transform:        Transform,
     size:             ivec3, # In house-blocks, not minecraft blocks!
     wall_models:      List[Model],
     wall_models_base: Optional[List[Model]],
-    floor_block:      Block = Block("spruce_planks")
+    floor_block:      Block
 ):
     size2D = dropY(size)
 
