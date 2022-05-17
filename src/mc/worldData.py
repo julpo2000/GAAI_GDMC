@@ -110,7 +110,7 @@ class WorldData:
                 if z + 1 < dz:
                     self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z + 1])
 
-        self.slope_map = np.clip(self.slope_map, 0, 1)
+        self.slope_map = np.clip(self.slope_map, 0, 2)
 
     def get_average_height_in_rect(self, rect: Rect):
         sum = np.sum(self.heightmap[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
@@ -161,3 +161,12 @@ class WorldData:
             if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) not in AIR_BLOCKS:
                 tested_positive.append(block)
         return tested_positive
+
+    # simple wrapper so we can use local coordinates and ivec3's to get block data
+    def get_block_at(self, position: ivec3):
+        x1, z1, dx, dz = self.world_slice.rect
+        return self.world_slice.getBlockAt(x1 + position.x, position.y, z1 + position.z)
+
+    def get_compound_at(self, position: ivec3):
+        x1, z1, dx, dz = self.world_slice.rect
+        return self.world_slice.getBlockCompoundAt(x1 + position.x, position.y, z1 + position.z)
