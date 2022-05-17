@@ -25,7 +25,6 @@ class Model:
         return self.blocks[vec.x][vec.y][vec.z]
 
     def build(self, itf: Interface, t = Transform(), substitutions: Optional[Dict[str, str]] = None, replace: Optional[Union[str, List[str]]] = None):
-        if not isinstance(t, Transform): t = Transform(t)
         if substitutions is None: substitutions = {}
 
         itf.transform.push(t)

@@ -34,9 +34,6 @@ from mc.block import Block
 import cProfile
 import pstats
 from a_star_test_code import test_advanced_road_a_star, test_road_a_star
-from structures.house import House
-from models import wall3Sign, stairs, wall3Window, wall3Base, wall3Door
-from structures.util import doorToBottomTransform
 
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
@@ -45,7 +42,7 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
 
-def generate_blueprint(itf, build_rect, world_data: WorldData):
+def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
     offset = addY(build_rect.offset, y=0)
 
     world = World(build_rect=build_rect, world_data=world_data)
@@ -100,7 +97,7 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
     itf.sendBufferedBlocks()
 
 
-def main():    
+def main():
     # start cProfiler
     profiler = cProfile.Profile()
     profiler.enable()
@@ -126,26 +123,6 @@ def main():
     prepare_build_area(itf, world_data)
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, world_rect, world_data)
-    
-    print("Buildings")
-    itf.transform.push(Transform(addY(world.build_rect.offset, y=0)))
-    for plot in world.plots:
-        print(f"Plot: {plot.rect.offset} {plot.door}")
-        transform, size, doorX = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset)
-        transform.translation.y += plot.height
-        
-        length = size.x // 5
-        width = size.y // 5
-        height = np.random.randint(1, 4)
-        print(f"Length: {length}, width: {width}, height: {height}")
-        h = House(length, width, height)
-        base = [wall3Base]
-        walls = [wall3Sign, wall3Window]
-        itf.transform.push(transform)
-        h.build(itf, base, walls)
-        itf.transform.pop(transform)
-    
-    itf.transform.pop(Transform(addY(world.build_rect.offset, y=0)))
 
     # test of A* algorithm going from 1 corner of build area to opposite corner
     # print("starting A*, might be kinda slow tbh")
