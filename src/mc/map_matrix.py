@@ -38,13 +38,8 @@ class NormalMappedMatrix:
             self.set(i, value)
 
     def point_dist_to_non_zero(self, point: ivec2, search_dist=20):
-        for i in range(0, search_dist + 1):
-            rect_start = point - ivec2(i, i)
-            rect_size = (2 * i) + 1
-            rect = Rect(rect_start, ivec2(rect_size, rect_size))
-            if self.get_rect_sum(rect) > 0:
-                return i
-        return search_dist
+        idx = np.argwhere(self.map)
+        return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
 
     def rect_dist_to_non_zero(self, rect: Rect, search_dist=20):
         if self.get_rect_sum(rect) > 0:
