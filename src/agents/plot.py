@@ -148,7 +148,7 @@ class Road:
             for y in range(y_size):
                 height = final_height_map[x, y]
                 if height > 0:
-                    final_placements.append(ivec3(min_x + x, height, min_y + y))
+                    final_placements.append(ivec3(min_x + x, height - 1, min_y + y))
 
         return final_placements
 

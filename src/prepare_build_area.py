@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 
 
 def prepare_build_area(itf, world_data: WorldData, world: World=None):
-    print("starting tree calculations")
+    print("starting tree removal calculations..")
     remove_trees(itf, world_data, world)
     itf.sendBufferedBlocks()
 

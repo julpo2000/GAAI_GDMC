@@ -118,13 +118,13 @@ class World:
 
         itf.transform.pop(transform)
 
-    def build_roads_layout(self, itf: Interface, transform: Transform):
+    def build_debug_blueprint(self, itf: Interface, transform: Transform):
         itf.transform.push(transform)
 
         # Roads
         for road in self.roads:
             locations = road.generate_road_pixel_heights(world_data=self.world_data)
-            placeList(itf, locations, Block(road.block_pallete[(road.id -1) % len(road.block_pallete)]))
+            placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
 
             for px in locations:
                 area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
@@ -141,23 +141,21 @@ class World:
         for plot in self.plots:
             height = plot.height
 
-            house.build_in_plot(itf, plot.rect, height, plot.door - plot.rect.offset)
+            area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+            placeArea(itf, area,  Block("red_wool"))
 
-            # area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
-            # placeArea(itf, area,  Block("red_wool"))
+            area_air = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=10).inner
+            blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
+            placeList(itf, blocks_to_replace, Block("air"))
 
-            # area_air = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height + 1, sizeY=10).inner
-            # blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
-            # placeList(itf, blocks_to_replace, Block("air"))
+            placeCuboid(itf, first=addY(plot.door, height), last=addY(plot.door, height),
+                        block=Block("yellow_wool"))
+            placeCuboid(itf, first=addY(plot.rect.middle, height),
+                        last=addY(plot.rect.middle, height) + ivec3(1, 0, 1),
+                        block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
 
-            # placeCuboid(itf, first=addY(plot.door, height), last=addY(plot.door, height),
-            #             block=Block("yellow_wool"))
-            # placeCuboid(itf, first=addY(plot.rect.middle, height),
-            #             last=addY(plot.rect.middle, height) + ivec3(1, 0, 1),
-            #             block=Block(COLORS[plot.road_id % len(COLORS)] + "_wool"))
-
-            # placeCuboid(itf, first=addY(plot.road_edge, height), last=addY(plot.road_edge, height + 1),
-            #             block=Block("green_wool"))
+            placeCuboid(itf, first=addY(plot.road_edge, height), last=addY(plot.road_edge, height + 1),
+                        block=Block("green_wool"))
 
         # Walls
         build_wall(itf, self.walls, self.wall_map.map, self.world_data, self.road_map.map)

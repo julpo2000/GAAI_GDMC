@@ -9,6 +9,7 @@ from glm import ivec2, ivec3
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.wall_agent import WallAgent
+from build_city import build_city
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
 
 from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect
@@ -24,7 +25,7 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
-from prepare_build_area import prepare_build_area
+from prepare_build_area import prepare_build_area, remove_surface_lava
 from util.range import Range
 import time
 import numpy as np
@@ -42,7 +43,7 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
 
-def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
+def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, debug_build=False):
     offset = addY(build_rect.offset, y=0)
 
     world = World(build_rect=build_rect, world_data=world_data)
@@ -56,7 +57,6 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
-        # PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-0.3),
         WallAgent(world)
     ]
 
@@ -73,8 +73,12 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
     structure_simulation = AgentSimulator(structure_agents)
 
     blueprint_simulation.run(30)
-    world.build_roads_layout(itf, Transform(offset))
-    itf.sendBufferedBlocks()
+    print("agents are done simulating..")
+
+    if debug_build:
+        print("starting debug blueprint build..")
+        world.build_debug_blueprint(itf, Transform(offset))
+        itf.sendBufferedBlocks()
 
     # structure_simulation.run(10)
     # world.build(itf, Transform(center))
@@ -90,7 +94,6 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
     height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     print("indicating, build area, height: ", height)
     block = Block("red_wool")
-
     placeRectOutline(itf, build_rect, y=height, block=block)
 
     itf.transform.pop(transform)
@@ -119,19 +122,17 @@ def main():
     print(world_data.trees)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
+    # make sure we remove lava ASAP to prevent fire from spreading
+    remove_surface_lava(itf, world_data)
+
+    # make big red square around build area
     indicate_build_area(itf, build_rect, world_data)
-    prepare_build_area(itf, world_data)
+
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, world_rect, world_data)
+    world = generate_blueprint(itf, world_rect, world_data, debug_build=False)
 
-    # test of A* algorithm going from 1 corner of build area to opposite corner
-    # print("starting A*, might be kinda slow tbh")
-    # a_star_start = time.time()
-    # # test_advanced_road_a_star(world, world_data)
-    # test_road_a_star(world, world_data, width=3, avoid_roads=True)
-    # print("A star test path made in: " + str(time.time() - a_star_start) + " seconds.")
-
-    # TODO: use blueprint generated above to place structures
+    # build everything :)
+    build_city(itf, world_data, world)
 
     print("Total time: " + str(time.time() - start) + " seconds")
 
