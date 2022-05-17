@@ -43,11 +43,19 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
         eprint("house: plot too small!")
         return
 
-    door_block_x = max(0, (doorX - WALL_PROTRUSION - 1) // (BLOCK_LENGTH-1))
+    # Try to center the house in the plot on the x-axis, rather than placing at the far left
+    x_offset = ((size.x - 2*WALL_PROTRUSION - 1) % (BLOCK_LENGTH-1)) // 2
+
+    door_block_x = max(0, (doorX - WALL_PROTRUSION - 1 - x_offset) // (BLOCK_LENGTH-1))
 
     height_in_blocks = random.randrange(1, 4)
 
-    build_default(itf, transform, addY(size_in_blocks_2D, height_in_blocks), door_block_x)
+    build_default(
+        itf,
+        transform @ Transform(ivec3(x_offset, 0, 0)),
+        addY(size_in_blocks_2D, height_in_blocks),
+        door_block_x
+    )
 
 
 def build_default(
