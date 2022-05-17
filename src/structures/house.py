@@ -28,7 +28,8 @@ class House:
         self.width = width
         self.height = height
 
-    def build(self, itf, base, walls):
+    def build(self, itf, base, walls):       
+        print(f"Building house at: {itf.transform.translation}")
         if base is not None:
             self.buildWalls(itf, base, True)
             itf.transform.push(Transform(ivec3(0,-1, 0)))
@@ -40,6 +41,7 @@ class House:
         block = Block("minecraft:spruce_planks")
         blocks = filledList(length, filledList(1, filledList(width, block)))
         floor = Model(ivec3(length, 1, width), blocks)
+        print(f"Building floor at {itf.transform.translation}")
         floor.build(itf)
 
         itf.transform.pop(Transform(ivec3(1, -1, 3)))
@@ -50,13 +52,13 @@ class House:
             for _ in range(2):  # East/South, then West/North
                 for _ in range(self.length):
                     model = getRandom(models)
-                    model.build(itf)
+                    #model.build(itf)
                     itf.transform.translation = itf.transform.apply(ivec3(model.size.x-1,0,0))
                 rotate(itf, model)
 
                 for _ in range(self.width):
                     model = getRandom(models)
-                    model.build(itf)
+                    #model.build(itf)
                     itf.transform.translation = itf.transform.apply(ivec3(model.size.x-1,0,0))
                 rotate(itf, model)
 
