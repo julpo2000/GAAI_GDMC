@@ -22,8 +22,8 @@ def rotate(itf, model):
     itf.transform.rotation = (itf.transform.rotation + 1) % 4
 
 
-class House():
-    def _init__(self, length, width, height):
+class House:
+    def __init__(self, length, width, height):
         self.length = length
         self.width = width
         self.height = height
@@ -34,12 +34,12 @@ class House():
             itf.transform.push(Transform(ivec3(0,-1, 0)))
         self.buildWalls(itf, walls)
     
-    def buildFloor(self, itf):
+    def buildFloor(self, itf, length, width):
         itf.transform.push(Transform(ivec3(1, -1, 3)))
 
         block = Block("minecraft:spruce_planks")
-        blocks = filledList(self.length, filledList(1, filledList(self.width, block)))
-        floor = Model(ivec3(self.length, 1, self.width), blocks)
+        blocks = filledList(length, filledList(1, filledList(width, block)))
+        floor = Model(ivec3(length, 1, width), blocks)
         floor.build(itf)
 
         itf.transform.pop(Transform(ivec3(1, -1, 3)))
@@ -47,7 +47,7 @@ class House():
 
     def buildWalls(self, itf, models, base = False):
         for _ in range(self.height):
-            for _ in range(2):
+            for _ in range(2):  # East/South, then West/North
                 for _ in range(self.length):
                     model = getRandom(models)
                     model.build(itf)
@@ -66,6 +66,7 @@ class House():
             self.buildFloor(itf, self.length*(model.size.x - 1) - 1, self.width*(model.size.x - 1) - 1)
             if base:
                 itf.transform.pop(Transform(ivec3(0,-1,0)))
+                break
 
 ####################################################################################################
 
