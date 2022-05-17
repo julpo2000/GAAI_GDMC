@@ -91,7 +91,6 @@ class Road:
 
     block_pallete = [
         ["grass_block", "grass_path", "coarse_dirt"],
-        ["gravel", "light_gray_concrete_powder"],
         ["dead_tube_coral_block", "dead_bubble_coral_block", "dead_fire_coral_block", "dead_brain_coral_block", "dead_horn_coral_block"],
         ["andesite", "polished_andesite", "stone"],
         ["stone_bricks", "stone", "cobblestone"]
