@@ -36,15 +36,11 @@ class PlotAgent(Agent):
         self.non_buildable_area.map += self.world.wall_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map
 
-        # try 20 times to find a good plot
+        # try 50 times to find a good plot
         options = []
-        for i in range(20):
+        for i in range(50):
             new_plot, evaluation = self.intelligent_plot()
             if new_plot:
-                # if self.collides(new_plot):
-                #     continue
-                # if not self.is_serviced(new_plot):
-                #     continue
                 options.append((new_plot, evaluation))
 
         if len(options) == 0:

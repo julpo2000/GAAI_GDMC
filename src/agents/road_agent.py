@@ -41,13 +41,7 @@ class RoadAgent(Agent):
         return False
 
     def is_serviced(self, point: ivec2):
-        return self.world.road_map.point_dist_to_non_zero(point, self.service_distance) < self.service_distance
-
-    def too_distant_from_plots(self, point: ivec2):
-        if not np.any(self.world.plot_map.map):
-            return False
-
-        return self.world.plot_map.point_dist_to_non_zero(point, self.max_develop_distance) >= self.max_develop_distance
+        return self.world.road_map.point_dist_to_non_zero(point) < self.service_distance
 
     def evaluate_location(self, road_pixels, nodes):
         slope_score = 0
@@ -63,6 +57,6 @@ class RoadAgent(Agent):
             # print("road touched water, TODO: bridge?")
             return -math.inf
 
-        print("slope score: ", slope_score, ", water score: ", -water * 0.03, ", height score: ", height_score)
+        # print("slope score: ", slope_score, ", water score: ", -water * 0.03, ", height score: ", height_score)
         score = slope_score - water * 0.03 + height_score
         return score

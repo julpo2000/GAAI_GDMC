@@ -2,9 +2,11 @@ import copy
 from typing import List
 import numpy as np
 from glm import ivec2, ivec3
+from agents.wall import Wall
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 from structures.debugHouse import DebugHouse
+from structures.wall import build_wall
 
 from util.polar_coords import PolarCoords
 
@@ -54,6 +56,7 @@ class World:
 
         self.plots: List[Plot] = []
         self.roads: List[Road] = []
+        self.walls: List[Wall] = []
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
@@ -158,13 +161,7 @@ class World:
                         block=Block("green_wool"))
 
         # Walls
-        pixels = np.nonzero(self.wall_map.map)
-        heights = self.world_data.heightmap[pixels]
-        placeList(
-            itf,
-            [ivec3(pixels[0][i], heights[i], pixels[1][i]) for i in range(len(heights))],
-            Block("stone_bricks")
-        )
+        build_wall(itf, self.walls, self.wall_map.map, self.world_data, self.road_map.map)
 
         itf.transform.pop(transform)
 
