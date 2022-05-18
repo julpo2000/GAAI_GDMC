@@ -10,16 +10,14 @@ from util.util import stdoutToStderr
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
     from gdpc import interface, worldLoader
 
-from .vectorUtil import Transform, Rect, Area
+from .vectorUtil import Transform, Rect, areaBetween
 from .block import Block
 
 
 def getBuildArea():
     with stdoutToStderr():
         beginX, beginY, beginZ, endX, endY, endZ = interface.requestBuildArea()
-    offset = ivec3(beginX, beginY, beginZ)
-    size = ivec3(endX, endY, endZ) - offset + 1
-    return Area(offset, size)
+    return areaBetween(ivec3(beginX, beginY, beginZ), ivec3(endX, endY, endZ))
 
 
 def getWorldSlice(rect: Rect):
