@@ -30,7 +30,7 @@ class PlotFiller:
         palette = ["smooth_stone", "andesite", "polished_andesite", "stone_bricks", "stone", "cobblestone"]
         return Block(list(np.random.choice(palette, np.random.randint(2,4), replace=False)))
 
-    def generate_structures(self, n=40):
+    def generate_structures(self, n=200):
         for i in range(n):
             rect, struct_type = self.generate_structure()
             if self.collides(rect):
