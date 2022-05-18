@@ -39,11 +39,11 @@ def getArguments():
         description="Scans in a model from an open Minecraft session and dumps it as a string"
     )
     parser.add_argument(
-        "--area", "-a", type=str, required=False,
+        "-a", "--area", type=str, required=False,
         help="The area from which the model is scanned, specified as [x1 y1 z1 x2 y2 z2] (inclusive). Example: \"0 64 0 20 84 20\". Defaults to the build area, which in turn defaults to [0 0 0 128 256 128]."
     )
     parser.add_argument(
-        "--rotation", "-r", type=int, default=0,
+        "-r", "--rotation", type=int, default=0,
         help="Rotation applied to the scanned model. Should be 0, 1, 2 or 3 (default 0). This is interpreted as the rotation with which the model area is viewed, so the /inverse/ of it is added to resulting model."
     )
     parser.add_argument(
