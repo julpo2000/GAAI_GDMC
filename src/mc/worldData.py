@@ -1,9 +1,10 @@
 import math
 from dataclasses import dataclass, field
+from operator import itemgetter
 
 from glm import ivec2, ivec3
 
-from .vectorUtil import Area, Rect
+from .vectorUtil import Area, Rect, sum_of_rect
 from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
@@ -93,7 +94,7 @@ class WorldData:
                 self.river_map[x, z] = self.world_slice.getBiomeAt(x, 100, z) == 'river'
                 self.structure_map[x, z] = self.surface_blocks[x][z] in MANMADE_BLOCKS
 
-    def __generate_slope_map(self, ignore_trees=True):
+    def __generate_slope_map(self):
         x1, z1, dx, dz = self.world_slice.rect
         self.slope_map = np.zeros((dx, dz))
 
@@ -113,38 +114,28 @@ class WorldData:
         self.slope_map = np.clip(self.slope_map, 0, 2)
 
     def get_average_height_in_rect(self, rect: Rect):
-        sum = np.sum(self.heightmap[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
+        sum = sum_of_rect(rect, self.heightmap)
         average = sum / (rect.size.x * rect.size.y)
         return round(average)
 
-    def get_slope_in_rect(self, rect: Rect):
-        sum = np.sum(self.slope_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
-        # average = sum / (rect.size.x * rect.size.y)
-        return sum
+    def get_best_build_location(self, size=30, step_resolution=15, margin=0):
+        return self.get_good_build_locations(size, step_resolution, margin, top_n=1)
 
-    def get_water_blocks_in_rect(self, rect: Rect):
-        sum = np.sum(self.water_map[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y], axis=(0, 1))
-        return sum
-
-    def get_best_build_location(self, size=50, margin=0):
-        best_score = -math.inf
-        best_loc = ivec2(0, 0)
+    def get_good_build_locations(self, size=30, step_resolution=15, margin=0, top_n=10):
+        options = []
 
         if margin == 0:
             margin = round(self.slope_map.shape[0] * 0.2)
 
-        for x in range(margin, self.slope_map.shape[0] - size - margin, 10):
-            for z in range(margin, self.slope_map.shape[1] - size - margin, 10):
+        for x in range(margin, self.slope_map.shape[0] - margin - size, step_resolution):
+            for z in range(margin, self.slope_map.shape[1] - margin - size, step_resolution):
                 rect = Rect(offset=ivec2(x, z), size=ivec2(size, size))
-                score = -self.get_slope_in_rect(rect)
-                score -= self.get_water_blocks_in_rect(rect)
-                if score > best_score:
-                    best_score = score
-                    best_loc = rect.middle
+                score = - sum_of_rect(rect, self.slope_map)
+                score -= sum_of_rect(rect, self.water_map)
+                score -= 2*sum_of_rect(rect, self.structure_map)
+                options.append((rect, score))
 
-        print("best loc: ", best_loc)
-        print(best_score)
-        return best_loc
+        return sorted(options, key=itemgetter(1), reverse=True)[0:top_n]
 
     def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str]):
         x1, z1, dx, dz = self.world_slice.rect

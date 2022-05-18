@@ -6,7 +6,7 @@ from glm import ivec2
 import numpy as np
 
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect
+from mc.vectorUtil import Rect, sum_of_rect
 
 from util.polar_coords import PolarCoords
 from .agent import Agent
@@ -183,8 +183,8 @@ class PlotAgent(Agent):
     def evaluate_location(self, rect, height):
         plot_size = rect.size[0]*rect.size[1]
 
-        slope_score = -self.world.world_data.get_slope_in_rect(rect) / plot_size
-        water_blocks = -self.world.world_data.get_water_blocks_in_rect(rect) * 0.1
+        slope_score = -sum_of_rect(rect, self.world.world_data.slope_map) / plot_size
+        water_score = -sum_of_rect(rect, self.world.world_data.water_map) * 0.1
         size_score = plot_size * 0.001
         height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(rect) - height)
         # if water_blocks > 0:
@@ -192,5 +192,5 @@ class PlotAgent(Agent):
         #     return -math.inf
 
         # print("slope score: ", slope_score, ", water score: ", water_blocks, ", size_score: ", size_score, ", height score: ", height_score)
-        score = slope_score + water_blocks + size_score + height_score
+        score = slope_score + water_score + size_score + height_score
         return score
