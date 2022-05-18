@@ -22,8 +22,6 @@ def build_basic_roof(
         The tips at the ends of the roof extend one block further.
         Works for both even and odd roofs! """
 
-    print(rect)
-
     rect = rect.dilated(1)
 
     rotation = 1 if vertical else 0
