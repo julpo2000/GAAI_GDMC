@@ -119,7 +119,7 @@ class WorldData:
         return round(average)
 
     def get_best_build_location(self, size=30, step_resolution=15, margin=0):
-        return self.get_good_build_locations(size, step_resolution, margin, top_n=1)
+        return self.get_good_build_locations(size, step_resolution, margin, top_n=1)[0][0]
 
     def get_good_build_locations(self, size=30, step_resolution=15, margin=0, top_n=10):
         options = []
@@ -133,7 +133,7 @@ class WorldData:
                 score = - sum_of_rect(rect, self.slope_map)
                 score -= sum_of_rect(rect, self.water_map)
                 score -= 2*sum_of_rect(rect, self.structure_map)
-                options.append((rect, score))
+                options.append((ivec2(rect.middle.x, rect.middle.y), score))
 
         return sorted(options, key=itemgetter(1), reverse=True)[0:top_n]
 
