@@ -421,3 +421,8 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
 def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     pixel_array = line_to_pixels_numpy(line, width)
     return [ivec2(*pixel) for pixel in pixel_array]
+
+
+def sum_of_rect(rect, array):
+    return np.sum(array[rect.offset.x:rect.offset.x + rect.size.x][rect.offset.y:rect.offset.y + rect.size.y])
+

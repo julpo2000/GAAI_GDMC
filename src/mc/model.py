@@ -4,6 +4,7 @@ from copy import copy
 from glm import ivec3
 
 from util.util import filledList
+from .util import to_namespaced_id
 from .vectorUtil import Transform, Area
 from .interface import Interface
 from .block import Block
@@ -27,11 +28,30 @@ class Model:
     def build(self, itf: Interface, t = Transform(), substitutions: Optional[Dict[str, str]] = None, replace: Optional[Union[str, List[str]]] = None):
         if substitutions is None: substitutions = {}
 
+        @dataclass
+        class LateBlockInfo:
+            block:    Block
+            position: ivec3
+
+        late_blocks: List[LateBlockInfo] = []
+
         itf.transform.push(t)
+
         for vec in Area(size=self.size).inner:
             block = self.blocks[vec.x][vec.y][vec.z]
             if block is not None:
                 blockToPlace = copy(block)
                 blockToPlace.name = substitutions.get(block.name, block.name)
                 itf.placeBlock(vec, blockToPlace, replace)
+                if blockToPlace.needs_late_placement:
+                    late_blocks.append(LateBlockInfo(blockToPlace, vec))
+
+        # Place the late blocks a second time
+        for late_block_info in late_blocks:
+            itf.placeBlock(
+                late_block_info.position,
+                late_block_info.block,
+                (None if replace is None else to_namespaced_id(late_block_info.block.name))
+            )
+
         itf.transform.pop(t)

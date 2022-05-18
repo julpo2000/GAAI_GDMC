@@ -1,22 +1,21 @@
 from typing import Any, Union, Optional, List
 from dataclasses import dataclass
 
-from .util import ConnectionData, rotateXZaxisString, rotateXZfacingString, rotateXZconnectionData
+from .util import rotateXZaxisString, rotateXZfacingString
 
 
 @dataclass
 class Block:
-    name:        Union[str, List[str]]    = "minecraft:stone"
-    axis:        Optional[str]            = None
-    facing:      Optional[str]            = None
-    connections: Optional[ConnectionData] = None
-    otherData:   Optional[str]            = None # Perhaps this should be a dict
+    name:      Union[str, List[str]] = "minecraft:stone"
+    axis:      Optional[str]         = None
+    facing:    Optional[str]         = None
+    otherData: Optional[str]         = None # Perhaps this should be a dict
+    needs_late_placement: bool       = False # Whether the block needs to be placed after its neighbors
 
 
     def rotate(self, rotation: int):
-        if not self.axis        is None: self.axis        = rotateXZaxisString    (self.axis,        rotation)
-        if not self.facing      is None: self.facing      = rotateXZfacingString  (self.facing,      rotation)
-        if not self.connections is None: self.connections = rotateXZconnectionData(self.connections, rotation)
+        if not self.axis   is None: self.axis   = rotateXZaxisString    (self.axis,   rotation)
+        if not self.facing is None: self.facing = rotateXZfacingString  (self.facing, rotation)
 
 
     def toString(self, rotation: int = 0):
@@ -29,10 +28,9 @@ class Block:
             data = ""
         else:
             dataItems = []
-            if not self.axis        is None: dataItems.append("axis="   + rotateXZaxisString  (self.axis,   rotation))
-            if not self.facing      is None: dataItems.append("facing=" + rotateXZfacingString(self.facing, rotation))
-            if not self.connections is None: dataItems.append(str(rotateXZconnectionData(self.connections, rotation)))
-            if not self.otherData   is None: dataItems.append(self.otherData)
+            if not self.axis       is None: dataItems.append("axis="   + rotateXZaxisString  (self.axis,   rotation))
+            if not self.facing     is None: dataItems.append("facing=" + rotateXZfacingString(self.facing, rotation))
+            if not self.otherData  is None: dataItems.append(self.otherData)
             data = "[" + ",".join(dataItems) + "]"
 
         if isinstance(self.name, list):
@@ -51,10 +49,10 @@ class Block:
             return ("" if value is None else f",{name}={repr(value)}")
         return (
             f"Block(\"{self.name}\"" +
-            optFieldStr("axis",        self.axis)        +
-            optFieldStr("facing",      self.facing)      +
-            optFieldStr("connections", self.connections) +
-            optFieldStr("otherData",   self.otherData)   +
+            optFieldStr("axis",      self.axis)      +
+            optFieldStr("facing",    self.facing)    +
+            optFieldStr("otherData", self.otherData) +
+            (",needs_late_placement=True" if self.needs_late_placement else "") +
             ")"
         )
 
@@ -71,22 +69,13 @@ class Block:
             dataItems = []
             for key in properties:
                 value = str(properties[key])
-                if   key == "axis":
+                if key in ["shape", "north", "east", "south", "west"]:
+                    # This is a late property. We drop it, but set needs_late_placement to True
+                    block.needs_late_placement = True
+                elif key == "axis":
                     block.axis = value
                 elif key == "facing":
                     block.facing = value
-                elif key == "north":
-                    if block.connections is None: block.connections = ConnectionData()
-                    block.connections.north = (value == "true")
-                elif key == "east":
-                    if block.connections is None: block.connections = ConnectionData()
-                    block.connections.east  = (value == "true")
-                elif key == "south":
-                    if block.connections is None: block.connections = ConnectionData()
-                    block.connections.south = (value == "true")
-                elif key == "west":
-                    if block.connections is None: block.connections = ConnectionData()
-                    block.connections.west  = (value == "true")
                 else:
                     dataItems.append(str(key) + "=" + value)
             if dataItems:
