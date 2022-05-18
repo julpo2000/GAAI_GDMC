@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from glm import ivec3
 
 
@@ -73,3 +74,26 @@ def rotateXZfacingString(axis: str, rotation: int):
         return strings[(strings.index(axis) + rotation) % 4]
     except ValueError:
         return axis # up, down
+
+
+@dataclass
+class ConnectionData:
+    north: bool = False
+    east:  bool = False
+    south: bool = False
+    west:  bool = False
+
+    def __str__(self):
+        def b2s(b: bool):
+            return "true" if b else "false"
+        return f"north={b2s(self.north)},east={b2s(self.east)},south={b2s(self.south)},west={b2s(self.west)}"
+
+
+def rotateXZconnectionData(connection_data: ConnectionData, rotation: int):
+    rotated = ConnectionData()
+    inverse_rotation = (-rotation + 4) % 4
+    rotated.north = getattr(connection_data, rotateXZfacingString("north", inverse_rotation))
+    rotated.east  = getattr(connection_data, rotateXZfacingString("east" , inverse_rotation))
+    rotated.south = getattr(connection_data, rotateXZfacingString("south", inverse_rotation))
+    rotated.west  = getattr(connection_data, rotateXZfacingString("west" , inverse_rotation))
+    return rotated
