@@ -80,7 +80,12 @@ class Interface:
     def globalToLocal(self, t: Transform):
         return self.transform.invCompose(t)
 
-    def placeBlock(self, t: Union[Transform, ivec3], block: Block, replace: Optional[Union[str, List[str]]] = None):
+    def placeBlock(
+        self,
+        t:       Union[Transform, ivec3],
+        block:   Block,
+        replace: Optional[Union[str, List[str]]] = None,
+    ):
         if isinstance(t, ivec3): t = Transform(t)
         gt = self.localToGlobal(t)
         with stdoutToStderr():

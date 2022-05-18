@@ -31,13 +31,18 @@ class Block:
             dataItems = []
             if not self.axis        is None: dataItems.append("axis="   + rotateXZaxisString  (self.axis,   rotation))
             if not self.facing      is None: dataItems.append("facing=" + rotateXZfacingString(self.facing, rotation))
-            if not self.connections is None: dataItems.append(str(rotateXZconnectionData(self.connections, rotation)))
+            # if not self.connections is None: dataItems.append(str(rotateXZconnectionData(self.connections, rotation)))
             if not self.otherData   is None: dataItems.append(self.otherData)
             data = "[" + ",".join(dataItems) + "]"
 
         if isinstance(self.name, list):
             return [name + data for name in self.name]
         return self.name + data
+
+
+    @property
+    def needs_late_placement(self):
+        return self.connections is not None
 
 
     def __str__(self):

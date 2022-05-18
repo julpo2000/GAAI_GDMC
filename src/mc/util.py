@@ -2,6 +2,12 @@ from dataclasses import dataclass
 from glm import ivec3
 
 
+def to_namespaced_id(block_name: str):
+    if ":" in block_name:
+        return block_name
+    return f"minecraft:{block_name}" # This works so long as we're not using mods
+
+
 def axisVectorToString(vec: ivec3):
     m = {
         (1, 0, 0): "x",
