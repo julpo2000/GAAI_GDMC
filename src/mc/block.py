@@ -37,7 +37,6 @@ class Block:
 
         if isinstance(self.name, list):
             return [name + data for name in self.name]
-        print(self.name + data)
         return self.name + data
 
 
