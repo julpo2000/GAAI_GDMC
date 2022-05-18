@@ -13,7 +13,6 @@ from util.util import eprint
 from mc.vectorUtil import vecString, Transform, Area, rotatedAreaTransform
 from mc.interface import getBuildArea, Interface
 from mc.block import Block # Import needed for eval
-from mc.util import ConnectionData # Import needed for eval
 from mc.model import Model
 
 import models
