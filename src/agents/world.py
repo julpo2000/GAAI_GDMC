@@ -158,7 +158,16 @@ class World:
                         block=Block("green_wool"))
 
         # Walls
-        build_wall(itf, self.walls, self.wall_map.map, self.world_data, self.road_map.map)
+        points = np.nonzero(self.wall_map.map)
+        heights = self.world_data.heightmap[points]
+        placeList(
+            itf,
+            [ivec3(points[0][i], heights[i], points[1][i]) for i in range(len(heights))],
+            Block("stone_bricks")
+        )
+        for wall in self.walls:
+            height = self.world_data.heightmap[tuple(wall.nodes[0])]
+            placeArea(itf, Area(addY(wall.nodes[0], height + 1), ivec3(1,3,1)), Block("red_concrete"))
 
         itf.transform.pop(transform)
 

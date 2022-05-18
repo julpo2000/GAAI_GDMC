@@ -2,6 +2,7 @@ from dataclasses import replace
 from typing import List, Optional
 import random
 from glm import ivec2, ivec3
+from structures.roof import build_basic_roof
 
 from util.util import clamp, eprint
 
@@ -109,6 +110,18 @@ def build(
             if y == 0:
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)))
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
+
+    # Build roof
+    build_basic_roof(
+        itf,
+        Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1),
+        size.y * FLOOR_HEIGHT,
+        palette_roof_stairs = "stone_brick_stairs",
+        palette_roof_full   = "stone_bricks",
+        palette_roof_slab   = "stone_brick_slab",
+        palette_side_wall   = "white_terracotta",
+        vertical = True
+    )
 
     # Undo base translation
     if wall_models_base:

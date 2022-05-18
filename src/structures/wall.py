@@ -90,4 +90,4 @@ def build_wall(
         )
 
         # Place node indicator
-        placeArea(itf, Area(addY(wall.nodes[0], top_height + 5), ivec3(1,3,1)), Block("red_concrete"))
+        # placeArea(itf, Area(addY(wall.nodes[0], top_height + 5), ivec3(1,3,1)), Block("red_concrete"))
