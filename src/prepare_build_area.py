@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from itertools import product
 from typing import List
 
 from glm import ivec2, ivec3
@@ -19,7 +20,9 @@ import matplotlib.pyplot as plt
 
 def prepare_build_area(itf, world_data: WorldData, world: World=None):
     print("starting tree removal calculations..")
-    remove_trees(itf, world_data, world)
+    trees = calculate_trees_to_remove(world_data, world)
+    print("removing trees..")
+    remove_trees(itf, world_data, world, trees)
     itf.sendBufferedBlocks()
 
 
@@ -43,7 +46,7 @@ def remove_surface_lava(itf, world_data):
     itf.sendBufferedBlocks()
 
 
-def remove_trees(itf, world_data, world, margin=3):
+def calculate_trees_to_remove(world_data, world, margin=3):
     structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
     tree_remove_area = ndimage.binary_dilation(structures_map, iterations=margin)
     trees_to_remove = np.argwhere(tree_remove_area * world_data.tree_map)
@@ -60,60 +63,79 @@ def remove_trees(itf, world_data, world, margin=3):
             if world_data.get_block_at(position + ivec3(0, y, 0)) in TREE_LOGS:
                 tree.logs.append(position + ivec3(0, y, 0))
 
-    leaves_area = ndimage.binary_dilation(tree_remove_area * world_data.tree_map, iterations=6)
+    leaves_area = ndimage.binary_dilation(tree_remove_area * world_data.tree_map, iterations=6) # 6 is the max distance from a log to a leave
+    leaves_area = np.clip(leaves_area - structures_map, 0, 1)
+
     possible_leaves = np.argwhere(leaves_area)
 
     for possible_leave in possible_leaves:
         height = world_data.heightmap[possible_leave[0], possible_leave[1]]
         position = ivec3(possible_leave[0], height, possible_leave[1])
         for y in range(40):
+            found = False
             if world_data.get_block_at(position + ivec3(0, y, 0)) in LEAVES:
                 compound: TAG_Compound = world_data.get_compound_at(position + ivec3(0, y, 0))
                 distance = compound["Properties"]["distance"].value
 
-                possible_parents = get_neighbors_at_distance(position + ivec3(0, y, 0), int(distance))
+                possible_parents = get_neighbors_at_distance(int(distance))
 
                 for possible_parent in possible_parents:
+                    if found:
+                        break
                     for tree in trees:
-                        if possible_parent in tree.logs:
+                        if possible_parent + position + ivec3(0, y, 0) in tree.logs:
                             tree.leaves.append(position + ivec3(0, y, 0))
+                            found = True
+                            break
 
-    print("removing trees..")
+    return trees
+
+
+def remove_trees(itf, world_data, world, trees):
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
 
+    # trees only include leaves at the edges of the structure map for performance reasons
     for tree in trees:
         placeList(itf, tree.leaves, Block("air"))
         placeList(itf, tree.logs, Block("air"))
 
+    # remove leaves at the inside of build area
+    structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
+    positions = np.argwhere(structures_map)
+    for pos in positions:
+        height = world_data.heightmap[pos[0], pos[1]]
+        list_of_positions = [ivec3(pos[0], height + y, pos[1]) for y in range(60)]
+        blocks_to_remove = world_data.check_blocks_for_type(list_of_positions, TREE_BLOCKS)
+        placeList(itf, blocks_to_remove, Block("air"))
+
     itf.transform.pop(transform)
 
 
-def get_neighbors_at_distance(start: ivec3, distance: int):
-    distance += 1
-    neighbours = []
+def get_neighbors_at_distance(distance: int):
+    x = list(range(distance + 1))
 
-    for x in range(distance):
-        for y in range(distance - x):
-            for z in range(distance - x - y):
-                neighbours.append(ivec3(x, y, z))
+    all_permutation = product(x, repeat=3)
+    result = []
+    for permutation in all_permutation:
+        if sum(permutation) == distance:
+            x1 = permutation[0]
+            y1 = permutation[1]
+            z1 = permutation[2]
 
-                neighbours.append(ivec3(-x, y, z))
-                neighbours.append(ivec3(x, -y, z))
-                neighbours.append(ivec3(x, y, -z))
+            result.append(ivec3(x1, y1, z1))
 
-                neighbours.append(ivec3(-x, -y, z))
-                neighbours.append(ivec3(-x, y, -z))
-                neighbours.append(ivec3(x, -y, -z))
+            result.append(ivec3(-x1, y1, z1))
+            result.append(ivec3(x1, -y1, z1))
+            result.append(ivec3(x1, y1, -z1))
 
-                neighbours.append(ivec3(-x, -y, -z))
+            result.append(ivec3(-x1, -y1, z1))
+            result.append(ivec3(x1, -y1, -z1))
+            result.append(ivec3(-x1, y1, -z1))
 
-    neighbours = list(set(neighbours))
+            result.append(ivec3(-x1, -y1, -z1))
 
-    for neighbour in neighbours:
-        neighbour += start
-
-    return neighbours
+    return list(set(result))
 
 
 @dataclass
