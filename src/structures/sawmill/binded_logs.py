@@ -9,11 +9,12 @@ from mc.geometry import placeLine
 
 class BindedLogs:
     """ A small pile of logs bound up with rails. """
+    def __init__(self, wood):
+        self.wood = wood
 
-    def build(self, itf: Interface, rect: Rect, wood):
+    def build(self, itf: Interface, rect: Rect):
         self.itf = itf
         self.rect = rect
-        self.wood = wood
         # -1 because of exclusive rect
         length = rect.size.x-1
         height = int((rect.size.y-1)/2)

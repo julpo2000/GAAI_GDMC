@@ -12,11 +12,12 @@ from mc.geometry import placeArea, placeLine
 
 class Saw:
     """ A saw that may be build on top of a support platform. """
+    def __init__(self, wood):
+        self.wood = wood
 
-    def build(self, itf: Interface, rect: Rect, wood):
+    def build(self, itf: Interface, rect: Rect):
         self.itf = itf
         self.rect = rect
-        self.wood = wood
         self.length = rect.size.x-1
         build_support = False
         if self.length >= 4 and random.random() < 0.7:
