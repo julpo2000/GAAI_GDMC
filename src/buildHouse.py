@@ -24,9 +24,8 @@ def main():
     world_slice = getWorldSlice(build_rect)
     height = np.max(world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"])
 
-    # Build two houses
-    house.build_in_plot(itf, Rect(ivec2( 0,0), ivec2(20,15)), height + 3, ivec2(0, 5))
-    house.build_in_plot(itf, Rect(ivec2(20,0), ivec2(15,20)), height + 3, ivec2(0, 5))
+    # Build a house
+    house.build_in_plot(itf, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0))
 
 
 if __name__ == '__main__':
