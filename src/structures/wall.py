@@ -51,6 +51,9 @@ def build_wall(
     for wall in walls:
         real_middle_points = tuple(np.array(wall.middle_points)[:,real_wall_map[wall.middle_points] != 0])
 
+        if not real_middle_points:
+            continue
+
         # Re-dilate the middle points
         real_wall_segment_map = np.zeros(wall_map.shape, dtype=int)
         real_wall_segment_map[real_middle_points] = 1
@@ -65,7 +68,7 @@ def build_wall(
         base_height = np.percentile(middle_heights, WALL_BASE_HEIGHT_PERCENTILE)
         top_height = base_height + WALL_HEIGHT
 
-        # Build wall blueprint
+        # Build wall
         for i, height in enumerate(heights):
             if height >= top_height:
                 continue
