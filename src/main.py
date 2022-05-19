@@ -66,14 +66,15 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
         ResidentialAgent  (world, population_bonus=3, size=2),
-        IndustryAgent     (world, production=3, workers=3, income=5, size=4),
+        IndustryAgent     (world, production=5, workers=3, income=5, size=4),
         CommerceAgent     (world, inventory=2, price=2, workers=2, size=3),
         EntertainmentAgent(world, price=1, workers=1, size=3),
+        
     ]
 
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(50)
+    blueprint_simulation.run(40)
     print("agents are done simulating..")
 
     if debug_build:
@@ -81,7 +82,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         world.build_debug_blueprint(itf, Transform(offset))
         itf.sendBufferedBlocks()
 
-    # structure_simulation.run(10)
+    structure_simulation.run(100)
     # world.build(itf, Transform(center))
     itf.sendBufferedBlocks()
 

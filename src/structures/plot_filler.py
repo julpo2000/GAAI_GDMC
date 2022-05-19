@@ -6,13 +6,14 @@ from mc.interface import Interface
 from mc.geometry import placeArea
 
 class PlotFiller:
-    structures = []
+    
 
-    def build(self, itf: Interface, rect: Rect, floorY: int):
-        self.floorY = floorY
+    def build(self, itf: Interface, rect: Rect):
+        self.structures = []
+        # self.floorY = floorY
         self.rect = rect
         self.itf = itf
-        self.itf.transform.push(Transform(UP * self.floorY))
+        # self.itf.transform.push(Transform(UP * self.floorY))
         palette = self.random_palette()
         area = rect.toArea(0,1)
         placeArea(self.itf, area, palette)
@@ -24,7 +25,7 @@ class PlotFiller:
             struct_type.build(self.itf, Rect(ivec2(), struct_rect.size))
             self.itf.transform.pop(Transform(addY(struct_rect.begin, 0)))
 
-        self.itf.transform.pop(Transform(UP * (self.floorY + 1)))
+        self.itf.transform.pop(Transform(UP))
 
     def random_palette(self):
         palette = ["smooth_stone", "andesite", "polished_andesite", "stone_bricks", "stone", "cobblestone"]

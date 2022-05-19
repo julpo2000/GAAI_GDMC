@@ -1,13 +1,19 @@
+import random
 from glm import ivec3
+from agents.building import Building
 
 from mc.block import Block
 from mc.geometry import placeList
 from mc.interface import Interface
-from mc.vectorUtil import Transform, addY, Area
+from mc.vectorUtil import Rect, Transform, addY, Area
 from mc.worldData import WorldData
 from agents.world import World
 from prepare_build_area import prepare_build_area
 from structures import house
+from structures.blacksmith.blacksmith import Blacksmith
+from structures.farm import Farm
+from structures.sawmill.sawmill import Sawmill
+from structures.marketplace.marketplace import Marketplace
 from structures.wall import build_wall
 
 
@@ -44,8 +50,29 @@ def build_roads(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_houses(itf: Interface, _: WorldData, world: World):
-    for plot in world.plots:
-        house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
+    # for plot in world.plots:
+    #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
+    for build in world.buildings:
+        structure = None
+
+        if build.type is Building.Type.Industry:
+            structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
+        elif build.type is Building.Type.Commerce:
+            structure = Marketplace()
+        elif build.type is Building.Type.Farm:
+            structure = Farm()
+        else:
+            house.build_in_plot(itf, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+
+        if not structure:
+            continue
+
+        itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
+        rect = Rect(size=build.plot.rect.size)
+        structure.build(itf, rect)
+        itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
+
+    
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
