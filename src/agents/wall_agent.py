@@ -54,7 +54,11 @@ class WallAgent(Agent):
         wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
+        print(f"Wall nodes:\n{wall_nodes_t}")
+
         # Set wall points in world
+
+        print(f"Pathfinding between wall nodes...")
 
         for i in range(-1, len(wall_nodes_t)-1):
             nodes = (ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
