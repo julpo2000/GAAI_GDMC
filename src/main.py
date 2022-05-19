@@ -3,7 +3,7 @@
 import os
 from time import sleep
 from typing import List
-
+import argparse
 from glm import ivec2, ivec3
 
 from agents.plot import Road, RoadPiece
@@ -43,9 +43,18 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
 
-def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, debug_build=False):
-    offset = addY(build_rect.offset, y=0)
+def get_arguments():
+    parser = argparse.ArgumentParser(
+        description="Builds a city in minecraft!"
+    )
+    parser.add_argument(
+        "-b", "--blueprint", action="store_true",
+        help="Build the blueprint of the city, rather than the actual city"
+    )
+    return parser.parse_args()
 
+
+def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
     world = World(build_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location()
 
@@ -74,17 +83,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(40)
+    blueprint_simulation.run(50)
+    structure_simulation.run(50)
     print("agents are done simulating..")
-
-    if debug_build:
-        print("starting debug blueprint build..")
-        world.build_debug_blueprint(itf, Transform(offset))
-        itf.sendBufferedBlocks()
-
-    structure_simulation.run(100)
-    # world.build(itf, Transform(center))
-    itf.sendBufferedBlocks()
 
     return world
 
@@ -103,6 +104,8 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
 
 
 def main():
+    args = get_arguments()
+
     # start cProfiler
     profiler = cProfile.Profile()
     profiler.enable()
@@ -131,10 +134,15 @@ def main():
     indicate_build_area(itf, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, world_rect, world_data, debug_build=False)
+    world = generate_blueprint(itf, world_rect, world_data)
 
-    # build everything :)
-    build_city(itf, world_data, world)
+    # Build the city!
+    if args.blueprint:
+        world.build_debug_blueprint(itf)
+    else:
+        # build everything :)
+        build_city(itf, world_data, world)
+    itf.sendBufferedBlocks()
 
     print("Total time: " + str(time.time() - start) + " seconds")
 

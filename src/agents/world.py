@@ -118,8 +118,11 @@ class World:
 
         itf.transform.pop(transform)
 
-    def build_debug_blueprint(self, itf: Interface, transform: Transform):
-        itf.transform.push(transform)
+    def build_debug_blueprint(self, itf: Interface, transform = Transform()):
+        print("starting blueprint build..")
+
+        full_transform = transform @ Transform(addY(self.build_rect.offset))
+        itf.transform.push(full_transform)
 
         # Roads
         for road in self.roads:
@@ -169,7 +172,7 @@ class World:
             height = self.world_data.heightmap[tuple(wall.nodes[0])]
             placeArea(itf, Area(addY(wall.nodes[0], height + 1), ivec3(1,3,1)), Block("red_concrete"))
 
-        itf.transform.pop(transform)
+        itf.transform.pop(full_transform)
 
     def process_new_road_pixels(self, new_pixels):
         for px in new_pixels:
