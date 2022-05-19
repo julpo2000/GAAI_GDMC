@@ -17,9 +17,9 @@ class Blacksmith(PlotFiller):
 
 
     def generate_furnace(self):
-        x = random.randint(9,13)
-        y = random.randint(9,13)
-        size = ivec2(x,y)
+        # x = random.randint(9,11)
+        # y = random.randint(9,11)
+        size = ivec2(9,9) #ivec2(x,y)
         rect = self.rect_in_area(size)
         return (rect, FurnaceHut())
 
