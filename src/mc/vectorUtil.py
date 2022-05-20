@@ -17,6 +17,8 @@ BACK    = ivec3( 0, 0,-1)
 XYZ     = ivec3( 1, 1, 1)
 XZ      = ivec3( 1, 0, 1)
 
+DIRECTIONS_AROUND_IN_PLANE = [LEFT, RIGHT, FORWARD, BACK]
+
 
 def dropY(vec: ivec3) -> ivec2:
     return vec.xz
@@ -425,3 +427,9 @@ def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
 
 def sum_of_rect(rect: Rect, array):
     return np.sum(array[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y])
+
+
+def point_dist_to_non_zero(point: ivec2, array):
+    idx = np.argwhere(array)
+    return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
+

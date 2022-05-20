@@ -8,6 +8,7 @@ from glm import ivec2, ivec3
 
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
+from agents.road_special_agent import RoadSpecialAgent
 from agents.wall_agent import WallAgent
 from build_city import build_city
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
@@ -64,6 +65,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=14,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
+        RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=100, min_exploration_distance=50,
+                         minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),

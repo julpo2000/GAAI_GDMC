@@ -126,19 +126,28 @@ class World:
 
         # Roads
         for road in self.roads:
-            locations = road.generate_road_pixel_heights(world_data=self.world_data)
-            placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
+            for roadpiece in road.road_pieces:
+                locations = roadpiece.get_final_pixel_heights(world_data=self.world_data)
+                if roadpiece.is_special_road:
+                    block = Block(COLORS[road.id % len(COLORS)] + "_wool")
+                    if roadpiece.is_bridge:
+                        block = Block("blue_wool")
+                    for px in roadpiece.center_pixels:
+                        height = self.world_data.heightmap[px.x, px.y] + 1
+                        itf.placeBlock(addY(px, height + 1), block=block)
 
-            for px in locations:
-                area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
-                blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
-                placeList(itf, blocks_to_replace, Block("air"))
+                placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
 
-            for piece in road.road_pieces:
-                for node in piece.nodes:
-                    height = self.world_data.heightmap[node.x, node.y] + 2
-                    placeCuboid(itf, first=addY(node, height), last=addY(node, height + 1),
-                                block=Block("purple_wool"))
+                for px in locations:
+                    area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
+                    blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
+                    placeList(itf, blocks_to_replace, Block("air"))
+
+                for piece in road.road_pieces:
+                    for node in piece.nodes:
+                        height = self.world_data.heightmap[node.x, node.y] + 2
+                        placeCuboid(itf, first=addY(node, height), last=addY(node, height + 1),
+                                    block=Block("purple_wool"))
 
         # Plots
         for plot in self.plots:

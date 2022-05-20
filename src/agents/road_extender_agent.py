@@ -14,20 +14,28 @@ from .plot import Road, RoadPiece
 
 
 class RoadExtenderAgent(RoadAgent):
-    def __init__(self, world, extension_range, nodes, pixels, road_width, minimum_eval):
+    def __init__(self, world, extension_range, nodes, pixels, road_width, minimum_eval, road: Road = None):
         super().__init__(world)
         self.extension_range = extension_range
-        self.nodes: List[ivec2] = nodes
         self.road_width = road_width
         self.attempts = 10
         self.minimum_eval = minimum_eval
 
-        self.id = len(self.world.roads) + 1
-        road_piece = RoadPiece(nodes=nodes, pixels=pixels)
-        self.road = Road(id=self.id, width=self.road_width)
-        self.road.road_pieces.append(road_piece)
-        self.world.roads.append(self.road)
-        self.world.process_new_road_pixels(new_pixels=pixels)
+        if road is None:
+            self.nodes: List[ivec2] = nodes
+            self.id = len(self.world.roads) + 1
+            road_piece = RoadPiece(nodes=nodes, pixels=pixels)
+            self.road = Road(id=self.id, width=self.road_width)
+            self.road.road_pieces.append(road_piece)
+            self.world.roads.append(self.road)
+            self.world.process_new_road_pixels(new_pixels=pixels)
+        else:
+            self.nodes: List[ivec2] = road.get_all_nodes()
+            self.id = road.id
+            self.road = road
+            self.world.roads.append(self.road)
+            self.world.process_new_road_pixels(new_pixels=pixels)
+
 
     def step(self, _):
         attempt = 0

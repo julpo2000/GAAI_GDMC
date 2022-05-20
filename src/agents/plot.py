@@ -23,6 +23,11 @@ class Plot:
 class RoadPiece:
     nodes: Tuple[ivec2, ivec2]
     pixels: Tuple[ivec2]
+    center_pixels: Tuple[ivec2] = None
+
+    is_special_road: bool = False
+    is_bridge: bool = False
+    is_stairs: bool = False
 
     def __hash__(self):
         return hash(self.nodes[1])
@@ -82,6 +87,18 @@ class RoadPiece:
         height = height_map[pixel.x - dimensions[0], pixel.y - dimensions[2]]
         return round(height)
 
+    def get_final_pixel_heights(self, world_data: WorldData):
+        height_map, pixel_mask, (min_x, max_x, min_y, max_y) = self.get_height_map(world_data)
+        height_map = np.around(height_map, decimals=0)
+
+        final_placements = []
+        for x in range(height_map.shape[0]):
+            for y in range(height_map.shape[1]):
+                height = height_map[x, y]
+                if height > 0:
+                    final_placements.append(ivec3(min_x + x, height - 1, min_y + y))
+        return final_placements
+
 
 @dataclass
 class Road:
@@ -102,67 +119,17 @@ class Road:
     def get_tail_node(self):
         return self.road_pieces[0].nodes[0]
 
+    def get_all_nodes(self):
+        all_nodes = [self.get_tail_node()]
+        for road_piece in self.road_pieces:
+            all_nodes.append(road_piece.nodes[1])
+        return all_nodes
+
     def get_road_piece_by_node(self, node):
         for piece in self.road_pieces:
             if piece.nodes[0] == node or piece.nodes[1] == node:
                 return piece
         raise KeyError("node not found in roadpiece nodes")
-
-    def generate_road_pixel_heights(self, world_data: WorldData):
-        all_height_maps = []
-        all_pixel_maps = []
-        all_sizes = []
-
-        for piece in self.road_pieces:
-            height_map, pixel_mask, sizes = piece.get_height_map(world_data)
-            all_height_maps.append(height_map)
-            all_pixel_maps.append(pixel_mask)
-            all_sizes.append(sizes)
-
-        min_x = min(all_sizes, key=itemgetter(0))[0]
-        max_x = max(all_sizes, key=itemgetter(1))[1]
-        min_y = min(all_sizes, key=itemgetter(2))[2]
-        max_y = max(all_sizes, key=itemgetter(3))[3]
-        x_size = max_x - min_x + 1
-        y_size = max_y - min_y + 1
-
-        actual_min_y = math.inf
-        for size in all_sizes:
-            if size[2] < actual_min_y:
-                actual_min_y = size[2]
-
-        total_height_map = np.zeros((x_size, y_size))
-        total_pixel_mask = np.zeros((x_size, y_size))
-
-        for i, map in enumerate(all_height_maps):
-            total_height_map[all_sizes[i][0] - min_x:-min_x + all_sizes[i][1] + 1,
-                             all_sizes[i][2] - min_y:-min_y + all_sizes[i][3] + 1] += map
-
-            total_pixel_mask[all_sizes[i][0] - min_x:-min_x + all_sizes[i][1] + 1,
-                             all_sizes[i][2] - min_y:-min_y + all_sizes[i][3] + 1] += all_pixel_maps[i]
-
-        final_height_map = np.around(np.divide(total_height_map, total_pixel_mask, out=np.zeros_like(total_height_map), where=total_pixel_mask!=0), decimals=0)
-
-        final_placements = []
-        for x in range(x_size):
-            for y in range(y_size):
-                height = final_height_map[x, y]
-                if height > 0:
-                    final_placements.append(ivec3(min_x + x, height - 1, min_y + y))
-
-        return final_placements
-
-    def get_pixel_height(self, node1, node2, pixel, world_data):
-        start_height = world_data.heightmap[node1.x, node1.y] - 1
-        end_height = world_data.heightmap[node2.x, node2.y] - 1
-        road_vector = node2 - node1
-        road_length = max(abs(road_vector))
-        road_direction = to_basis_vector(road_vector)
-        incline = (end_height - start_height) / road_length
-        for k in range(road_length):
-            if max(abs(pixel * road_direction)) == max(abs(node1 * road_direction) + k * road_direction):
-                return round(start_height + k*incline)
-        raise KeyError("pixel not on road ")
 
 
 

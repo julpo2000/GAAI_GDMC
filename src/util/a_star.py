@@ -6,7 +6,7 @@ import numpy as np
 from glm import ivec2
 from scipy import ndimage
 
-from mc.vectorUtil import Rect, length2
+from mc.vectorUtil import Rect, length2, distance, l1Distance
 from mc.worldData import WorldData
 from agents.plot import RoadPiece
 from mc.vectorUtil import line_to_pixels
@@ -78,7 +78,7 @@ class AStarNumpyArray(AStar):
 
 class AStarRoadPath(AStar):
     def __init__(self, road_map: np.array, building_map, world_data: WorldData, start: ivec2, goal: ivec2, width=2,
-                 avoid_roads=False):
+                 avoid_roads=False, avoid_plots=True, diagonal=False):
         self.world_data = world_data
 
         self.building_map = building_map
@@ -92,26 +92,28 @@ class AStarRoadPath(AStar):
         self.start = start
         self.goal = goal
         self.avoid_roads = avoid_roads
+        self.avoid_plots = avoid_plots
+        self.diagonal = diagonal
 
     @abstractmethod
     def neighbors(self, node):
         margin = 6
         return [
             node
-            for node in neighbors(node, Rect(size=ivec2(*self.building_map.shape)).eroded(margin))
+            for node in neighbors(node, Rect(size=ivec2(*self.building_map.shape)).eroded(margin), diagonal=self.diagonal)
             if (
-                self.building_map[node.x, node.y] < 1 and
+                not (self.avoid_plots and self.building_map[node.x, node.y] > 0) and
                 not (self.avoid_roads and self.road_map[node.x, node.y] > 0)
             )
         ]
 
     @abstractmethod
     def distance_between(self, n1, n2):
-        base_cost = 1
-        slope_cost = 10*self.world_data.slope_map[n2.x, n2.y]
+        base_cost = l1Distance(n1, n2)
+        slope_cost = 5*self.world_data.slope_map[n2.x, n2.y]
         road_cost = 2 if self.road_map[n2.x, n2.y] == 0 else 1
-        water_cost = 0 if self.water_map[n2.x, n2.y] == 0 else 10
-        height_difference_cost = 4*abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])**3
+        water_cost = 0 if self.water_map[n2.x, n2.y] == 0 else 20
+        height_difference_cost = 4*abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])**2
         # print("slope cost: ", slope_cost)
         # print("road_cost: ", road_cost)
         # print("water_cost: ", water_cost)
@@ -121,7 +123,7 @@ class AStarRoadPath(AStar):
 
     @abstractmethod
     def heuristic_cost_estimate(self, current, goal):
-        return abs(current.x - goal.x) + abs(current.y - goal.y)
+        return l1Distance(current, goal)
 
     def get_path_length(self):
         path = list(astar.find_path(start=self.start, goal=self.goal, neighbors_fnct=self.neighbors,

@@ -135,7 +135,11 @@ class WorldData:
                 score -= 2*sum_of_rect(rect, self.structure_map)
                 options.append((ivec2(rect.middle.x, rect.middle.y), score))
 
-        return sorted(options, key=itemgetter(1), reverse=True)[0:top_n]
+        sorted_options = sorted(options, key=itemgetter(1), reverse=True)
+        if len(sorted_options) < top_n:
+            return sorted_options
+        else:
+            return sorted_options[:top_n]
 
     def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str]):
         x1, z1, dx, dz = self.world_slice.rect
