@@ -27,11 +27,11 @@ FLOOR_HEIGHT = 5 # Height of each house floor; distance between floors
 BASE_HEIGHT  = 3 # Excluding blocks above door height
 WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thickness-1
 
-OAK = {"minecraft:spruce_log": "minecraft:oak_log", "minecraft:spruce_stairs": "minecraft:oak_stairs", "minecraft:spruce_fence": "minecraft:oak_fence", "minecraft:spruce_button": "minecraft:oak_button", "minecraft:spruce_wall_sign": "minecraft:oak_wall_sign"}
-BIRCH = {"minecraft:spruce_log": "minecraft:birch_log", "minecraft:spruce_stairs": "minecraft:birch_stairs", "minecraft:spruce_fence": "minecraft:birch_fence", "minecraft:spruce_button": "minecraft:birch_button", "minecraft:spruce_wall_sign": "minecraft:birch_wall_sign"}
-JUNGLE = {"minecraft:spruce_log": "minecraft:jungle_log", "minecraft:spruce_stairs": "minecraft:jungle_stairs", "minecraft:spruce_fence": "minecraft:jungle_fence", "minecraft:spruce_button": "minecraft:jungle_button", "minecraft:spruce_wall_sign": "minecraft:jungle_wall_sign"}
-ACACIA = {"minecraft:spruce_log": "minecraft:acacia_log", "minecraft:spruce_stairs": "minecraft:acacia_stairs", "minecraft:spruce_fence": "minecraft:acacia_fence", "minecraft:spruce_button": "minecraft:acacia_button", "minecraft:spruce_wall_sign": "minecraft:acacia_wall_sign"}
-DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_stairs": "minecraft:dark_oak_stairs", "minecraft:spruce_fence": "minecraft:dark_oak_fence", "minecraft:spruce_button": "minecraft:dark_oak_button", "minecraft:spruce_wall_sign": "minecraft:dark_oak_wall_sign"}
+OAK = {"minecraft:spruce_log": "minecraft:oak_log", "minecraft:spruce_stairs": "minecraft:oak_stairs", "minecraft:spruce_fence": "minecraft:oak_fence", "minecraft:spruce_button": "minecraft:oak_button", "minecraft:spruce_wall_sign": "minecraft:oak_wall_sign", "minecraft:spruce_door": "minecraft:oak_door"}
+BIRCH = {"minecraft:spruce_log": "minecraft:birch_log", "minecraft:spruce_stairs": "minecraft:birch_stairs", "minecraft:spruce_fence": "minecraft:birch_fence", "minecraft:spruce_button": "minecraft:birch_button", "minecraft:spruce_wall_sign": "minecraft:birch_wall_sign", "minecraft:spruce_door": "minecraft:birch_door"}
+JUNGLE = {"minecraft:spruce_log": "minecraft:jungle_log", "minecraft:spruce_stairs": "minecraft:jungle_stairs", "minecraft:spruce_fence": "minecraft:jungle_fence", "minecraft:spruce_button": "minecraft:jungle_button", "minecraft:spruce_wall_sign": "minecraft:jungle_wall_sign", "minecraft:spruce_door": "minecraft:jungle_door"}
+ACACIA = {"minecraft:spruce_log": "minecraft:acacia_log", "minecraft:spruce_stairs": "minecraft:acacia_stairs", "minecraft:spruce_fence": "minecraft:acacia_fence", "minecraft:spruce_button": "minecraft:acacia_button", "minecraft:spruce_wall_sign": "minecraft:acacia_wall_sign", "minecraft:spruce_door": "minecraft:acacia_door"}
+DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_stairs": "minecraft:dark_oak_stairs", "minecraft:spruce_fence": "minecraft:dark_oak_fence", "minecraft:spruce_button": "minecraft:dark_oak_button", "minecraft:spruce_wall_sign": "minecraft:dark_oak_wall_sign", "minecraft:spruce_door": "minecraft:dark_oak_door"}
 
 
 # ==================================================================================================
