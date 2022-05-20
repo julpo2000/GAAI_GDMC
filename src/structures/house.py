@@ -1,5 +1,5 @@
 from dataclasses import replace
-from typing import List, Optional
+from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
 from structures.roof import build_basic_roof
@@ -27,13 +27,19 @@ FLOOR_HEIGHT = 5 # Height of each house floor; distance between floors
 BASE_HEIGHT  = 3 # Excluding blocks above door height
 WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thickness-1
 
+OAK = {"minecraft:spruce_log": "minecraft:oak_log", "minecraft:spruce_stairs": "minecraft:oak_stairs", "minecraft:spruce_fence": "minecraft:oak_fence", "minecraft:spruce_button": "minecraft:oak_button", "minecraft:spruce_wall_sign": "minecraft:oak_wall_sign"}
+BIRCH = {"minecraft:spruce_log": "minecraft:birch_log", "minecraft:spruce_stairs": "minecraft:birch_stairs", "minecraft:spruce_fence": "minecraft:birch_fence", "minecraft:spruce_button": "minecraft:birch_button", "minecraft:spruce_wall_sign": "minecraft:birch_wall_sign"}
+JUNGLE = {"minecraft:spruce_log": "minecraft:jungle_log", "minecraft:spruce_stairs": "minecraft:jungle_stairs", "minecraft:spruce_fence": "minecraft:jungle_fence", "minecraft:spruce_button": "minecraft:jungle_button", "minecraft:spruce_wall_sign": "minecraft:jungle_wall_sign"}
+ACACIA = {"minecraft:spruce_log": "minecraft:acacia_log", "minecraft:spruce_stairs": "minecraft:acacia_stairs", "minecraft:spruce_fence": "minecraft:acacia_fence", "minecraft:spruce_button": "minecraft:acacia_button", "minecraft:spruce_wall_sign": "minecraft:acacia_wall_sign"}
+DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_stairs": "minecraft:dark_oak_stairs", "minecraft:spruce_fence": "minecraft:dark_oak_fence", "minecraft:spruce_button": "minecraft:dark_oak_button", "minecraft:spruce_wall_sign": "minecraft:dark_oak_wall_sign"}
+
 
 # ==================================================================================================
 # Implementation
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: ivec2):
+def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
     transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition)
     transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
 
@@ -58,7 +64,8 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
         itf,
         transform @ Transform(ivec3(x_offset, 0, 0)),
         addY(size_in_blocks_2D, height_in_blocks),
-        door_block_x
+        door_block_x,
+        wood
     )
 
 
@@ -66,8 +73,29 @@ def build_default(
     itf:       Interface,
     transform: Transform,
     size:      ivec3, # In house-blocks, not minecraft blocks!
-    doorX:     int
+    doorX:     int,
+    wood:      str
 ):
+    if wood == 'minecraft:oak_log':
+        substitutions = OAK
+        floor_block = Block("oak_planks")
+    elif wood == 'minecraft:birch_log':
+        substitutions = BIRCH
+        floor_block = Block("birch_planks")
+    elif wood == 'minecraft:jungle_log':
+        substitutions = JUNGLE
+        floor_block = Block("jungle_planks")
+    elif wood == 'minecraft:acacia_log':
+        substitutions = ACACIA
+        floor_block = Block("acacia_planks")
+    elif wood == 'minecraft:dark_oak_log':
+        substitutions = DARK_OAK
+        floor_block = Block("dark_oak_planks")
+    else:
+        substitutions = {}
+        floor_block = Block("spruce_planks")
+    
+    
     build(
         itf              = itf,
         transform        = transform,
@@ -75,8 +103,8 @@ def build_default(
         door_block_x     = doorX,
         wall_models      = [models.wall3Sign, models.wall3Window],
         wall_models_base = [models.wall3Base],
-        floor_block      = Block("spruce_planks"),
-
+        floor_block      = floor_block,
+        substitutions    = substitutions
     )
 
 
@@ -88,6 +116,7 @@ def build(
     wall_models:      List[Model],
     wall_models_base: Optional[List[Model]],
     floor_block:      Block,
+    substitutions:    Dict[str, str]
 ):
     size2D = dropY(size)
 
@@ -106,9 +135,9 @@ def build(
         itf.transform.push(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
         _buildFloor(itf, size2D, floor_block)
         if y != size.y: # Don't build walls for the roof floor
-            _buildWalls(itf, size2D, wall_models)
+            _buildWalls(itf, size2D, wall_models, substitutions)
             if y == 0:
-                models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)))
+                models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
     # Build roof
@@ -130,18 +159,18 @@ def build(
     itf.transform.pop(full_transform)
 
 
-def _buildWalls(itf: Interface, size: ivec2, wall_models: List[Model]):
+def _buildWalls(itf: Interface, size: ivec2, wall_models: List[Model], substitutions: Optional[Dict[str, str]] = None):
     # Build walls
     for _ in range(2):  # East/South, then West/North
         for _ in range(size.x):
             model = random.choice(wall_models)
-            model.build(itf)
+            model.build(itf, substitutions=substitutions)
             itf.transform.push(Transform(ivec3(BLOCK_LENGTH-1,0,0)))
         _rotate(itf)
 
         for _ in range(size.y):
             model = random.choice(wall_models)
-            model.build(itf)
+            model.build(itf, substitutions=substitutions)
             itf.transform.push(Transform(ivec3(BLOCK_LENGTH-1,0,0)))
         _rotate(itf)
 

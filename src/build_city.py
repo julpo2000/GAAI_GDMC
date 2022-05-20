@@ -49,11 +49,16 @@ def build_roads(itf: Interface, world_data: WorldData, world: World):
 
 
 
-def build_houses(itf: Interface, _: WorldData, world: World):
+def build_houses(itf: Interface, worldData: WorldData, world: World):
     # for plot in world.plots:
     #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
+    
+    woodTypes = worldData.trees
+    
     for build in world.buildings:
         structure = None
+        
+        wood = random.choice(woodTypes)
 
         if build.type is Building.Type.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
@@ -62,7 +67,7 @@ def build_houses(itf: Interface, _: WorldData, world: World):
         elif build.type is Building.Type.Farm:
             structure = Farm()
         else:
-            house.build_in_plot(itf, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            house.build_in_plot(itf, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
 
         if not structure:
             continue
