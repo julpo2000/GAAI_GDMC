@@ -196,8 +196,8 @@ class Transform:
 
 @dataclass
 class Rect:
-    offset: ivec2 = ivec2()
-    size:   ivec2 = ivec2()
+    offset: ivec2 = field(default_factory=ivec2)
+    size:   ivec2 = field(default_factory=ivec2)
 
     @property
     def begin(self):
@@ -268,8 +268,8 @@ class Rect:
 
 @dataclass
 class Area:
-    offset: ivec3 = ivec3()
-    size:   ivec3 = ivec3()
+    offset: ivec3 = field(default_factory=ivec3)
+    size:   ivec3 = field(default_factory=ivec3)
 
     @property
     def begin(self):
@@ -432,4 +432,3 @@ def sum_of_rect(rect: Rect, array):
 def point_dist_to_non_zero(point: ivec2, array):
     idx = np.argwhere(array)
     return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
-

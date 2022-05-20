@@ -12,8 +12,8 @@ from .block import Block
 
 @dataclass
 class Model:
-    def __init__(self, size: ivec3 = ivec3(), blocks: Optional[List[List[List[Optional[Block]]]]] = None):
-        self.size   = size
+    def __init__(self, size: ivec3, blocks: Optional[List[List[List[Optional[Block]]]]] = None):
+        self.size = size
         if blocks is not None:
             self.blocks = blocks
         else:
