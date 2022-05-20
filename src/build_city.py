@@ -29,8 +29,8 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building roads..")
     build_roads(itf, world_data, world)
 
-    # print("building walls..")
-    # build_walls(itf, world_data, world)
+    print("building walls..")
+    build_walls(itf, world_data, world)
 
     print("building houses..")
     build_houses(itf, world_data, world)
