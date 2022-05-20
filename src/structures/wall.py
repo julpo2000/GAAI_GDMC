@@ -18,7 +18,8 @@ from agents.wall import Wall
 
 
 WALL_THICCNESS             = 3  # Half the thickness of the wall, including the center. Must be at least 2.
-WALL_HEIGHT                = 3  # Distance between the wall base and the top of the wall
+WALL_HEIGHT                = 4  # Distance between the wall base and the top of the wall, excluding the parapet
+WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 10 # Size of the sliding window used to smooth the wall height
 
@@ -38,9 +39,7 @@ WALL_PALETTE_INNER = (
     2 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"]
 )
 
-
-
-WALL_BASE_HEIGHT_PERCENTILE = 50 # Percentile of world heights for a wall segment that is used as the base height
+WALL_PALETTE_WALKWAY = "stone_bricks"
 
 
 # ==================================================================================================
@@ -106,12 +105,23 @@ def build_wall(
                     Block(WALL_PALETTE_INNER)
                 )
             if height <= top_height:
-                itf.placeBlock(addY(point, top_height), Block("stone_bricks"))
+                itf.placeBlock(addY(point, top_height), Block(WALL_PALETTE_WALKWAY))
 
         else: # outer
+            full_height = top_height + WALL_PARAPET_HEIGHT
+            height_diff = full_height - height + 1
+            # Height thresholds for the outer thick-thin-thick pattern
+            height_threshold_1 = int(np.ceil (np.random.uniform(0.0, 0.25) * height_diff))
+            height_threshold_2 = int(np.floor(np.random.uniform(0.5, 0.75) * height_diff))
             placeCuboid(
                 itf,
                 addY(point, height - WALL_GROUND_PENETRATION),
-                addY(point, top_height + 1),
+                addY(point, height + height_threshold_1 - 1),
+                Block(WALL_PALETTE_OUTER)
+            )
+            placeCuboid(
+                itf,
+                addY(point, height + height_threshold_2),
+                addY(point, full_height),
                 Block(WALL_PALETTE_OUTER)
             )
