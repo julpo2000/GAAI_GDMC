@@ -17,10 +17,27 @@ from agents.wall import Wall
 # ==================================================================================================
 
 
-WALL_THICCNESS             = 2  # Half the thickness of the wall, including the center
+WALL_THICCNESS             = 3  # Half the thickness of the wall, including the center. Must be at least 2.
 WALL_HEIGHT                = 3  # Distance between the wall base and the top of the wall
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 10 # Size of the sliding window used to smooth the wall height
+
+WALL_PALETTE_OUTER = (
+    20 * ["cobblestone"] +
+     8 * ["andesite", "stone"] +
+     6 * ["cracked_stone_bricks"] +
+     4 * ["stone_bricks"] +
+     # 4 * ["dead_horn_coral_block", "dead_fire_coral_block", "dead_bubble_coral_block"] +
+     2 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
+     1 * ["chiseled_stone_bricks"] +
+     2 * ["air"] # This GREATLY influences how strong the wall looks
+)
+
+WALL_PALETTE_INNER = (
+    3 * ["cobblestone"] +
+    2 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"]
+)
+
 
 
 WALL_BASE_HEIGHT_PERCENTILE = 50 # Percentile of world heights for a wall segment that is used as the base height
@@ -52,26 +69,52 @@ def build_wall(
     )
 
     # Re-dilate the core points using a greyscale dilation, to compute heights.
-    top_height_map = np.zeros(shape=world_data.build_rect.size)
+    top_height_map = np.zeros(shape=world_data.build_rect.size, dtype=int)
     top_height_map[core_points] = core_top_heights
-    top_height_map = ndimage.grey_dilation(top_height_map, size=(3,3))
+    for _ in range(WALL_THICCNESS-1):
+        top_height_map = ndimage.grey_dilation(top_height_map, footprint=[[0,1,0],[1,1,1],[0,1,0]])
 
     # Get points and heights
     points      = np.nonzero(top_height_map)
     heights     = world_data.heightmap[points]
     top_heights = top_height_map[points]
 
+    # Get inner and outer points
+    inner_point_map = np.zeros(shape=world_data.build_rect.size, dtype=int)
+    inner_point_map[core_points] = 1
+    if WALL_THICCNESS > 2:
+        inner_point_map = ndimage.binary_dilation(inner_point_map, iterations=WALL_THICCNESS-2)
+    # point_map       = ndimage.binary_dilation(inner_point_map)
+    # outer_point_map = point_map - inner_point_map
+    # inner_points = np.nonzero(inner_point_map)
+    # outer_points = np.nonzero(outer_point_map)
+
     # Build the wall
     for i, (height, top_height) in enumerate(zip(heights, top_heights)):
         if height > top_height:
             continue
+
         point = ivec2(points[0][i], points[1][i])
-        placeCuboid(
-            itf,
-            addY(point, height - WALL_GROUND_PENETRATION),
-            addY(point, top_height),
-            Block("stone_bricks")
-        )
+        is_inner = (inner_point_map[point.x, point.y] != 0)
+
+        if is_inner:
+            if height <= top_height - 1:
+                placeCuboid(
+                    itf,
+                    addY(point, height - WALL_GROUND_PENETRATION),
+                    addY(point, top_height - 1),
+                    Block(WALL_PALETTE_INNER)
+                )
+            if height <= top_height:
+                itf.placeBlock(addY(point, top_height), Block("stone_bricks"))
+
+        else: # outer
+            placeCuboid(
+                itf,
+                addY(point, height - WALL_GROUND_PENETRATION),
+                addY(point, top_height + 1),
+                Block(WALL_PALETTE_OUTER)
+            )
 
 
 def build_wall_old(
