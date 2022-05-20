@@ -23,7 +23,7 @@ from structures.wall import WALL_THICCNESS
 # ==================================================================================================
 
 
-WALL_STEP              = 10 # Step at which the wall is created
+WALL_STEP              = 15 # Step at which the wall is created
 WALL_INSIDE_MARGIN     = 3  # Minimum distance between the wall and plots (on wall creation)
 WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
@@ -59,9 +59,8 @@ class WallAgent(Agent):
 
         # Set wall points in world
 
-        print(f"Pathfinding between wall nodes...")
-
         for i in range(-1, len(wall_nodes_t)-1):
+            print(f"Pathfinding between wall node pair {i+2}/{len(wall_nodes_t)}")
             nodes = (ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
             wall_points = self.get_wall_between(*nodes)
             if not wall_points:
