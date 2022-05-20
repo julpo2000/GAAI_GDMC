@@ -67,7 +67,12 @@ def build_wall(
     # top of them!
     max_base_height = np.mean(core_heights) + .5*np.std(core_heights)
 
-    core_top_heights = np.minimum(core_heights, max_base_height) + WALL_HEIGHT
+    # Set a minimum for the height of the ground on which we are allowed to build any wall at all.
+    # This is to prevent us from building walls in ravines. It's much more generous than the max
+    # height.
+    min_base_height = np.mean(core_heights) - max(2*np.std(core_heights), 1.5*WALL_HEIGHT)
+
+    core_top_heights = np.clip(core_heights, min_base_height, max_base_height) + WALL_HEIGHT
     core_top_heights = signal.savgol_filter( # We can use a wrap filter, since the points are circular
         core_top_heights, window_length=WALL_SMOOTHING_WINDOW_SIZE, polyorder=1, mode="wrap"
     )
@@ -95,7 +100,7 @@ def build_wall(
 
     # Build the wall
     for i, (height, top_height) in enumerate(zip(heights, top_heights)):
-        if height > top_height:
+        if height > top_height or height < min_base_height:
             continue
 
         point = ivec2(points[0][i], points[1][i])
