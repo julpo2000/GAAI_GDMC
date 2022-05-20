@@ -35,8 +35,10 @@ WALL_PALETTE_OUTER = (
 )
 
 WALL_PALETTE_INNER = (
-    3 * ["cobblestone"] +
-    2 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"]
+    20 * ["cobblestone"] +
+    15 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"] +
+     2 * ["mossy_stone_bricks"] +
+     1 * ["stone_brick_slab"]
 )
 
 WALL_PALETTE_WALKWAY = "stone_bricks"
