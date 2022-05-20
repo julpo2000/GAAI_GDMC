@@ -22,6 +22,7 @@ WALL_HEIGHT                = 4  # Distance between the wall base and the top of 
 WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
+WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
@@ -58,7 +59,18 @@ def build_wall(
     if not walls:
         return
 
+    road_dilation = WALL_THICCNESS - 1 - WALL_ROAD_OVERLAP
+    if road_dilation > 0:
+        dilated_road_map = ndimage.binary_dilation(road_map, iterations=road_dilation)
+
     core_points  = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
+
+    # Remove points too close to a road. We do this before smoothing top heights to ensure that both
+    # ends of the wall gap will get a similar height. We could also do it after dilating the core
+    # points to hug the roads more closely, at the cost of not getting outer walls inside the gap.
+    # TODO: add gates
+    core_points = tuple(np.array(core_points)[:,dilated_road_map[core_points] == 0])
+
     core_heights = world_data.heightmap[core_points]
 
     # Set a maximum for the height of the ground on which we are allowed to build a full wall.
@@ -92,10 +104,6 @@ def build_wall(
     inner_point_map[core_points] = 1
     if WALL_THICCNESS > 2:
         inner_point_map = ndimage.binary_dilation(inner_point_map, iterations=WALL_THICCNESS-2)
-    # point_map       = ndimage.binary_dilation(inner_point_map)
-    # outer_point_map = point_map - inner_point_map
-    # inner_points = np.nonzero(inner_point_map)
-    # outer_points = np.nonzero(outer_point_map)
 
     # Build the wall
     for i, (height, top_height) in enumerate(zip(heights, top_heights)):
