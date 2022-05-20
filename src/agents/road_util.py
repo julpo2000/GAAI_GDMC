@@ -31,7 +31,6 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
     previous_stop = 0
     for bridge in bridges:
         if bridge[0] - previous_stop - bridge_margin > 1:
-            print("test: ", total_path[previous_stop:bridge[0] + 1 - bridge_margin])
             paths.append(Path(total_path[previous_stop:bridge[0] + 1 - bridge_margin], is_bridge=False))
 
         start = bridge[0] - bridge_margin if bridge[0] - bridge_margin > 2 else 0
@@ -46,13 +45,10 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
     # splitting longer paths into smaller pieces
     paths2 = []
     for path in paths:
-        print("2332 path.path: ", path.path, " bridge: ", path.is_bridge)
-
         if path.is_bridge:
             paths2.append(path)
         else:
             path_sizes = split_path(len(path.path), average_road_length)
-            print("path sizes: ", path_sizes)
             previous_stop = 0
             for size in path_sizes:
                 print("path: ", path.path[previous_stop:previous_stop + size + 1])
@@ -61,7 +57,6 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
 
     # generating roadpieces from the Path objects
     for path in paths2:
-        print("path.path: ", path.path, " bridge: ", path.is_bridge)
         node1 = path.path[0]
         node2 = path.path[-1]
         pixels = tuple(line_to_pixels(Range(node1, node2), width=width))
