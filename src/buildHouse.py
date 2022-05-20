@@ -25,7 +25,7 @@ def main():
     height = np.max(world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"])
 
     # Build a house
-    house.build_in_plot(itf, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0))
+    house.build_in_plot(itf, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0), "")
 
 
 if __name__ == '__main__':

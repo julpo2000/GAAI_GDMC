@@ -94,8 +94,7 @@ def build_default(
     else:
         substitutions = {}
         floor_block = Block("spruce_planks")
-    
-    
+
     build(
         itf              = itf,
         transform        = transform,
