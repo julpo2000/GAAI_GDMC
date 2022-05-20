@@ -9,11 +9,13 @@ import astar
 from util.range import Range
 from util.a_star import neighbors
 
-from mc.vectorUtil import Rect, distance, l1Distance, line_to_pixels_numpy, perpendicular
+from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
 
 from agents.agent import Agent
 from agents.wall import Wall
 from agents.building import Building
+
+from structures.wall import WALL_THICCNESS
 
 
 # ==================================================================================================
@@ -22,7 +24,6 @@ from agents.building import Building
 
 
 WALL_STEP              = 10 # Step at which the wall is created
-WALL_THICCNESS         = 2  # Half the thickness of the wall, including the center
 WALL_INSIDE_MARGIN     = 3  # Minimum distance between the wall and plots (on wall creation)
 WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
