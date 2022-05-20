@@ -6,7 +6,6 @@ from agents.wall import Wall
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 from structures.debugHouse import DebugHouse
-from structures.wall import build_wall
 from structures import house
 
 from util.polar_coords import PolarCoords

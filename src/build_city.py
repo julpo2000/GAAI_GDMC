@@ -85,4 +85,4 @@ def build_houses(itf: Interface, worldData: WorldData, world: World):
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
-    build_wall(itf, world.walls, world.wall_map.map, world_data, world.road_map.map)
+    build_wall(itf, world.walls, world_data, world.road_map.map)

@@ -52,7 +52,6 @@ WALL_PALETTE_WALKWAY = "stone_bricks"
 def build_wall(
     itf: Interface,
     walls: List[Wall],
-    wall_map: np.ndarray,
     world_data: WorldData,
     road_map: np.ndarray
 ):
