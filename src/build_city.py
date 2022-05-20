@@ -11,6 +11,7 @@ from agents.world import World
 from prepare_build_area import prepare_build_area
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
+from structures.build_road import build_road_piece, build_bridge
 from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
@@ -28,8 +29,8 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building roads..")
     build_roads(itf, world_data, world)
 
-    print("building walls..")
-    build_walls(itf, world_data, world)
+    # print("building walls..")
+    # build_walls(itf, world_data, world)
 
     print("building houses..")
     build_houses(itf, world_data, world)
@@ -38,15 +39,18 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_roads(itf: Interface, world_data: WorldData, world: World):
+    # first place normal roads
     for road in world.roads:
-        locations = road.generate_road_pixel_heights(world_data=world_data)
-        placeList(itf, locations, Block(road.block_pallete[(road.id -1) % len(road.block_pallete)]))
+        for roadpiece in road.road_pieces:
+            if roadpiece.is_bridge:
+                continue
+            build_road_piece(itf, world_data, road, roadpiece)
 
-        for px in locations:
-            area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 60, 1)).inner
-            blocks_to_replace = world_data.get_non_air_blocks(area_air)
-            placeList(itf, blocks_to_replace, Block("air"))
-
+    # place bridges
+    for road in world.roads:
+        for roadpiece in road.road_pieces:
+            if roadpiece.is_bridge:
+                build_bridge(itf, world_data, road, roadpiece)
 
 
 def build_houses(itf: Interface, worldData: WorldData, world: World):

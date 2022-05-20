@@ -1,0 +1,107 @@
+from operator import itemgetter, attrgetter
+
+from glm import ivec2, ivec3
+import numpy as np
+from scipy import ndimage
+
+from agents.plot import RoadPiece, Road
+from mc.vectorUtil import UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, perpendicular, distance
+from mc.block import Block
+from mc.interface import Interface
+from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
+import matplotlib.pyplot as plt
+
+from mc.worldData import WorldData
+
+
+def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece):
+
+    locations = roadpiece.get_final_pixel_heights(world_data=world_data)
+    placeList(itf, locations, Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)]))
+
+    for px in locations:
+        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 60, 1)).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air)
+        placeList(itf, blocks_to_replace, Block("air"))
+
+
+def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):
+    # yes this code is a nightmare, don't worry about it.
+    min_x = min(roadpiece.pixels, key=itemgetter(0)).x
+    max_x = max(roadpiece.pixels, key=itemgetter(0)).x
+    min_y = min(roadpiece.pixels, key=itemgetter(1)).y
+    max_y = max(roadpiece.pixels, key=itemgetter(1)).y
+    x_size = max_x - min_x + 1
+    y_size = max_y - min_y + 1
+
+    road_vector = roadpiece.get_road_vector()
+
+    pixel_map = np.zeros((x_size, y_size))
+    for px in roadpiece.pixels:
+        pixel_map[px.x - min_x, px.y - min_y] = 1
+
+    eroded_map = ndimage.binary_erosion(pixel_map, iterations=road.width - 1)
+
+    main_sequence_pixels = np.argwhere(eroded_map)
+    ordered = order_nodes(main_sequence_pixels, roadpiece.nodes[0])
+
+    main_sequence_pixels = []
+    for px in ordered:
+        main_sequence_pixels.append(ivec2(px[0], px[1]) + ivec2(min_x, min_y))
+
+    slope = 0.25
+    half_length = len(main_sequence_pixels) // 2
+    max_height = half_length*slope + 1
+    bridge_coefficient = max_height/(half_length**2)
+    print("half length: ", half_length, " max height: ", max_height, " bridge coeficient: ", bridge_coefficient)
+
+    middle_pixel = main_sequence_pixels[half_length]
+    print("road vector: ", road_vector)
+    print("perp vector: ", perpendicular(road_vector))
+    print("total: ", middle_pixel + (perpendicular(road_vector) / max(road_vector)))
+
+    center_line = [middle_pixel + i*perpendicular(road_vector) / max(road_vector) for i in range(-2, 3)]
+
+    locations = roadpiece.get_final_pixel_heights(world_data=world_data)
+    for px in locations:
+        area_air = Area(px + UP, ivec3(1, 60, 1)).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air)
+        placeList(itf, blocks_to_replace, Block("air"))
+
+    for px in locations:
+        min_distance = max(1, min(distance(dropY(px), node) for node in center_line))
+        print(min_distance)
+        added_height = max(0, max_height - bridge_coefficient*min_distance**2)
+        print(added_height)
+        if added_height > 0:
+            block = Block("oak_planks")
+        else:
+            block = Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)])
+        px.y += added_height
+        itf.placeBlock(px, block)
+
+    # support pillar in center of bride
+    for px in locations:
+        if dropY(px) == middle_pixel:
+            bridge_height = px.y
+            pillar_top = addY(middle_pixel, bridge_height - 1)
+            placeLine(itf, pillar_top, pillar_top - UP*20, Block("mossy_stone_bricks"))
+
+            for dir in DIRECTIONS_AROUND_IN_PLANE:
+                if pillar_top + dir not in locations and pillar_top + dir + UP in locations:
+                    itf.placeBlock(pillar_top + dir, block=Block("stone_brick_slab", otherData="type=top"))
+
+
+    # for px in center_line:
+    #     height = world_data.heightmap[px.x, px.y]
+    #     itf.placeBlock(addY(px, height + 4), block=Block("red_wool"))
+    #
+    # for px in main_sequence_pixels:
+    #     location = addY(px, world_data.heightmap[px[0], px[1]])
+    #     itf.placeBlock(location, block=Block("polished_andesite"))
+
+
+
+def order_nodes(nodes, node1):
+    return sorted(nodes, key=lambda node: l1Distance(ivec2(node[0], node[1]), node1), reverse=True)
+
