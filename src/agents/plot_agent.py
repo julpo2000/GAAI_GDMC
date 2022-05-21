@@ -183,8 +183,8 @@ class PlotAgent(Agent):
     def evaluate_location(self, rect, height):
         plot_size = rect.size[0]*rect.size[1]
 
-        slope_score = -sum_of_rect(rect, self.world.world_data.slope_map) / plot_size
-        water_score = -sum_of_rect(rect, self.world.world_data.water_map) * 0.1
+        slope_score = -sum_of_rect(rect, self.world.world_data.slope_map) * 5 / plot_size
+        water_score = -sum_of_rect(rect, self.world.world_data.water_map) * 10 / plot_size
         size_score = plot_size * 0.001
         height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(rect) - height)
         # if water_blocks > 0:

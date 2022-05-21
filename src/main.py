@@ -60,15 +60,16 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
     start_location = world_data.get_best_build_location()
 
     road_length = Range(15, 30)
-    min_road_eval = -0.6
+    min_road_eval = -1
     agents: List[Agent] = [
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=14,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=15,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
-        RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=100, min_exploration_distance=50,
+        RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
+        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world)
     ]

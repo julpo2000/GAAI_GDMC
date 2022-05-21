@@ -26,7 +26,7 @@ class RoadSplitterAgent(RoadAgent):
         self.splits = []
         self.service_distance = service_distance
         self.road_width = road_width
-        self.max_split_attemps = 10
+        self.max_split_attemps = 20
         self.start_nodes = (start_loc, start_loc + ivec2(10, 0))
         self.minimum_eval = minimum_eval
 
@@ -44,12 +44,13 @@ class RoadSplitterAgent(RoadAgent):
         else:
             attempt = 0
             while attempt < self.max_split_attemps:
+                attempt += 1
                 # rand_road_nodes = random.choice(self.world.road_agents).nodes
                 random_road = random.choice(self.world.roads)
                 random_road_pieces = random_road.road_pieces
 
                 if len(random_road_pieces) < 2:
-                    return None
+                    continue
 
                 rand_i = random.randint(0, len(random_road_pieces) - 2)
                 prev_piece = random_road_pieces[rand_i]
@@ -57,35 +58,26 @@ class RoadSplitterAgent(RoadAgent):
 
                 split_node = prev_piece.nodes[1]
 
-                for n in [prev_piece.nodes[0], split_node, next_piece.nodes[1]]:
-                    if n in self.splits:
-                        return None
-
                 if self.dist_to_nearest_split(split_node) < self.split_distance:
-                    attempt += 1
                     continue
 
                 segment_1 = prev_piece.get_road_vector()
                 segment_2 = next_piece.get_road_vector()
                 new_segment = self.random_segment(segment_1, segment_2)
                 if not new_segment:
-                    attempt += 1
                     continue
                 new_node = new_segment + prev_piece.nodes[1]
 
                 if not self.is_in_build_area(new_node):
-                    attempt += 1
                     continue
 
                 if self.is_serviced(new_node):
-                    attempt += 1
                     continue
 
                 road_pixels = line_to_pixels(Range(prev_piece.nodes[1], new_node), self.road_width - 1)
 
                 evaluation = self.evaluate_location(road_pixels, nodes=[prev_piece.nodes[1], new_node])
                 if evaluation < self.minimum_eval:
-                    attempt += 1
                     continue
 
                 if not self.collides(road_pixels, bulldoze=True):

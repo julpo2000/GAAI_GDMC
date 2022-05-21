@@ -18,7 +18,7 @@ class RoadExtenderAgent(RoadAgent):
         super().__init__(world)
         self.extension_range = extension_range
         self.road_width = road_width
-        self.attempts = 10
+        self.attempts = 100
         self.minimum_eval = minimum_eval
 
         if road is None:
@@ -35,7 +35,6 @@ class RoadExtenderAgent(RoadAgent):
             self.road = road
             self.world.roads.append(self.road)
             self.world.process_new_road_pixels(new_pixels=pixels)
-
 
     def step(self, _):
         attempt = 0

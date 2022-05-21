@@ -21,7 +21,7 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
     road_pieces = []
     all_pixels = []
 
-    average_road_length = 8
+    average_road_length = 15
     min_bridge_length = 3
     bridge_margin = 2
 

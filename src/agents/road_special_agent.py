@@ -21,6 +21,7 @@ from .road_agent import RoadAgent
 
 import matplotlib.pyplot as plt
 from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
+from .wall_agent import WALL_STEP
 
 
 class RoadSpecialAgent(RoadAgent):
@@ -32,7 +33,7 @@ class RoadSpecialAgent(RoadAgent):
         self.extension_range = extension_range
 
     def step(self, n):
-        if n % 5 != 0 or n < 15:
+        if n % 5 != 0 or n < WALL_STEP + 1:
             return
 
         size = 20

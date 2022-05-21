@@ -111,7 +111,7 @@ class WorldData:
                 if z + 1 < dz:
                     self.slope_map[x, z] += 0.1 * abs(self.heightmap[x, z] - self.heightmap[x, z + 1])
 
-        self.slope_map = np.clip(self.slope_map, 0, 2)
+        self.slope_map = np.clip(self.slope_map, 0, 4)
 
     def get_average_height_in_rect(self, rect: Rect):
         sum = sum_of_rect(rect, self.heightmap)
@@ -141,7 +141,7 @@ class WorldData:
         else:
             return sorted_options[:top_n]
 
-    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str], offset: ivec3 = None):
+    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str], inverse=False, offset: ivec3 = None):
         x1, z1, dx, dz = self.world_slice.rect
         y1 = 0
         if offset is not None:
@@ -151,8 +151,12 @@ class WorldData:
 
         tested_positive = []
         for block in blocks_to_check:
-            if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) in types:
-                tested_positive.append(block)
+            if inverse:
+                if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) not in types:
+                    tested_positive.append(block)
+            else:
+                if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) in types:
+                    tested_positive.append(block)
         return tested_positive
 
     def get_non_air_blocks(self, blocks_to_check: List[ivec3], offset: ivec3 = None):

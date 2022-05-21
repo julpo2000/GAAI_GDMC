@@ -5,6 +5,7 @@ import numpy as np
 from scipy import ndimage
 
 from agents.plot import RoadPiece, Road
+from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.vectorUtil import UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, perpendicular, distance
 from mc.block import Block
 from mc.interface import Interface
@@ -20,9 +21,15 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
     placeList(itf, locations, Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)]))
 
     for px in locations:
-        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 60, 1)).inner
+        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
         placeList(itf, blocks_to_replace, Block("air"))
+
+        # very simple tunnel mechanic
+        roof_area = Area(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
+        blocks_to_replace = world_data.get_non_air_blocks(roof_area)
+        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS, inverse=True)
+        placeList(itf, blocks_to_replace2, Block("stone_bricks"))
 
 
 def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):

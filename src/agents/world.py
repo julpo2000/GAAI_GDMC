@@ -138,9 +138,14 @@ class World:
                 placeList(itf, locations, Block(COLORS[road.id % len(COLORS)] + "_wool"))
 
                 for px in locations:
-                    area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
+                    area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
                     blocks_to_replace = self.world_data.get_non_air_blocks(area_air)
                     placeList(itf, blocks_to_replace, Block("air"))
+
+                    roof_area = Area(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
+                    blocks_to_replace = self.world_data.get_non_air_blocks(roof_area)
+                    blocks_to_replace2 = self.world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + AIR_BLOCKS, inverse=True)
+                    placeList(itf, blocks_to_replace2, Block("stone_bricks"))
 
                 for piece in road.road_pieces:
                     for node in piece.nodes:
