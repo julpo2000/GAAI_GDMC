@@ -51,7 +51,6 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
             path_sizes = split_path(len(path.path), average_road_length)
             previous_stop = 0
             for size in path_sizes:
-                print("path: ", path.path[previous_stop:previous_stop + size + 1])
                 paths2.append(Path(path.path[previous_stop:previous_stop + size + 1], is_bridge=False))
                 previous_stop = previous_stop + size
 
