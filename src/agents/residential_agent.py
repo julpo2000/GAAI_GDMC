@@ -13,16 +13,15 @@ class ResidentialAgent(Agent):
         self.population_bonus = population_bonus
         self.size             = size
 
-
     def step(self, _):
         if self.world.food > self.world.population:
             if self.try_build(self.size, Building.Type.Residential):
                 self.world.population   += self.population_bonus
                 self.world.free_workers += self.population_bonus
 
-
     def evaluate_location(self, building: Building):
         score = np.random.uniform()
+
         for other in self.world.buildings:
             dist = distance(other.plot.rect.offset, building.plot.rect.offset)
             # if distance > location.size*5:
@@ -33,4 +32,9 @@ class ResidentialAgent(Agent):
             #     score -= distance**2
             elif other.type is Building.Type.Industry:
                 score += dist**2
+
+        if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
+            # preference for residential to be inside the wall
+            score += abs(score)*0.5
+
         return score

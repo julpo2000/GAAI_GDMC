@@ -16,7 +16,6 @@ class CommerceAgent(Agent):
         self.workers   = workers
         self.size      = size
 
-
     def step(self, _):
         if self.world.free_workers > 0 and self.world.goods > 0:
             if self.try_build(self.size, Building.Type.Commerce):
@@ -24,9 +23,9 @@ class CommerceAgent(Agent):
                 self.world.goods        -= self.inventory
                 self.world.free_workers -= self.workers
 
-
     def evaluate_location(self, building: Building):
         score = np.random.uniform()
+
         for other in self.world.buildings:
             dist = distance(other.plot.rect.offset, building.plot.rect.offset)
             # if distance > location.size*5:
@@ -37,4 +36,9 @@ class CommerceAgent(Agent):
                 score -= dist**2
             elif other.type is Building.Type.Industry:
                 score += dist**3
+
+        if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
+            # preference for commerce to be inside the wall
+            score += abs(score)*0.5
+
         return score
