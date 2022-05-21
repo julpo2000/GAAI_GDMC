@@ -3,12 +3,13 @@ import numpy as np
 from mc.vectorUtil import UP, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRectOutline, placeXStripedArea
+from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList
+from mc.worldData import WorldData
+
 
 class Farm:
-    
 
-    def build(self, itf: Interface, rect: Rect):
+    def build(self, itf: Interface, rect: Rect, world_data: WorldData):
         # self.floorY = floorY
         self.rect = rect
         self.itf = itf
@@ -17,7 +18,16 @@ class Farm:
         water = Block("water")
         farmland = Block("farmland", otherData="moisture=7")
         wheat = Block("wheat", otherData="age=7")
-        area = rect.toArea(0,1)
+
+        # change the blocks above to air if they are not air
+        area_air = rect.toArea(1, 60).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=itf.transform.translation)
+        print("amount of blocks to replace: ", len(blocks_to_replace))
+        placeList(itf, blocks_to_replace, Block("air"))
+
+        bottom = rect.toArea(-1, 1)
+        placeArea(self.itf, bottom, Block("dirt"))
+
         placeRectOutline(self.itf, rect, 0, log)
         area = rect.eroded(1).toArea(0,1)
         placeArea(self.itf, area, water)

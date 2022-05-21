@@ -141,19 +141,31 @@ class WorldData:
         else:
             return sorted_options[:top_n]
 
-    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str]):
+    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str], offset: ivec3 = None):
         x1, z1, dx, dz = self.world_slice.rect
+        y1 = 0
+        if offset is not None:
+            x1 = offset.x
+            y1 = offset.y
+            z1 = offset.z
+
         tested_positive = []
         for block in blocks_to_check:
-            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) in types:
+            if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) in types:
                 tested_positive.append(block)
         return tested_positive
 
-    def get_non_air_blocks(self, blocks_to_check: List[ivec3]):
+    def get_non_air_blocks(self, blocks_to_check: List[ivec3], offset: ivec3 = None):
         x1, z1, dx, dz = self.world_slice.rect
+        y1 = 0
+        if offset is not None:
+            x1 = offset.x
+            y1 = offset.y
+            z1 = offset.z
+
         tested_positive = []
         for block in blocks_to_check:
-            if self.world_slice.getBlockAt(x1 + block.x, block.y, z1 + block.z) not in AIR_BLOCKS:
+            if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) not in AIR_BLOCKS:
                 tested_positive.append(block)
         return tested_positive
 

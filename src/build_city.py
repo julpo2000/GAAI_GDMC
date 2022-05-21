@@ -53,16 +53,16 @@ def build_roads(itf: Interface, world_data: WorldData, world: World):
                 build_bridge(itf, world_data, road, roadpiece)
 
 
-def build_houses(itf: Interface, worldData: WorldData, world: World):
+def build_houses(itf: Interface, world_data: WorldData, world: World):
     # for plot in world.plots:
     #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
 
-    woodTypes = worldData.trees
+    wood_types = world_data.trees
 
     for build in world.buildings:
         structure = None
 
-        wood = random.choice(woodTypes) if woodTypes else ""
+        wood = random.choice(wood_types) if wood_types else ""
 
         if build.type is Building.Type.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
@@ -78,10 +78,8 @@ def build_houses(itf: Interface, worldData: WorldData, world: World):
 
         itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
         rect = Rect(size=build.plot.rect.size)
-        structure.build(itf, rect)
+        structure.build(itf, rect, world_data)
         itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
-
-
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):

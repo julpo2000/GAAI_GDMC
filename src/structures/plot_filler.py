@@ -1,24 +1,33 @@
 from glm import ivec2
 import numpy as np
-from mc.vectorUtil import UP, Rect, Transform, addY
+from mc.vectorUtil import UP, Rect, Transform, addY, Area
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea
+from mc.geometry import placeArea, placeList
+from mc.worldData import WorldData
+
 
 class PlotFiller:
-    
 
-    def build(self, itf: Interface, rect: Rect):
+    def build(self, itf: Interface, rect: Rect, world_data: WorldData):
         self.structures = []
         # self.floorY = floorY
         self.rect = rect
         self.itf = itf
         # self.itf.transform.push(Transform(UP * self.floorY))
         palette = self.random_palette()
-        area = rect.toArea(0,1)
+
+        # change the blocks above to air if they are not already air
+        area_air = rect.toArea(1, 60).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=itf.transform.translation)
+        print("amount of blocks to replace: ", len(blocks_to_replace))
+        placeList(itf, blocks_to_replace, Block("air"))
+
+        area = rect.toArea(0, 1)
         placeArea(self.itf, area, palette)
         self.itf.transform.push(Transform(UP))
         self.generate_structures()
+
         for structure in self.structures:
             struct_rect, struct_type = structure
             self.itf.transform.push(Transform(addY(struct_rect.begin, 0)))
