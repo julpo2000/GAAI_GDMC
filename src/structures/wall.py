@@ -30,19 +30,19 @@ WALL_PALETTE_OUTER = (
      6 * ["cracked_stone_bricks"] +
      4 * ["stone_bricks"] +
      # 4 * ["dead_horn_coral_block", "dead_fire_coral_block", "dead_bubble_coral_block"] +
-     2 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
+     1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
      1 * ["chiseled_stone_bricks"] +
-     2 * ["air"] # This GREATLY influences how strong the wall looks
+     1 * ["air"] # This GREATLY influences how strong the wall looks
 )
 
 WALL_PALETTE_INNER = (
     20 * ["cobblestone"] +
     15 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"] +
-     2 * ["mossy_stone_bricks"] +
-     1 * ["stone_brick_slab"]
+     1 * ["mossy_stone_bricks"] +
+     0 * ["stone_brick_slab"]
 )
 
-WALL_PALETTE_WALKWAY = "stone_bricks"
+WALL_PALETTE_WALKWAY = "spruce_planks"
 
 
 # ==================================================================================================
