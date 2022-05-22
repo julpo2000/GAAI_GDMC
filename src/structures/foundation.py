@@ -22,6 +22,19 @@ def build_foundation_solid(
         build_foundation_column(itf, world_data, addY(point, y), block, ground_penetration, always_penetrate)
 
 
+def build_foundation_ground_extending(
+    itf:        Interface,
+    world_data: WorldData,
+    vec:        ivec3,
+):
+    world_data_vec = world_data.to_map_space_3D(itf.transform, vec)
+    block_name = world_data.surface_blocks[world_data_vec.x][world_data_vec.z]
+    if block_name == "minecraft:grass_block":
+        block_name = "dirt"
+    # Penetrate the ground to convert grass into dirt
+    build_foundation_column(itf, world_data, vec, Block(block_name), ground_penetration=1, always_penetrate=True)
+
+
 def build_foundation_column(
     itf:                Interface,
     world_data:         WorldData,

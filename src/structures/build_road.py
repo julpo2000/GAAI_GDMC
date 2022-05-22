@@ -6,19 +6,22 @@ from scipy import ndimage
 
 from agents.plot import RoadPiece, Road
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
-from mc.vectorUtil import UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, perpendicular, distance
+from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, perpendicular, distance
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
 import matplotlib.pyplot as plt
 
 from mc.worldData import WorldData
+from structures.foundation import build_foundation_ground_extending
 
 
 def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece):
 
     locations = roadpiece.get_final_pixel_heights(world_data=world_data)
     placeList(itf, locations, Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)]))
+    for location in locations:
+        build_foundation_ground_extending(itf, world_data, location + DOWN)
 
     for px in locations:
         area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
@@ -111,4 +114,3 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
 
 def order_nodes(nodes, node1):
     return sorted(nodes, key=lambda node: l1Distance(ivec2(node[0], node[1]), node1), reverse=True)
-

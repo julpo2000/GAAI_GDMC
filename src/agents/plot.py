@@ -91,7 +91,7 @@ class RoadPiece:
         height_map, pixel_mask, (min_x, max_x, min_y, max_y) = self.get_height_map(world_data)
         height_map = np.around(height_map, decimals=0)
 
-        final_placements = []
+        final_placements: List[ivec3] = []
         for x in range(height_map.shape[0]):
             for y in range(height_map.shape[1]):
                 height = height_map[x, y]
@@ -130,6 +130,3 @@ class Road:
             if piece.nodes[0] == node or piece.nodes[1] == node:
                 return piece
         raise KeyError("node not found in roadpiece nodes")
-
-
-
