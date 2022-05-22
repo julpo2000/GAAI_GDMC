@@ -4,7 +4,7 @@ from operator import itemgetter
 
 from glm import ivec2, ivec3
 
-from .vectorUtil import Area, Rect, sum_of_rect
+from .vectorUtil import Area, Rect, Transform, addY, dropY, sum_of_rect
 from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
@@ -181,3 +181,18 @@ class WorldData:
     def get_compound_at(self, position: ivec3):
         x1, z1, dx, dz = self.world_slice.rect
         return self.world_slice.getBlockCompoundAt(x1 + position.x, position.y, z1 + position.z)
+
+    def map_space_transform(self, local_transform: Transform):
+        """ Returns a Transform that transforms vectors that are local with respect to
+            [local_transform] to vectors that are local with respect to this class """
+        return Transform(addY(self.build_rect.offset)).invCompose(local_transform)
+
+    def to_map_space_2D(self, local_transform: Transform, local_vec: ivec2):
+        """ Converts [local_vec], given in local coordinates with respect to [local_transform], to a
+            vector that is local with respect to this class """
+        return dropY(local_transform.apply(addY(local_vec))) - self.build_rect.offset
+
+    def to_map_space_3D(self, local_transform: Transform, local_vec: ivec3):
+        """ Converts [local_vec], given in local coordinates with respect to [local_transform], to a
+            vector that is local with respect to this class """
+        return local_transform.apply(local_vec) - addY(self.build_rect.offset)

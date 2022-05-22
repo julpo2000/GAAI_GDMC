@@ -1,6 +1,8 @@
 from glm import ivec2
 
-from mc.vectorUtil import Rect, addY, dropY, rotateSize2D, rotatedAreaTransform
+from mc.vectorUtil import UP, Rect, addY, dropY, rotateSize2D, rotatedAreaTransform
+from mc.interface import Interface
+from mc.worldData import WorldData
 
 
 def doorToBottomTransform(rect: Rect, doorPosition: ivec2):
@@ -27,3 +29,11 @@ def doorToBottomTransform(rect: Rect, doorPosition: ivec2):
     assert doorPosition.y == 0, "Wait, what?"
 
     return transform, size, doorPosition.x
+
+
+def get_height(itf: Interface, world_data: WorldData, vec: ivec2):
+    """ Returns the height with respect to [itf] at [vec], given in local coordinates with respect
+        to [itf] """
+    world_data_vec = world_data.to_map_space_2D(itf.transform, vec)
+    height: int = world_data.heightmap[world_data_vec.x, world_data_vec.y]
+    return itf.transform.invApply(UP * height).y
