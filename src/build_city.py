@@ -71,7 +71,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif build.type is Building.Type.Farm:
             structure = Farm()
         else:
-            house.build_in_plot(itf, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
+            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
 
         if not structure:
             continue

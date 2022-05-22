@@ -2,7 +2,7 @@ from dataclasses import replace
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
-from structures.roof import build_basic_roof
+from mc.worldData import WorldData
 
 from util.util import clamp, eprint
 
@@ -10,9 +10,11 @@ from mc.vectorUtil import Rect, Transform, addY, dropY
 from mc.block import Block
 from mc.interface import Interface
 from mc.model import Model
-from mc.geometry import placeRect
+from mc.geometry import placeArea, placeRect
 
 from structures.util import doorToBottomTransform
+from structures.foundation import build_foundation_solid
+from structures.roof import build_basic_roof
 
 import models
 
@@ -39,7 +41,7 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
+def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
     transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition)
     transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
 
@@ -62,6 +64,7 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
 
     build_default(
         itf,
+        world_data,
         transform @ Transform(ivec3(x_offset, 0, 0)),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
@@ -70,11 +73,12 @@ def build_in_plot(itf: Interface, plot_rect: Rect, floorY: int, doorPosition: iv
 
 
 def build_default(
-    itf:       Interface,
-    transform: Transform,
-    size:      ivec3, # In house-blocks, not minecraft blocks!
-    doorX:     int,
-    wood:      str
+    itf:        Interface,
+    world_data: WorldData,
+    transform:  Transform,
+    size:       ivec3, # In house-blocks, not minecraft blocks!
+    doorX:      int,
+    wood:       str
 ):
     if wood == 'minecraft:oak_log':
         substitutions = OAK
@@ -97,6 +101,7 @@ def build_default(
 
     build(
         itf              = itf,
+        world_data       = world_data,
         transform        = transform,
         size             = size,
         door_block_x     = doorX,
@@ -109,6 +114,7 @@ def build_default(
 
 def build(
     itf:              Interface,
+    world_data:       WorldData,
     transform:        Transform,
     size:             ivec3, # In house-blocks, not minecraft blocks!
     door_block_x:     int,
@@ -118,11 +124,19 @@ def build(
     substitutions:    Dict[str, str]
 ):
     size2D = dropY(size)
+    main_rect = Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1)
 
     # Move so that the wall protrusions do not stick out of our local build area
     full_transform = transform @ Transform(ivec3(WALL_PROTRUSION, 0, 0))
 
     itf.transform.push(full_transform)
+
+    # Clear the area
+    placeArea(
+        itf,
+        main_rect.dilated(1).toArea(BASE_HEIGHT if wall_models_base else 0, size.y * FLOOR_HEIGHT),
+        Block("air")
+    )
 
     # If base models are provided, build the base and translate up
     if wall_models_base:
@@ -139,10 +153,12 @@ def build(
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
+
+
     # Build roof
     build_basic_roof(
         itf,
-        Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1),
+        main_rect,
         size.y * FLOOR_HEIGHT,
         palette_roof_stairs = "stone_brick_stairs",
         palette_roof_full   = "stone_bricks",
@@ -150,6 +166,14 @@ def build(
         palette_side_wall   = "white_terracotta",
         vertical = True
     )
+
+    # Build foundation
+    build_foundation_solid(
+        itf,
+        world_data,
+        main_rect.dilated(WALL_PROTRUSION),
+        -BASE_HEIGHT-1,
+        Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
 
     # Undo base translation
     if wall_models_base:

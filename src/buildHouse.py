@@ -8,6 +8,7 @@ from glm import ivec2, ivec3
 
 from mc.vectorUtil import Area, Rect, Transform, addY
 from mc.interface import Interface, getBuildArea, getWorldSlice
+from mc.worldData import WorldData
 
 from structures import house
 
@@ -21,11 +22,11 @@ def main():
     itf = Interface(Transform(addY(build_rect.offset, 0)), buffering=True)
 
     # Get the maximum height in the build area
-    world_slice = getWorldSlice(build_rect)
-    height = np.max(world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"])
+    world_data = WorldData(build_rect, False)
+    height = np.max(world_data.heightmap)
 
     # Build a house
-    house.build_in_plot(itf, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0), "")
+    house.build_in_plot(itf, world_data, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0), "")
 
 
 if __name__ == '__main__':
