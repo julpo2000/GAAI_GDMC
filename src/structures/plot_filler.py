@@ -5,6 +5,7 @@ from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeList
 from mc.worldData import WorldData
+from structures.foundation import build_foundation_solid
 
 
 class PlotFiller:
@@ -24,6 +25,7 @@ class PlotFiller:
 
         area = rect.toArea(0, 1)
         placeArea(self.itf, area, palette)
+        build_foundation_solid(self.itf, world_data, rect, -1, palette)
         self.itf.transform.push(Transform(UP))
         self.generate_structures()
 
