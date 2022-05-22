@@ -1,11 +1,11 @@
 from typing import List, Union, overload
 from dataclasses import dataclass, field
+import numpy as np
+from scipy import ndimage
 import glm
 from glm import ivec2, ivec3, vec2, vec3
 
 from util.range import Range
-import numpy as np
-from scipy import ndimage
 
 
 UP      = ivec3( 0, 1, 0)
@@ -425,8 +425,12 @@ def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     return [ivec2(*pixel) for pixel in pixel_array]
 
 
+def slice_rect(array: np.ndarray, rect: Rect):
+    return array[rect.begin.x:rect.end.x, rect.begin.y:rect.end.y]
+
+
 def sum_of_rect(rect: Rect, array):
-    return np.sum(array[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y])
+    return np.sum(slice_rect(array, rect))
 
 
 def point_dist_to_non_zero(point: ivec2, array):
