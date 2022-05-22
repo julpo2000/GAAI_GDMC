@@ -32,7 +32,7 @@ class WorldData:
 
     def __post_init__(self):
         self.world_slice = getWorldSlice(self.build_rect)
-        self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"]
+        self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"][:-1,:-1]
         self.biomes = self.__grid_search_biomes()
 
         self.surface_blocks = self.__get_surface_blocks()

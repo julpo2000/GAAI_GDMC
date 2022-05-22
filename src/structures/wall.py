@@ -3,7 +3,7 @@ import numpy as np
 from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import addY, Area
+from mc.vectorUtil import addY, Area, slice_rect
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeArea, placeCuboid, placeList
@@ -60,29 +60,28 @@ def build_wall(
     if not walls:
         return
 
-    core_points  = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
+    heightmap = world_data.heightmap
 
-    # Remove points too close to a road. We do this before smoothing top heights to ensure that both
-    # ends of the wall gap will get a similar height. We could also do it after dilating the core
-    # points to hug the roads more closely, at the cost of not getting outer walls inside the gap.
-    # TODO: add gates
-    # core_points = tuple(np.array(core_points)[:,dilated_road_map[core_points] == 0])
+    core_points = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
 
-    core_heights = world_data.heightmap[core_points]
+    # Mark points that are too low (ravines) as forbidden
+    ravine_map = heightmap < np.mean(heightmap) - max(2*np.std(heightmap), 1.5*WALL_HEIGHT)
+    forbidden_map = ndimage.binary_dilation(ravine_map, iterations=WALL_THICCNESS-1)
+
+    # Remove forbidden points. We do this before smoothing top heights to ensure that both ends of
+    # the resulting wall gaps will get a similar height.
+    core_points = tuple(np.array(core_points)[:,forbidden_map[core_points] == 0])
+
+    core_heights = heightmap[core_points]
 
     # Set a maximum for the height of the ground on which we are allowed to build a full wall.
     # The goal here is that natural hills are incorporated into the wall: we don't need to build on
     # top of them!
     max_base_height = np.mean(core_heights) + .5*np.std(core_heights)
 
-    # Set a minimum for the height of the ground on which we are allowed to build any wall at all.
-    # This is to prevent us from building walls in ravines. It's much more generous than the max
-    # height.
-    min_base_height = np.mean(core_heights) - max(2*np.std(core_heights), 1.5*WALL_HEIGHT)
-
     dilated_road_map = ndimage.binary_dilation(road_map, iterations=2)
     core_top_heights = (
-        np.clip(core_heights, min_base_height, max_base_height) +
+        np.minimum(core_heights, max_base_height) +
         np.where(dilated_road_map[core_points], WALL_BRIDGE_HEIGHT, WALL_HEIGHT)
     )
     core_top_heights = signal.savgol_filter( # We can use a wrap filter, since the points are circular
@@ -97,7 +96,7 @@ def build_wall(
 
     # Get points and heights
     points      = np.nonzero(top_height_map)
-    heights     = world_data.heightmap[points]
+    heights     = heightmap[points]
     top_heights = top_height_map[points]
 
     # Artificially increase the heights above roads, to create gates/bridges
@@ -113,7 +112,7 @@ def build_wall(
 
     # Build the wall
     for i, (height, top_height) in enumerate(zip(heights, top_heights)):
-        if height > top_height or height < min_base_height:
+        if height > top_height:
             continue
 
         point = ivec2(points[0][i], points[1][i])
