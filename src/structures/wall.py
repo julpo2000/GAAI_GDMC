@@ -112,17 +112,17 @@ def build_wall(
 
         point = ivec2(points[0][i], points[1][i])
         is_inner = (inner_point_map[point.x, point.y] != 0)
+        bottom_height = height - WALL_GROUND_PENETRATION
 
         if is_inner:
-            if height <= top_height - 1:
+            if bottom_height <= top_height - 1:
                 placeCuboid(
                     itf,
-                    addY(point, height - WALL_GROUND_PENETRATION),
+                    addY(point, bottom_height),
                     addY(point, top_height - 1),
                     Block(WALL_PALETTE_INNER)
                 )
-            if height <= top_height:
-                itf.placeBlock(addY(point, top_height), Block(WALL_PALETTE_WALKWAY))
+            itf.placeBlock(addY(point, top_height), Block(WALL_PALETTE_WALKWAY))
 
         else: # outer
             full_height = top_height + WALL_PARAPET_HEIGHT
@@ -132,7 +132,7 @@ def build_wall(
             height_threshold_2 = int(np.floor(np.random.uniform(0.5, 0.75) * height_diff))
             placeCuboid(
                 itf,
-                addY(point, height - WALL_GROUND_PENETRATION),
+                addY(point, bottom_height),
                 addY(point, height + height_threshold_1 - 1),
                 Block(WALL_PALETTE_OUTER)
             )

@@ -23,7 +23,7 @@ from structures.wall import WALL_THICCNESS
 # ==================================================================================================
 
 
-WALL_STEP              = 15 # Step at which the wall is created
+WALL_STEP              = 5  # Step at which the wall is created
 WALL_INSIDE_MARGIN     = 3  # Minimum distance between the wall and plots (on wall creation)
 WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
