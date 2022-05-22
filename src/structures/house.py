@@ -48,6 +48,10 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
     # This is the upper bound. We could make a smaller house too, of course.
     size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)
 
+    # Limit the ratio between length and width
+    for axis in [0,1]:
+        size_in_blocks_2D[axis] = min(size_in_blocks_2D[axis], 2 * size_in_blocks_2D[1-axis])
+
     if size_in_blocks_2D.x <= 0 or size_in_blocks_2D.y <= 0:
         eprint("house: plot too small!")
         return
