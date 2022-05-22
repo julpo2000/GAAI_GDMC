@@ -20,9 +20,10 @@ from agents.wall import Wall
 WALL_THICCNESS             = 3  # Half the thickness of the wall, including the center. Must be at least 2.
 WALL_HEIGHT                = 4  # Distance between the wall base and the top of the wall, excluding the parapet
 WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
+WALL_GATE_HEIGHT           = 5  # Height of the wall gates
+WALL_BRIDGE_HEIGHT         = 7  # Height of the bridges over wall gates. Must be greater than WALL_GATE_HEIGHT.
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
-WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
-WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
+WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall heights
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
@@ -59,17 +60,13 @@ def build_wall(
     if not walls:
         return
 
-    road_dilation = WALL_THICCNESS - 1 - WALL_ROAD_OVERLAP
-    if road_dilation > 0:
-        dilated_road_map = ndimage.binary_dilation(road_map, iterations=road_dilation)
-
     core_points  = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
 
     # Remove points too close to a road. We do this before smoothing top heights to ensure that both
     # ends of the wall gap will get a similar height. We could also do it after dilating the core
     # points to hug the roads more closely, at the cost of not getting outer walls inside the gap.
     # TODO: add gates
-    core_points = tuple(np.array(core_points)[:,dilated_road_map[core_points] == 0])
+    # core_points = tuple(np.array(core_points)[:,dilated_road_map[core_points] == 0])
 
     core_heights = world_data.heightmap[core_points]
 
@@ -83,7 +80,11 @@ def build_wall(
     # height.
     min_base_height = np.mean(core_heights) - max(2*np.std(core_heights), 1.5*WALL_HEIGHT)
 
-    core_top_heights = np.clip(core_heights, min_base_height, max_base_height) + WALL_HEIGHT
+    dilated_road_map = ndimage.binary_dilation(road_map, iterations=2)
+    core_top_heights = (
+        np.clip(core_heights, min_base_height, max_base_height) +
+        np.where(dilated_road_map[core_points], WALL_BRIDGE_HEIGHT, WALL_HEIGHT)
+    )
     core_top_heights = signal.savgol_filter( # We can use a wrap filter, since the points are circular
         core_top_heights, window_length=WALL_SMOOTHING_WINDOW_SIZE, polyorder=1, mode="wrap"
     )
@@ -99,6 +100,11 @@ def build_wall(
     heights     = world_data.heightmap[points]
     top_heights = top_height_map[points]
 
+    # Artificially increase the heights above roads, to create gates/bridges
+    eroded_road_map = ndimage.binary_erosion(road_map, iterations=1)
+    heights[road_map[points] != 0] += WALL_GATE_HEIGHT - 1
+    heights[eroded_road_map[points] != 0] += 1 # Make a simple hardcoded arch
+
     # Get inner and outer points
     inner_point_map = np.zeros(shape=world_data.build_rect.size, dtype=int)
     inner_point_map[core_points] = 1
@@ -112,7 +118,7 @@ def build_wall(
 
         point = ivec2(points[0][i], points[1][i])
         is_inner = (inner_point_map[point.x, point.y] != 0)
-        bottom_height = height - WALL_GROUND_PENETRATION
+        bottom_height = height if road_map[point.x, point.y] != 0 else height - WALL_GROUND_PENETRATION
 
         if is_inner:
             if bottom_height <= top_height - 1:
