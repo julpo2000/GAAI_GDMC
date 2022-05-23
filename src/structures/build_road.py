@@ -6,7 +6,7 @@ from scipy import ndimage
 
 from agents.plot import RoadPiece, Road
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
-from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, perpendicular, distance
+from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_basis_vector
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
@@ -14,6 +14,9 @@ import matplotlib.pyplot as plt
 
 from mc.worldData import WorldData
 from structures.foundation import build_foundation_ground_extending
+from util.range import Range
+
+import models
 
 
 def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece):
@@ -33,6 +36,42 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         blocks_to_replace = world_data.get_non_air_blocks(roof_area)
         blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS, inverse=True)
         placeList(itf, blocks_to_replace2, Block("stone_bricks"))
+
+    # Place lamp posts. TODO: perhaps this should be done at the planning stage.
+    # there's this beautiful roadpiece.center_pixels field, but it's not always set :'(
+    # We'll have to make do with roadpiece.nodes.
+    # This code probably repeats a lot of the plotAgent's logic, and is also quite horrible.
+    road_direction = to_basis_vector(roadpiece.nodes[1] - roadpiece.nodes[0])
+    perp = perpendicular(road_direction)
+    road_straight_points = line_to_pixels(Range(roadpiece.nodes[0], roadpiece.nodes[1]))
+    for i in range(3, len(road_straight_points)-3):
+        if i % 12 != 0: # Lamp post frequency
+            continue
+        point = road_straight_points[i]
+
+        # These loops have a safety limit of 20 iterations, just in case.
+        for _ in range(20):
+            if point not in roadpiece.pixels:
+                break
+            point += perp
+        if point in roadpiece.pixels: continue
+        for _ in range(20):
+            if point in roadpiece.pixels:
+                break
+            point -= perp
+        if point not in roadpiece.pixels: continue
+
+        height = roadpiece.get_pixel_height(world_data, point)
+
+        lamp_post = models.lampPostSmall if road.width < 4 else models.lampPostLargeB
+        # The following lines make assumpions about the shape and orientation of the lamp post models
+        if   perp.x < 0: rotation = 2
+        elif perp.x > 0: rotation = 0
+        elif perp.y < 0: rotation = 3
+        elif perp.y > 0: rotation = 1
+        else: raise RuntimeError("This shouldn't happen")
+        lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
+
 
 
 def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):
