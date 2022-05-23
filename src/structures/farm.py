@@ -5,6 +5,7 @@ from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList
 from mc.worldData import WorldData
+from structures.foundation import GroundExtendingFoundation
 
 
 class Farm:
@@ -24,7 +25,8 @@ class Farm:
         blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=itf.transform.translation)
         placeList(itf, blocks_to_replace, Block("air"))
 
-        bottom = rect.toArea(-1, 1)
+        GroundExtendingFoundation().build(self.itf, world_data, rect, -1)
+        bottom = rect.eroded().toArea(-1, 1)
         placeArea(self.itf, bottom, Block("dirt"))
 
         placeRectOutline(self.itf, rect, 0, log)
