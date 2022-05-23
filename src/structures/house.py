@@ -13,7 +13,7 @@ from mc.model import Model
 from mc.geometry import placeArea, placeRect
 
 from structures.util import doorToBottomTransform
-from structures.foundation import build_foundation_solid
+from structures.foundation import SolidFoundation
 from structures.roof import build_basic_roof
 
 import models
@@ -157,8 +157,6 @@ def build(
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
-
-
     # Build roof
     build_basic_roof(
         itf,
@@ -172,12 +170,8 @@ def build(
     )
 
     # Build foundation
-    build_foundation_solid(
-        itf,
-        world_data,
-        main_rect.dilated(WALL_PROTRUSION),
-        -BASE_HEIGHT-1,
-        Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
+    foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
+    foundation.build(itf, world_data, main_rect.dilated(WALL_PROTRUSION), -BASE_HEIGHT-1)
 
     # Undo base translation
     if wall_models_base:

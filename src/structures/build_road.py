@@ -13,7 +13,7 @@ from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeLis
 import matplotlib.pyplot as plt
 
 from mc.worldData import WorldData
-from structures.foundation import build_foundation_ground_extending
+from structures.foundation import GroundExtendingFoundation
 from util.range import Range
 
 import models
@@ -24,7 +24,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
     locations = roadpiece.get_final_pixel_heights(world_data=world_data)
     placeList(itf, locations, Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)]))
     for location in locations:
-        build_foundation_ground_extending(itf, world_data, location + DOWN)
+        GroundExtendingFoundation().build_column(itf, world_data, location + DOWN)
 
     for px in locations:
         area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
