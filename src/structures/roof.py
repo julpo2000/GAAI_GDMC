@@ -43,10 +43,11 @@ def build_basic_roof(
                     ivec3(x, dy, z),
                     Block(palette_roof_stairs, facing = ("north" if sign == 1 else "south"))
                 )
-                itf.placeBlock(
-                    ivec3(x, dy, z - sign),
-                    Block(palette_roof_stairs, facing = ("south" if sign == 1 else "north"), otherData="half=top")
-                )
+                if dy != 0 or x in [0, size.x-1]:
+                    itf.placeBlock(
+                        ivec3(x, dy, z - sign),
+                        Block(palette_roof_stairs, facing = ("south" if sign == 1 else "north"), otherData="half=top")
+                    )
                 if x in [1 + side_wall_indent, size.x - 1 - side_wall_indent] and dy >= 1:
                     placeArea(
                         itf,
