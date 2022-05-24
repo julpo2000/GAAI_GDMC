@@ -16,6 +16,8 @@ from util.util import stdoutToStderr
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
     from gdpc import interface # Import interface for runCommand
 
+import concurrent.futures # asynchronous for runCommand
+
 from mc.worldData import WorldData
 from structures.foundation import GroundExtendingFoundation
 from util.range import Range
@@ -87,9 +89,14 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
         sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
         # Road name
-        interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-        interface.runCommand(sign_command + " Text3 set value '{\"text\":\"City off\"}'")
-        interface.runCommand(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            road_name_command = str(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
+            city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City off\"}'")
+            city_name_command = str(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
+            interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
+            executor.submit(interface.runCommand, road_name_command)
+            executor.submit(interface.runCommand, city_off_command)
+            executor.submit(interface.runCommand, city_name_command)
         print("Lamppost coords", Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-3), 0, -1)))
 
 
