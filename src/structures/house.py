@@ -10,7 +10,7 @@ from mc.vectorUtil import Rect, Transform, addY, dropY
 from mc.block import Block
 from mc.interface import Interface
 from mc.model import Model
-from mc.geometry import placeArea, placeRect
+from mc.geometry import placeArea, placeRect, placeRectOutline
 
 from structures.util import doorToBottomTransform
 from structures.foundation import SolidFoundation
@@ -168,6 +168,9 @@ def build(
         palette_side_wall   = "white_terracotta",
         vertical = True
     )
+
+    # Removing the buttons around the roof
+    placeRectOutline(itf, main_rect.dilated(2), size.y * FLOOR_HEIGHT - 1, Block("air"))
 
     # Build foundation
     foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
