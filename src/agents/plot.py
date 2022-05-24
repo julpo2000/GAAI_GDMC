@@ -107,7 +107,7 @@ class Road:
     id: int
     width: int
     road_pieces: List[RoadPiece] = field(default_factory=list)
-    name = generate_streetname()
+    name: str = field(default_factory=generate_streetname)
 
     block_pallete = [
         # ["grass_block", "grass_path", "coarse_dirt"],

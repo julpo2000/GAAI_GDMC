@@ -92,7 +92,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         # asynchronous execution since this took a long time during testing.
         with concurrent.futures.ThreadPoolExecutor() as executor:
             road_name_command = str(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-            city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City off\"}'")
+            city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City of\"}'")
             city_name_command = str(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
             interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
             executor.submit(interface.runCommand, road_name_command)
