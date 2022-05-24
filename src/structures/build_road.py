@@ -87,8 +87,9 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
         sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
         # Road name
-        interface.runCommand(sign_command + " Text2 set value '{\"text\":\"" + str(road.name) + "\"}'")
-        #interface.runCommand(sign_command + " Text3 set value '{\"text\":\"" + str(road.name) + "\"}'")
+        interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
+        interface.runCommand(sign_command + " Text3 set value '{\"text\":\"City off\"}'")
+        interface.runCommand(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
         print("Lamppost coords", Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-3), 0, -1)))
 
 
