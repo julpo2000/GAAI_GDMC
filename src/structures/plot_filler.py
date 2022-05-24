@@ -5,7 +5,7 @@ from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeList
 from mc.worldData import WorldData
-from structures.foundation import SolidFoundation
+from structures.foundation import IndentedFoundation
 
 
 class PlotFiller:
@@ -25,7 +25,8 @@ class PlotFiller:
 
         area = rect.toArea(0, 1)
         placeArea(self.itf, area, palette)
-        SolidFoundation(palette).build(self.itf, world_data, rect, - 1)
+        foundation = IndentedFoundation(Block("stone"), Block("stone_bricks"), "stone_brick_stairs")
+        foundation.build(self.itf, world_data, rect, - 1)
         self.itf.transform.push(Transform(UP))
         self.generate_structures()
 
