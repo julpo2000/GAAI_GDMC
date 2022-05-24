@@ -56,6 +56,9 @@ def generate_person():
 def generate_streetname():
     return generate_from_file("straatnamen", 14,5)
 
-# Main
-# for i in range(100):
-#     print(generate_person())
+def generate_cityname():
+    return generate_from_file("plaatsnamen", 14,6)
+
+if __name__ == '__main__':
+    for i in range(100):
+        print(generate_person())

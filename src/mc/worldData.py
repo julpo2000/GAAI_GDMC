@@ -4,6 +4,8 @@ from operator import itemgetter
 
 from glm import ivec2, ivec3
 
+from names.generate_names import generate_cityname
+
 from .vectorUtil import Area, Rect, Transform, addY, dropY, sum_of_rect
 from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
@@ -22,6 +24,7 @@ class WorldData:
 
     biomes: List[str] = field(init=False)
     trees: List[str] = field(init=False)
+    city_name: str = generate_cityname()
 
     surface_blocks: List[List[str]] = field(init=False)
     tree_map: np.ndarray = field(init=False)
