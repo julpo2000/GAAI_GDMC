@@ -82,7 +82,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         IndustryAgent     (world, production=5, workers=3, income=5, size=4),
         CommerceAgent     (world, inventory=2, price=2, workers=2, size=3),
         EntertainmentAgent(world, price=1, workers=1, size=3),
-        
+
     ]
 
     structure_simulation = AgentSimulator(structure_agents)
@@ -101,7 +101,7 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
     height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     print("indicating, build area, height: ", height)
     block = Block("red_wool")
-    placeRectOutline(itf, build_rect, y=height, block=block)
+    placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
     itf.transform.pop(transform)
     itf.sendBufferedBlocks()

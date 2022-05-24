@@ -6,7 +6,7 @@ from typing import Optional, Union, List
 from glm import ivec3
 from gdpc import geometry
 
-from .vectorUtil import FORWARD, LEFT, Rect, Area, areaBetween, Transform
+from .vectorUtil import FORWARD, LEFT, Rect, Area, addY, areaBetween, Transform
 from .block import Block
 from .interface import Interface
 
@@ -62,14 +62,17 @@ def placeList(itf: Interface, block_list: List[ivec3], block: Block, rotation: i
 
 
 def placeRectOutline(itf: Interface, rect: Rect, y: int, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
-    placeLine(itf, first=ivec3(0, y, 0), last=ivec3(rect.size.x - 1, y, 0),
+    transform = Transform(addY(rect.offset, y))
+    itf.transform.push(transform)
+    placeLine(itf, first=ivec3(0, 0, 0), last=ivec3(rect.size.x - 1, 0, 0),
               block=block, rotation=rotation, replace=replace)
-    placeLine(itf, first=ivec3(rect.size.x - 1, y, 0), last=ivec3(rect.size.x - 1, y, rect.size.y - 1),
+    placeLine(itf, first=ivec3(rect.size.x - 1, 0, 0), last=ivec3(rect.size.x - 1, 0, rect.size.y - 1),
               block=block, rotation=rotation, replace=replace)
-    placeLine(itf, first=ivec3(rect.size.x - 1, y, rect.size.y - 1), last=ivec3(0, y, rect.size.y - 1),
+    placeLine(itf, first=ivec3(rect.size.x - 1, 0, rect.size.y - 1), last=ivec3(0, 0, rect.size.y - 1),
               block=block, rotation=rotation, replace=replace)
-    placeLine(itf, first=ivec3(0, y, rect.size.y - 1), last=ivec3(0, y, 0),
+    placeLine(itf, first=ivec3(0, 0, rect.size.y - 1), last=ivec3(0, 0, 0),
               block=block, rotation=rotation, replace=replace)
+    itf.transform.pop(transform)
 
 
 def placeCheckeredCuboid(itf: Interface, first: ivec3, last: ivec3, block1: Block, block2: Block = Block("minecraft:air"), rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
@@ -88,6 +91,7 @@ def placeCheckeredArea(itf: Interface, area: Area, block1: Block, block2: Block 
                 k = (k + 1) % 2
                 itf.placeBlock(Transform(ivec3(x,y,z), rotation), block1 if k == 0 else block2, replace)
 
+
 def placeZStripedArea(itf: Interface, area: Area, block1: Block, block2: Block = Block("minecraft:air"), rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
     i = 0
     for x in range(area.begin.x, area.end.x):
@@ -99,6 +103,7 @@ def placeZStripedArea(itf: Interface, area: Area, block1: Block, block2: Block =
             for z in range(area.begin.z, area.end.z):
                 # k = (k + 1) % 2
                 itf.placeBlock(Transform(ivec3(x,y,z), rotation), block1 if k == 0 else block2, replace)
+
 
 def placeXStripedArea(itf: Interface, area: Area, block1: Block, block2: Block = Block("minecraft:air"), rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
     i = 0
