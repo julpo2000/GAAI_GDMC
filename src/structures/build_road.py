@@ -12,6 +12,10 @@ from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
 import matplotlib.pyplot as plt
 
+from util.util import stdoutToStderr
+with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
+    from gdpc import interface # Import interface for runCommand
+
 from mc.worldData import WorldData
 from structures.foundation import GroundExtendingFoundation
 from util.range import Range
@@ -71,6 +75,22 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         elif perp.y > 0: rotation = 1
         else: raise RuntimeError("This shouldn't happen")
         lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
+
+        # Place signs
+        itf.placeBlock(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)), Block("minecraft:spruce_wall_sign", facing='west'))
+
+        # Make sure everything is placed before we change NBT data
+        itf.sendBufferedBlocks()
+
+        # Change the NBT data of the sign using the data command to display road name and city name
+        # Calculate local coordinates 
+        sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
+        sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
+        # Road name
+        interface.runCommand(sign_command + " Text2 set value '{\"text\":\"" + str(road.name) + "\"}'")
+        #interface.runCommand(sign_command + " Text3 set value '{\"text\":\"" + str(road.name) + "\"}'")
+        print("Lamppost coords", Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-3), 0, -1)))
+
 
 
 
