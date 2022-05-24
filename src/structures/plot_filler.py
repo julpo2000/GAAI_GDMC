@@ -19,15 +19,15 @@ class PlotFiller:
         palette = self.random_palette()
 
         # change the blocks above to air if they are not already air
-        area_air = rect.toArea(1, 60).inner
+        area_air = rect.toArea(0, 60).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=itf.transform.translation)
         placeList(itf, blocks_to_replace, Block("air"))
 
-        area = rect.toArea(0, 1)
+        area = rect.toArea(-1, 1)
         placeArea(self.itf, area, palette)
         foundation = IndentedFoundation(Block("stone"), Block("stone_bricks"), "stone_brick_stairs")
-        foundation.build(self.itf, world_data, rect, - 1)
-        self.itf.transform.push(Transform(UP))
+        foundation.build(self.itf, world_data, rect, -2)
+
         self.generate_structures()
 
         for structure in self.structures:
@@ -35,8 +35,6 @@ class PlotFiller:
             self.itf.transform.push(Transform(addY(struct_rect.begin, 0)))
             struct_type.build(self.itf, Rect(ivec2(), struct_rect.size))
             self.itf.transform.pop(Transform(addY(struct_rect.begin, 0)))
-
-        self.itf.transform.pop(Transform(UP))
 
     def random_palette(self):
         palette = ["smooth_stone", "andesite", "polished_andesite", "stone_bricks", "stone", "cobblestone"]
