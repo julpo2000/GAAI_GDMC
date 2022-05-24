@@ -9,6 +9,8 @@ from typing import Optional, List, Tuple
 from mc.worldData import WorldData
 import numpy as np
 
+from names.generate_names import generate_streetname
+
 
 @dataclass
 class Plot:
@@ -105,6 +107,7 @@ class Road:
     id: int
     width: int
     road_pieces: List[RoadPiece] = field(default_factory=list)
+    name = generate_streetname()
 
     block_pallete = [
         # ["grass_block", "grass_path", "coarse_dirt"],
