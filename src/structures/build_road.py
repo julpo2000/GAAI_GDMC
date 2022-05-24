@@ -89,6 +89,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
         sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
         # Road name
+        # asynchronous execution since this took a long time during testing.
         with concurrent.futures.ThreadPoolExecutor() as executor:
             road_name_command = str(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
             city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City off\"}'")
@@ -97,7 +98,6 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
             executor.submit(interface.runCommand, road_name_command)
             executor.submit(interface.runCommand, city_off_command)
             executor.submit(interface.runCommand, city_name_command)
-        print("Lamppost coords", Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-3), 0, -1)))
 
 
 
