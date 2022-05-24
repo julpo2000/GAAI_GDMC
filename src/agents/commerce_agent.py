@@ -40,5 +40,6 @@ class CommerceAgent(Agent):
         if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
             # preference for commerce to be inside the wall
             score += abs(score)*0.5
+            score += 100
 
         return score
