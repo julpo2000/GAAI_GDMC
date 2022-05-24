@@ -1,5 +1,9 @@
-from fileinput import filename
+import os
 import pickle
+
+
+script_dir = os.path.dirname(os.path.realpath(__file__))
+
 
 def read_names(filename):
     with open(filename) as f:
@@ -27,7 +31,7 @@ def generate_table(names):
                     chance_table[previous_letter][letter] = 0
                 if '*' not in chance_table[previous_letter]:
                     chance_table[previous_letter]['*'] = 0
-                
+
                 chance_table[previous_letter][letter] += 1
                 chance_table[previous_letter]['*'] += 1
 
@@ -38,7 +42,7 @@ def generate_table(names):
 def names_to_table(filename):
     names = read_names(filename)
     chance_table = generate_table(names)
-    dictionary_file = open(f"{filename.split('.')[0]}.pkl", "wb")
+    dictionary_file = open(f"{script_dir}/{filename.split('.')[0]}.pkl", "wb")
     pickle.dump(chance_table, dictionary_file)
     dictionary_file.close()
 
