@@ -19,7 +19,7 @@ from structures.marketplace.marketplace import Marketplace
 from structures.wall import build_wall
 
 import concurrent.futures # asynchronous for buildHouse
-
+import copy
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
@@ -87,7 +87,10 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
 def build_houses_asynchronous(itf: Interface, world_data: WorldData, world: World):
     with concurrent.futures.ThreadPoolExecutor() as executor:
         for build in world.buildings:
-            input = [itf, world_data, world, build]
+            itf.sendBufferedBlocks()
+            new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
+            input = [new_itf, world_data, world, build]
+            new_itf.sendBufferedBlocks()
             executor.submit(build_single_house, input)    
 
 def build_single_house(input):
@@ -114,7 +117,7 @@ def build_single_house(input):
     rect = Rect(size=build.plot.rect.size)
     structure.build(itf, rect, world_data)
     itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
-
+    itf.sendBufferedBlocks()
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
