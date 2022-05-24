@@ -54,10 +54,10 @@ def generate_person():
     return f"{name} woonachtig te {city}, {street} {number}"
 
 def generate_streetname():
-    return generate_from_file("straatnamen", 14,5)
+    return generate_from_file("straatnamen", 15,6)
 
 def generate_cityname():
-    return generate_from_file("plaatsnamen", 14,6)
+    return generate_from_file("plaatsnamen", 15,6)
 
 if __name__ == '__main__':
     for i in range(100):
