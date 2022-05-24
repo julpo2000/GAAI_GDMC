@@ -38,5 +38,6 @@ class IndustryAgent(Agent):
         if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
             # preference for industry to be outside the wall
             score -= abs(score)*0.2
+            score -= 100
 
         return score
