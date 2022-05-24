@@ -1,4 +1,4 @@
-from gdpc.lookup import ARTIFICIAL, LEAVES
+from gdpc.lookup import ARTIFICIAL, LEAVES, VINES
 
 
 TREE_LOGS = ('minecraft:acacia_log', 'minecraft:birch_log',
@@ -7,7 +7,7 @@ TREE_LOGS = ('minecraft:acacia_log', 'minecraft:birch_log',
 
 MUSHROOM_BLOCKS = ('minecraft:mushroom_stem', 'minecraft:red_mushroom_block', 'minecraft:brown_mushroom_block')
 
-TREE_BLOCKS = TREE_LOGS + LEAVES + MUSHROOM_BLOCKS
+TREE_BLOCKS = TREE_LOGS + LEAVES + MUSHROOM_BLOCKS + VINES
 
 WATER_BLOCKS = ('minecraft:water', 'minecraft:ice', 'minecraft:frosted_ice',
                 'minecraft:blue_ice', 'minecraft:packed_ice')
