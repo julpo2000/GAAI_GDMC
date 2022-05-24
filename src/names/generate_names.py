@@ -39,7 +39,7 @@ def generate_full_name():
     return f"{first_name} {surname}".title()
     
 def generate_from_file(filename, max_length, min_length=2):
-    names_file = open(f"{filename}.pkl", "rb")
+    names_file = open(f"src/names/{filename}.pkl", "rb")
     names = pickle.load(names_file)
     name = None
     while not name or len(name) > max_length:
@@ -53,6 +53,9 @@ def generate_person():
     number = random.randint(1,99)
     return f"{name} woonachtig te {city}, {street} {number}"
 
+def generate_streetname():
+    return generate_from_file("straatnamen", 14,5)
+
 # Main
-for i in range(100):
-    print(generate_person())
+# for i in range(100):
+#     print(generate_person())
