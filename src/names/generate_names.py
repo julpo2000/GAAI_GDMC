@@ -1,5 +1,10 @@
+import os
 import pickle
 import random
+
+
+script_dir = os.path.dirname(os.path.realpath(__file__))
+
 
 def random_letter(chance_table, previous_letter=None):
     while previous_letter not in chance_table:
@@ -16,7 +21,7 @@ def generate_name_part(chance_table, min_length=2):
 
         if name[-1] == ' ':
             letter_range = 4 # Word boundaries are hard
-        
+
         if letter_range > len(name):
             letter_range = len(name)
         name += random_letter(chance_table, name[-letter_range:])
@@ -37,9 +42,9 @@ def generate_full_name():
         first_name = generate_from_file("vrouwenvoornamen", 12)
     surname = generate_from_file("achternamen", 14)
     return f"{first_name} {surname}".title()
-    
+
 def generate_from_file(filename, max_length, min_length=2):
-    names_file = open(f"names/{filename}.pkl", "rb")
+    names_file = open(f"{script_dir}/{filename}.pkl", "rb")
     names = pickle.load(names_file)
     name = None
     while not name or len(name) > max_length:
