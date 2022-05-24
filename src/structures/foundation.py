@@ -47,7 +47,7 @@ class GroundExtendingFoundation(ColumnWiseFoundation):
     def build_column(self, itf: Interface, world_data: WorldData, vec: ivec3):
         world_data_vec = world_data.to_map_space_3D(itf.transform, vec)
         block_name = world_data.surface_blocks[world_data_vec.x][world_data_vec.z]
-        if block_name == "minecraft:grass_block":
+        if block_name in ["minecraft:grass_block", "minecraft:water"]:
             block_name = "dirt"
         # Penetrate the ground to convert grass into dirt
         solid_foundation = SolidFoundation(Block(block_name), ground_penetration=1, always_penetrate=True)
