@@ -39,7 +39,7 @@ def generate_full_name():
     return f"{first_name} {surname}".title()
     
 def generate_from_file(filename, max_length, min_length=2):
-    names_file = open(f"src/names/{filename}.pkl", "rb")
+    names_file = open(f"names/{filename}.pkl", "rb")
     names = pickle.load(names_file)
     name = None
     while not name or len(name) > max_length:

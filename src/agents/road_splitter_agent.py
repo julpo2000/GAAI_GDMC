@@ -6,7 +6,7 @@ import numpy as np
 
 from agents.plot import RoadPiece
 from agents.road_extender_agent import RoadExtenderAgent
-from mc.vectorUtil import distance, distance2, line_to_pixels, to_basis_vector, perpendicular
+from mc.vectorUtil import distance, distance2, line_to_pixels, to_basis_vector, perpendicular, l1Distance
 
 from util.polar_coords import PolarCoords
 
@@ -107,7 +107,7 @@ class RoadSplitterAgent(RoadAgent):
     def dist_to_nearest_split(self, split):
         nearest = math.inf
         for s in self.splits:
-            dist = abs(s.x - split.x)**2 + abs(s.y - split.y)
+            dist = l1Distance(s, split)
             if dist < nearest:
                 nearest = dist
         return nearest
