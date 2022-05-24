@@ -45,7 +45,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
     perp = perpendicular(road_direction)
     road_straight_points = line_to_pixels(Range(roadpiece.nodes[0], roadpiece.nodes[1]))
     for i in range(3, len(road_straight_points)-3):
-        if i % 15 != 0: # Lamp post frequency
+        if i % 18 != 0: # Lamp post frequency
             continue
         point = road_straight_points[i]
 
