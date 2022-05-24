@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-
 import os
-
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import Rect, Transform, addY
+from mc.vectorUtil import UP, Rect, Transform, addY
+from structures.furniture.bed import Bed
+from structures.furniture.clock import Clock
+from structures.furniture.kitchen import Kitchen
+from structures.furniture.metal_workshop import MetalWorkshop
+from structures.furniture.piano import Piano
+from structures.furniture.shelf import Shelf
+from structures.furniture.table import Table
+from structures.furniture.workbench import Workbench
 from structures.sawmill.binded_logs import BindedLogs
 from structures.sawmill.saw import Saw
 from structures.sawmill.sawmill import Sawmill
-
-
 script_dir = os.path.dirname(os.path.realpath(__file__))
-
 
 def main():
     # get build area and start build interface
@@ -24,27 +27,41 @@ def main():
     
 
 def build_structure(itf):
-    itf.transform.push(Transform(ivec3(15,0,15)))
-    itf.transform.push(Transform(ivec3(), 3))
-
-    # structure = BindedLogs()
-    # rect = Rect(ivec2(0,0), ivec2(6,5))
-    # floorY = 4
-    # structure.build(itf, rect, floorY, "spruce")
-    # structure = Saw()
-    # itf.transform.push(Transform(ivec3(10,0,0)))
-    # rect = Rect(ivec2(0,0), ivec2(6,3))
-    # structure.build(itf, rect, floorY, "birch")
-
-    structure = Sawmill()
-    rect = Rect(ivec2(0,0), ivec2(15,15))
     floorY = 4
-    structure.build(itf, rect, floorY)
+    itf.transform.push(Transform(UP * floorY))
+
+    structure = Piano("spruce")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Shelf("oak")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Table("birch")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Workbench("dark_oak")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Clock("acacia")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Bed()
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+    
+    structure = MetalWorkshop()
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Kitchen()
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
 
 
 if __name__ == '__main__':
     main()
-
-
-# /setbuildarea ~ 1 ~ ~200 ~40 ~200
-# snakeviz cprofile/runtime_analysis.prof

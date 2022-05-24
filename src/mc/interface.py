@@ -13,6 +13,10 @@ with stdoutToStderr(): # GDPC outputting to stdout on import messes with some sc
 from .vectorUtil import Transform, Rect, areaBetween
 from .block import Block
 
+import requests
+from requests.exceptions import ConnectionError
+session = requests.Session()
+
 
 def getBuildArea():
     with stdoutToStderr():
@@ -23,6 +27,17 @@ def getBuildArea():
 def getWorldSlice(rect: Rect):
     assert isinstance(rect, Rect) # To protect from calling this with an Area
     return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
+
+
+def run_command(command):
+    """**Executes one or multiple minecraft commands (separated by newlines).**"""
+    print("running cmd " + command)
+    url = 'http://localhost:9000/command'
+    try:
+        response = session.post(url, bytes(command, "utf-8"))
+    except ConnectionError:
+        return "connection error"
+    return response.text
 
 
 class Interface:
