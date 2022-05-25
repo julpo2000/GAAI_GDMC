@@ -1,5 +1,6 @@
 import math
 import random
+from copy import deepcopy
 from operator import itemgetter
 
 from glm import ivec2
@@ -31,7 +32,7 @@ class PlotAgent(Agent):
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
 
     def step(self, _) -> None:
-        self.non_buildable_area.map += self.world.plot_map.map
+        self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
         self.non_buildable_area.map += self.world.wall_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map

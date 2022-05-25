@@ -9,8 +9,10 @@ MUSHROOM_BLOCKS = ('minecraft:mushroom_stem', 'minecraft:red_mushroom_block', 'm
 
 TREE_BLOCKS = TREE_LOGS + LEAVES + MUSHROOM_BLOCKS + VINES
 
-WATER_BLOCKS = ('minecraft:water', 'minecraft:ice', 'minecraft:frosted_ice',
-                'minecraft:blue_ice', 'minecraft:packed_ice')
+FROZEN_WATER = ('minecraft:ice', 'minecraft:frosted_ice', 'minecraft:blue_ice', 'minecraft:packed_ice')
+
+WATER_BLOCKS = ('minecraft:water',) + FROZEN_WATER
+
 
 MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
                   'minecraft:oak_planks', 'minecraft:acacia_planks',
@@ -21,5 +23,6 @@ MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
 
 
 AIR_BLOCKS = ('minecraft:air', 'minecraft:void_air', 'minecraft:cave_air')
+
 
 LAVA_BLOCKS = ('minecraft:lava', 'minecraft:magma_block')

@@ -4,7 +4,7 @@ from agents import world
 from agents.building import Building
 
 from mc.block import Block
-from mc.geometry import placeList
+from mc.geometry import placeList, placeArea
 from mc.interface import Interface
 from mc.vectorUtil import Rect, Transform, addY, Area
 from mc.worldData import WorldData
@@ -20,6 +20,7 @@ from structures.wall import build_wall
 
 import concurrent.futures # asynchronous for buildHouse
 import copy
+
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
@@ -37,6 +38,9 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
     print("building houses..")
     build_houses_asynchronous(itf, world_data, world)
+
+    print("building boats..")
+    build_boats(itf, world)
 
     itf.transform.pop(transform)
 
@@ -119,5 +123,16 @@ def build_single_house(input):
     itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
     itf.sendBufferedBlocks()
 
+
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
+
+
+def build_boats(itf, world):
+    for plot in world.water_plots:
+        height = plot.height
+
+        area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+        placeArea(itf, area,  Block("yellow_wool"))
+
+
