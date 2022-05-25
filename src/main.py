@@ -27,6 +27,7 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
+from misc.async_testing import async_vs_normal
 from prepare_build_area import prepare_build_area, remove_surface_lava
 from util.range import Range
 import time
@@ -160,6 +161,7 @@ def main():
 
 
 if __name__ == '__main__':
+    # async_vs_normal()
     main()
 
 
