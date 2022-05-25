@@ -49,7 +49,7 @@ class WaterPlotAgent(Agent):
 
         # try 50 times to find a good plot
         options = []
-        for i in range(5):
+        for i in range(50):
             new_plot, evaluation = self.find_plot()
             if new_plot:
                 options.append((new_plot, evaluation))
