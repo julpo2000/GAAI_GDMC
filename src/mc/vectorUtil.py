@@ -4,7 +4,7 @@ import numpy as np
 from scipy import ndimage
 import glm
 from glm import ivec2, ivec3, vec2, vec3
-
+import math
 from util.range import Range
 
 
@@ -436,3 +436,17 @@ def sum_of_rect(rect: Rect, array):
 def point_dist_to_non_zero(point: ivec2, array):
     idx = np.argwhere(array)
     return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
+
+
+def find_rectangles_in_array(array: np.array, exact_size: ivec2):
+    # expects array of 0's and 1's. returns list of Rects for which the array contain all 1's
+    kernel = np.ones(exact_size)
+    offset = [math.ceil(exact_size.x / 2) - 1, math.ceil(exact_size.y / 2) - 1]
+    output = ndimage.convolve(array, kernel, mode="constant", cval=0, origin=offset)
+    rect_locations = np.where(output == exact_size.x*exact_size.y)
+    rect_offsets = [ivec2(coord[0], coord[1]) for coord in list(zip(rect_locations[0], rect_locations[1]))]
+    return [Rect(offset=offset, size=exact_size) for offset in rect_offsets]
+
+
+
+
