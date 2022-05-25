@@ -1,0 +1,3 @@
+build area of 128*128.
+Original time for build house: 3.0219929218292236 seconds
+Asynchronous time for build house: 2.7410058975219727
