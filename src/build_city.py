@@ -1,9 +1,10 @@
 import random
 from glm import ivec3
+from agents import world
 from agents.building import Building
 
 from mc.block import Block
-from mc.geometry import placeList
+from mc.geometry import placeList, placeArea
 from mc.interface import Interface
 from mc.vectorUtil import Rect, Transform, addY, Area
 from mc.worldData import WorldData
@@ -16,6 +17,9 @@ from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.wall import build_wall
+
+import concurrent.futures # asynchronous for buildHouse
+import copy
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
@@ -33,7 +37,10 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     build_walls(itf, world_data, world)
 
     print("building houses..")
-    build_houses(itf, world_data, world)
+    build_houses_asynchronous(itf, world_data, world)
+
+    print("building boats..")
+    build_boats(itf, world)
 
     itf.transform.pop(transform)
 
@@ -81,6 +88,51 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         structure.build(itf, rect, world_data)
         itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
 
+def build_houses_asynchronous(itf: Interface, world_data: WorldData, world: World):
+    with concurrent.futures.ThreadPoolExecutor() as executor:
+        for build in world.buildings:
+            itf.sendBufferedBlocks()
+            new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
+            input = [new_itf, world_data, world, build]
+            new_itf.sendBufferedBlocks()
+            executor.submit(build_single_house, input)    
+
+def build_single_house(input):
+    itf = input[0]
+    world_data = input[1]
+    world = input[2]
+    build = input[3]
+    wood_types = world_data.trees
+
+    structure = None
+
+    wood = random.choice(wood_types) if wood_types else ""
+    if build.type is Building.Type.Industry:
+        structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
+    elif build.type is Building.Type.Commerce:
+        structure = Marketplace()
+    elif build.type is Building.Type.Farm:
+        structure = Farm()
+    else:
+        house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
+    if not structure:
+        return
+    itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
+    rect = Rect(size=build.plot.rect.size)
+    structure.build(itf, rect, world_data)
+    itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
+    itf.sendBufferedBlocks()
+
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
+
+
+def build_boats(itf, world):
+    for plot in world.water_plots:
+        height = plot.height
+
+        area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+        placeArea(itf, area,  Block("yellow_wool"))
+
+

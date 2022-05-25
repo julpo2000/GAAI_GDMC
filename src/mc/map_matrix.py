@@ -1,6 +1,6 @@
 from glm import ivec2
 import numpy as np
-
+import math
 from mc.vectorUtil import Rect
 
 
@@ -32,6 +32,8 @@ class NormalMappedMatrix:
 
     def point_dist_to_non_zero(self, point: ivec2):
         idx = np.argwhere(self.map)
+        if len(idx) == 0:
+            return math.inf
         return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
 
 

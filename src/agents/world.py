@@ -52,15 +52,21 @@ class World:
         self.plot_map = NormalMappedMatrix(build_rect)
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
+        self.water_plot_map = NormalMappedMatrix(build_rect)
         self.road_agents = []
 
         self.plots: List[Plot] = []
         self.roads: List[Road] = []
         self.walls: List[Wall] = []
+        self.water_plots: List[Plot] = []
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
         self.plot_map.set_rect(plot.rect, 1)
+
+    def add_water_plot(self, plot: Plot):
+        self.water_plots.append(plot)
+        self.water_plot_map.set_rect(plot.rect, 1)
 
     def remove_plot(self, plot_loc: ivec2):
         # find matching plot in plot list, remove and regenerate map

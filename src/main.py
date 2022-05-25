@@ -10,6 +10,7 @@ from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
 from agents.wall_agent import WallAgent
+from agents.water_plot_agent import WaterPlotAgent
 from build_city import build_city
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
 
@@ -71,7 +72,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
-        WallAgent(world)
+        WallAgent(world),
+        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8))
     ]
 
     blueprint_simulation = AgentSimulator(agents)
