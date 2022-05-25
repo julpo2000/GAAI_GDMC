@@ -46,6 +46,7 @@ class WaterPlotAgent(Agent):
 
         if len(self.possible_rects) < 10:
             print("not enough water around for water plots")
+            return
 
         # try 50 times to find a good plot
         options = []
