@@ -3,6 +3,7 @@ Wrappers around gdpc v5.0 that work with vectors
 """
 
 from typing import Optional, Union, List
+from dataclasses import dataclass
 from glm import ivec3
 from gdpc import geometry
 
@@ -11,29 +12,63 @@ from .block import Block
 from .interface import Interface
 
 
+# An explanation of why this is here:
+#
+# We wrap gdpc.interface with our own Interface class. We have several reasons for doing so, most
+# importantly to work with vectors and transforms. However, we also want to use some of
+# gdpc.geometry's functions to implement the vector-based geometry functions in this file, rather
+# than re-inventing the wheel. The functions from gdpc.geometry use gdpc.interface directly, so they
+# do not go through our wrapping Interface class.
+#
+# Initially, this was not a problem: we would just apply the transform of the passed Interface
+# manually and then call the functions from gdpc.geometry using the pre-transformed coordinates and
+# the Interface's underlying gdpc.interface.
+#
+# However, to implement some advanced features, we need to have a single point - under our control -
+# where all block placements pass through. That is, we want all block placements to go through
+# Interface.placeBlock(). To achieve this without having to re-implement the functions from
+# gdpc.geometry that we use, we use this class. What this class does, is act as if it is a
+# gdpc.interface class for all purposes needed by the gdpc.geometry functions (duck typing), while
+# it actually redirects all placeBlock calls to Interface.placeBlock.
+#
+# For this to work, we rely on internal implementation details of gdpc. Therefore, it is essential
+# that a specific version of gdpc is used (the one in requirements.txt).
+@dataclass
+class __HackedGDPCInterface():
+    interface: Interface
+
+    def placeBlock(self, x, y, z, block, replace=None, doBlockUpdates=-1, customFlags=-1):
+        self.interface.placeBlock(ivec3(x, y, z), block, replace)
+        return "0" # Indicates "no error" to gdpc.
+
+    def setBuffering(self, value, notify):
+        pass
+
+    def isBuffering(self): # pylint: disable=no-self-use
+        return True # No need to speak the truth here.
+
+
 def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
-    globalFirst = itf.transform * first
-    globalLast  = itf.transform * last
-    globalRotation = (rotation + itf.transform.rotation) % 4 # We cannot interpolate rotations, so we take only one
+    # We cannot interpolate rotations, so we take only one
+    globalRotation = (rotation + itf.transform.rotation) % 4
     geometry.placeLine(
-        globalFirst.x, globalFirst.y, globalFirst.z,
-        globalLast .x, globalLast .y, globalLast .z,
-        block.toString(globalRotation),
+        *first,
+        *last,
+        block.rotated(globalRotation),
         replace,
-        interface = itf.gdpcInterface
+        interface = __HackedGDPCInterface(itf)
     )
 
 
 def placeCuboid(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
-    globalFirst = itf.transform * first
-    globalLast  = itf.transform * last
-    globalRotation = (rotation + itf.transform.rotation) % 4 # We cannot interpolate rotations, so we take only one
+    # We cannot interpolate rotations, so we take only one
+    globalRotation = (rotation + itf.transform.rotation) % 4
     geometry.placeCuboid(
-        globalFirst[0], globalFirst[1], globalFirst[2],
-        globalLast [0], globalLast [1], globalLast [2],
-        block.toString(globalRotation),
+        *first,
+        *last,
+        block.rotated(globalRotation),
         replace, hollow,
-        interface = itf.gdpcInterface
+        interface = __HackedGDPCInterface(itf)
     )
 
 

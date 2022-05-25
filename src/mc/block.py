@@ -1,4 +1,5 @@
 from typing import Any, Union, Optional, List
+from copy import deepcopy
 from dataclasses import dataclass
 
 from .util import rotateXZaxisString, rotateXZfacingString
@@ -14,8 +15,18 @@ class Block:
 
 
     def rotate(self, rotation: int):
-        if not self.axis   is None: self.axis   = rotateXZaxisString    (self.axis,   rotation)
-        if not self.facing is None: self.facing = rotateXZfacingString  (self.facing, rotation)
+        if not self.axis   is None: self.axis   = rotateXZaxisString  (self.axis,   rotation)
+        if not self.facing is None: self.facing = rotateXZfacingString(self.facing, rotation)
+
+
+    def rotated(self, rotation: int):
+        return Block(
+            self.name,
+            None if self.axis   is None else rotateXZaxisString  (self.axis,   rotation),
+            None if self.facing is None else rotateXZfacingString(self.facing, rotation),
+            self.otherData,
+            self.needs_late_placement
+        )
 
 
     def toString(self, rotation: int = 0):
