@@ -50,11 +50,13 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
 def build_roads(itf: Interface, world_data: WorldData, world: World):
     # first place normal roads
-    for road in world.roads:
-        for roadpiece in road.road_pieces:
-            if roadpiece.is_bridge:
-                continue
-            build_road_piece(itf, world_data, road, roadpiece)
+    with concurrent.futures.ThreadPoolExecutor() as executor:
+        for road in world.roads:
+            for roadpiece in road.road_pieces:
+                if roadpiece.is_bridge:
+                    continue
+                new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
+                executor.submit(build_road_piece, new_itf, world_data, road, roadpiece)
 
     # place bridges
     for road in world.roads:

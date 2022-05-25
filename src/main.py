@@ -94,6 +94,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
 
     blueprint_simulation.run(50)
     structure_simulation.run(50)
+    time.sleep(0.1)
     print("agents are done simulating..")
 
     return world

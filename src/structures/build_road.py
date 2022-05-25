@@ -99,6 +99,8 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
             executor.submit(interface.runCommand, city_off_command)
             executor.submit(interface.runCommand, city_name_command)
 
+    itf.sendBufferedBlocks()
+
 
 
 
