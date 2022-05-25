@@ -40,7 +40,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         # very simple tunnel mechanic
         roof_area = Area(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(roof_area)
-        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS, inverse=True)
+        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + ("minecraft:snow",), inverse=True)
         placeList(itf, blocks_to_replace2, Block("stone_bricks"))
 
     # Place lamp posts. TODO: perhaps this should be done at the planning stage.
@@ -130,12 +130,8 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
     half_length = len(main_sequence_pixels) // 2
     max_height = half_length*slope + 1
     bridge_coefficient = max_height/(half_length**2)
-    print("half length: ", half_length, " max height: ", max_height, " bridge coeficient: ", bridge_coefficient)
 
     middle_pixel = main_sequence_pixels[half_length]
-    print("road vector: ", road_vector)
-    print("perp vector: ", perpendicular(road_vector))
-    print("total: ", middle_pixel + (perpendicular(road_vector) / max(road_vector)))
 
     center_line = [middle_pixel + i*perpendicular(road_vector) / max(road_vector) for i in range(-2, 3)]
 
@@ -147,9 +143,7 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
 
     for px in locations:
         min_distance = max(1, min(distance(dropY(px), node) for node in center_line))
-        print(min_distance)
         added_height = max(0, max_height - bridge_coefficient*min_distance**2)
-        print(added_height)
         if added_height > 0:
             block = Block("oak_planks")
         else:
