@@ -16,6 +16,7 @@ class RoadAgent(Agent):
 
     def collides(self, road_pixels: List[ivec2], bulldoze=False):
         collision_count = 0
+        buildings_to_destroy = []
         for px in road_pixels:
 
             if self.world.road_map.map[px.x, px.y] > 0 or self.world.wall_map.map[px.x, px.y] > 0:
@@ -28,15 +29,29 @@ class RoadAgent(Agent):
             if collision_count > max_overlap*len(road_pixels):
                 return True
 
+            # don't build over existing structures
             if self.world.world_data.structure_map[px.x, px.y] > 0:
+                return True
+
+            # don't build over boats
+            if self.world.water_plot_map.map[px.x, px.y] > 0:
+                return True
+
+            # don't build over decorations
+            if self.world.decoration_plot_map.map[px.x, px.y] > 0:
                 return True
 
             if self.world.plot_map.get(px) > 0:
                 if not bulldoze:
                     return True
                 else:
-                    print("bulldozing building(s)")
-                    self.world.remove_plot(px)
+                    buildings_to_destroy.append(px)
+
+        if len(buildings_to_destroy) > 0:
+            print("bulldozing building(s)")
+
+        for building in buildings_to_destroy:
+            self.world.remove_plot(building)
 
         return False
 

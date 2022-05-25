@@ -8,6 +8,7 @@ from glm import ivec2
 import numpy as np
 from scipy import ndimage
 
+from agents.wall_agent import WALL_STEP
 from mc.map_matrix import NormalMappedMatrix
 from mc.static_block_lists import FROZEN_WATER
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
@@ -30,7 +31,7 @@ class WaterPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
 
     def step(self, n) -> None:
-        if n % 3 != 0:
+        if n % 3 != 0 or n < WALL_STEP + 1:
             return
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
@@ -45,7 +46,8 @@ class WaterPlotAgent(Agent):
         self.possible_rects = find_rectangles_in_array(buildable_water, exact_size=self.exact_plot_size) +\
                               find_rectangles_in_array(buildable_water, exact_size=ivec2(self.exact_plot_size.y, self.exact_plot_size.x))
 
-        if len(self.possible_rects) < 5:
+        # only place boats if there is plenty of room for multiple boats, weighted against over-boat-population
+        if len(self.possible_rects) < 5 + 4*len(self.world.water_plots):
             print("not enough water around for water plots")
             return
 

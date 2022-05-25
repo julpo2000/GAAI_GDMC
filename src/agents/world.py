@@ -53,12 +53,15 @@ class World:
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
+        self.decoration_plot_map = NormalMappedMatrix(build_rect)
+
         self.road_agents = []
 
         self.plots: List[Plot] = []
         self.roads: List[Road] = []
         self.walls: List[Wall] = []
         self.water_plots: List[Plot] = []
+        self.decoration_plots: List[Plot] = []
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
@@ -67,6 +70,10 @@ class World:
     def add_water_plot(self, plot: Plot):
         self.water_plots.append(plot)
         self.water_plot_map.set_rect(plot.rect, 1)
+
+    def add_decoration_plot(self, plot: Plot):
+        self.decoration_plots.append(plot)
+        self.decoration_plot_map.set_rect(plot.rect, 1)
 
     def remove_plot(self, plot_loc: ivec2):
         # find matching plot in plot list, remove and regenerate map
@@ -81,7 +88,7 @@ class World:
         if self.plot_map.get(plot_loc) == 0:
             return True
         else:
-            print("yo wtf?")
+            print("yo wtf? remove_plot()")
 
     def regenerate_plot_map(self):
         self.plot_map = NormalMappedMatrix(self.build_rect)

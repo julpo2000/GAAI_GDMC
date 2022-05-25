@@ -42,6 +42,9 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building boats..")
     build_boats(itf, world)
 
+    print("building decorations..")
+    build_decorations(itf, world)
+
     itf.transform.pop(transform)
 
 
@@ -136,3 +139,9 @@ def build_boats(itf, world):
         placeArea(itf, area,  Block("yellow_wool"))
 
 
+def build_decorations(itf, world):
+    for plot in world.decoration_plots:
+        height = plot.height
+
+        area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+        placeArea(itf, area,  Block("purple_wool"))

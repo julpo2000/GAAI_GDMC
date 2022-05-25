@@ -6,6 +6,7 @@ from typing import List
 import argparse
 from glm import ivec2, ivec3
 
+from agents.decoration_plot_agent import DecorationPlotAgent
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
@@ -74,7 +75,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world),
-        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8))
+        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
+        DecorationPlotAgent(world, exact_plot_size=ivec2(6, 6))
     ]
 
     blueprint_simulation = AgentSimulator(agents)

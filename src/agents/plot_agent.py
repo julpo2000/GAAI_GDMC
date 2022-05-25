@@ -35,6 +35,8 @@ class PlotAgent(Agent):
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
         self.non_buildable_area.map += self.world.wall_map.map
+        self.non_buildable_area.map += self.world.water_plot_map.map
+        self.non_buildable_area.map += self.world.decoration_plot_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map
 
         # try 100 times to find a good plot
