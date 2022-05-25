@@ -12,7 +12,7 @@ from .block import Block
 from .interface import Interface
 
 
-# An explanation of why this is here:
+# An explanation of why this class is here:
 #
 # We wrap gdpc.interface with our own Interface class. We have several reasons for doing so, most
 # importantly to work with vectors and transforms. However, we also want to use some of
@@ -21,24 +21,28 @@ from .interface import Interface
 # do not go through our wrapping Interface class.
 #
 # Initially, this was not a problem: we would just apply the transform of the passed Interface
-# manually and then call the functions from gdpc.geometry using the pre-transformed coordinates and
-# the Interface's underlying gdpc.interface.
+# manually and then call the functions from gdpc.geometry using the pre-transformed coordinates,
+# pre-stringified block and the Interface's underlying gdpc.interface.
 #
 # However, to implement some advanced features, we need to have a single point - under our control -
 # where all block placements pass through. That is, we want all block placements to go through
-# Interface.placeBlock(). To achieve this without having to re-implement the functions from
-# gdpc.geometry that we use, we use this class. What this class does, is act as if it is a
-# gdpc.interface class for all purposes needed by the gdpc.geometry functions (duck typing), while
-# it actually redirects all placeBlock calls to Interface.placeBlock.
+# Interface. To achieve this without having to re-implement the functions from gdpc.geometry that we
+# use, we use this class. What this class does, is act as if it is a gdpc.interface class for all
+# purposes needed by the gdpc.geometry functions (duck typing), while it actually redirects all
+# placeBlock calls to Interface.
 #
 # For this to work, we rely on internal implementation details of gdpc. Therefore, it is essential
 # that a specific version of gdpc is used (the one in requirements.txt).
+#
+# For performance reasons, we still manually apply the transform of the passed Interface and
+# manually stringify blocks in the wrapping geometry functions. This way, we only have to do so for
+# the corner blocks of the geometrical areas, rather than all of them.
 @dataclass
 class __HackedGDPCInterface():
     interface: Interface
 
     def placeBlock(self, x, y, z, block, replace=None, doBlockUpdates=-1, customFlags=-1):
-        self.interface.placeBlock(ivec3(x, y, z), block, replace)
+        self.interface.placeStringGlobal(ivec3(x, y, z), block, replace)
         return "0" # Indicates "no error" to gdpc.
 
     def setBuffering(self, value, notify):
@@ -49,24 +53,28 @@ class __HackedGDPCInterface():
 
 
 def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
+    globalFirst = itf.transform * first
+    globalLast  = itf.transform * last
     # We cannot interpolate rotations, so we take only one
     globalRotation = (rotation + itf.transform.rotation) % 4
     geometry.placeLine(
-        *first,
-        *last,
-        block.rotated(globalRotation),
+        globalFirst.x, globalFirst.y, globalFirst.z,
+        globalLast .x, globalLast .y, globalLast .z,
+        block.toString(globalRotation),
         replace,
         interface = __HackedGDPCInterface(itf)
     )
 
 
 def placeCuboid(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
+    globalFirst = itf.transform * first
+    globalLast  = itf.transform * last
     # We cannot interpolate rotations, so we take only one
     globalRotation = (rotation + itf.transform.rotation) % 4
     geometry.placeCuboid(
-        *first,
-        *last,
-        block.rotated(globalRotation),
+        globalFirst.x, globalFirst.y, globalFirst.z,
+        globalLast .x, globalLast .y, globalLast .z,
+        block.toString(globalRotation),
         replace, hollow,
         interface = __HackedGDPCInterface(itf)
     )

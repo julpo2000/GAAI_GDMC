@@ -95,6 +95,28 @@ class Interface:
     def globalToLocal(self, t: Transform):
         return self.transform.invCompose(t)
 
+
+    def placeStringGlobal(
+        self,
+        position:     ivec3,
+        block_string: str,
+        replace:      Optional[Union[str, List[str]]] = None,
+    ):
+        with stdoutToStderr():
+            self.gdpcInterface.placeBlock(position.x, position.y, position.z, block_string, replace)
+
+
+    def placeBlockGlobal(
+        self,
+        position: ivec3,
+        rotation: int,
+        block:    Block,
+        replace:  Optional[Union[str, List[str]]] = None,
+    ):
+        with stdoutToStderr():
+            self.placeStringGlobal(position, block.toString(rotation), replace)
+
+
     def placeBlock(
         self,
         t:       Union[Transform, ivec3],
@@ -103,15 +125,12 @@ class Interface:
     ):
         if isinstance(t, ivec3): t = Transform(t)
         gt = self.localToGlobal(t)
-        with stdoutToStderr():
-            self.gdpcInterface.placeBlock(
-                gt.translation.x, gt.translation.y, gt.translation.z,
-                block.toString(gt.rotation),
-                replace
-            )
+        self.placeBlockGlobal(gt.translation, gt.rotation, block, replace)
+
 
     def sendBufferedBlocks(self, retries = 5):
         with stdoutToStderr():
             self.gdpcInterface.sendBlocks(retries=retries)
+
 
     # TODO: if need be, we can wrap gdpcInterface.getBlock() as well.
