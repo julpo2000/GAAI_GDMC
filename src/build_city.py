@@ -1,5 +1,7 @@
 import random
-from glm import ivec3
+from glm import ivec2, ivec3
+import interface
+from numpy import place
 from agents import world
 from agents.building import Building
 
@@ -20,6 +22,10 @@ from structures.wall import build_wall
 
 import concurrent.futures # asynchronous for buildHouse
 import copy
+import time
+from util.util import stdoutToStderr
+with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
+    from gdpc import interface as interface_gdpc# Import interface for runCommand
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
@@ -36,6 +42,7 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     build_walls(itf, world_data, world)
 
     print("building houses..")
+    #build_houses_speedtest(itf, world_data, world)
     build_houses_asynchronous(itf, world_data, world)
 
     itf.transform.pop(transform)
@@ -118,6 +125,67 @@ def build_single_house(input):
     structure.build(itf, rect, world_data)
     itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
     itf.sendBufferedBlocks()
+
+def build_houses_speedtest(itf: Interface, world_data: WorldData, world: World):
+    # clear_build_area_superflat(itf, world_data, world)
+    # itf.sendBufferedBlocks()
+     
+    # original test
+    new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
+
+    start_time = time.time()
+
+    build_houses(new_itf, world_data, world)
+    new_itf.sendBufferedBlocks()
+    
+    stop_time = time.time()
+    print("Total time for original: ", stop_time-start_time)
+    
+    # clear_build_area_superflat(new_itf, world_data, world) # reset area
+    # new_itf.sendBufferedBlocks()
+
+    # time.sleep(10)
+    x1, _, z1, x2, _, z2 = build_area = interface_gdpc.requestBuildArea()
+    interface_gdpc.setBuildArea(x1=x1+350, z1=z1, x2=x2+350, y1=0, y2=256, z2=z2)
+
+    # asynchronous test
+    newer_itf = Interface(copy.deepcopy(itf.transform) @ Transform(translation=ivec3(350, 0, 0)), buffering=True)
+
+    start_time = time.time()
+
+    build_houses_asynchronous(newer_itf, world_data, world)
+    newer_itf.sendBufferedBlocks()
+    
+    stop_time = time.time()
+    print("Total time for asynchronous: ", stop_time-start_time)
+
+
+def clear_build_area_superflat(itf: Interface, world_data: WorldData, world: World):
+    # replace build blocks so we can build the exact city again
+    # only works for superflat
+    blocks_to_check = []
+    blocks_to_replace = []
+    # clear area
+    for y in range(4, 30):
+        for x in range(world_data.build_rect.size.x):
+            for z in range(world_data.build_rect.size.y):
+                blocks_to_check.append(ivec3(x,y,z))
+    
+    blocks_to_replace = world_data.get_non_air_blocks(blocks_to_check = blocks_to_check)
+    placeList(itf, blocks_to_replace, Block("air"))
+    blocks_to_replace.clear()
+
+    itf.sendBufferedBlocks()
+    
+    # # replace path with grass
+    blocks_to_replace.clear()
+    y = 3
+    for x in range(world_data.build_rect.size.x):
+        for z in range(world_data.build_rect.size.y):
+            blocks_to_replace.append(ivec3(x,y,z))
+    placeList(itf, blocks_to_replace, Block("grass_block"))
+    
+
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
