@@ -14,6 +14,8 @@ from structures.furniture.workbench import Workbench
 from structures.sawmill.binded_logs import BindedLogs
 from structures.sawmill.saw import Saw
 from structures.sawmill.sawmill import Sawmill
+from structures.statue.statue import Statue
+from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
 def main():
@@ -23,10 +25,49 @@ def main():
     itf = Interface(buffering=True)
     area_start = addY(build_rect.begin, 0)
     itf.transform.push(Transform(area_start))
-    build_structure(itf)
-    
+    # test_furniture(itf)
+    # test_statue_objects(itf)
+    test_statues(itf)
 
-def build_structure(itf):
+def test_statues(itf):
+    floorY = 4
+    itf.transform.push(Transform(UP * floorY))
+
+    for i in range(20):
+        structure = Statue("spruce")
+        structure.build(itf)
+        itf.transform.push(Transform(ivec3(0,0,7)))
+
+    
+def test_statue_objects(itf):
+    floorY = 4
+    itf.transform.push(Transform(UP * floorY))
+
+    structure = Shield("spruce")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = HandheldLantern()
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Sword("granite")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = Hoe("polished_blackstone")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = StoneTorch("diorite")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+    structure = WarBanner("birch")
+    structure.build(itf)
+    itf.transform.push(Transform(ivec3(0,0,4)))
+
+def test_furniture(itf):
     floorY = 4
     itf.transform.push(Transform(UP * floorY))
 
