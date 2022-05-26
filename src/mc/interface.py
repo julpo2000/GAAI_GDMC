@@ -45,7 +45,7 @@ class Interface:
     def __init__(
         self,
         transform   = Transform(),
-        buffering   = False,
+        buffering   = True,
         bufferLimit = 1024,
         caching     = False,
         cacheLimit  = 8192,
