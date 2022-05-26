@@ -134,8 +134,7 @@ class Interface:
         block:    Block,
         replace:  Optional[Union[str, List[str]]] = None,
     ):
-        with stdoutToStderr():
-            self.placeStringGlobal(position, block.toString(rotation), block.nbt, replace)
+        self.placeStringGlobal(position, block.toString(rotation), block.nbt, replace)
 
 
     def placeBlock(
