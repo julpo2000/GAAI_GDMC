@@ -83,11 +83,12 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
 
         # Make sure everything is placed before we change NBT data
         itf.sendBufferedBlocks()
+        itf.awaitBufferFlushes()
 
         # Change the NBT data of the sign using the data command to display road name and city name
-        # Calculate local coordinates 
+        # Calculate local coordinates
         sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
-        sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
+        sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z)
         # Road name
         # asynchronous execution since this took a long time during testing.
         with concurrent.futures.ThreadPoolExecutor() as executor:

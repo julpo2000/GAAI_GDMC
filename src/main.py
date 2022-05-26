@@ -149,6 +149,7 @@ def main():
         # build everything :)
         build_city(itf, world_data, world)
     itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     print("Total time: " + str(time.time() - start) + " seconds")
 
