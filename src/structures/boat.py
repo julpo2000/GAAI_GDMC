@@ -11,6 +11,7 @@ from gdpc.lookup import COLORS
 from structures.furniture.small_objects import Lighting
 
 class Boat:
+    SIZE_MAX = ivec2(8, 2)
 
     def __init__(self, wood):
         self.wood = wood
@@ -50,11 +51,11 @@ class Boat:
             main_block = Block(f"{self.wood}_planks")
         else:
             main_block = Block(f"stripped_{self.wood}_log", axis="x")
-            
+
 
         self.itf.placeBlock(ivec3(), main_block)
         if supports_light:
-            self.build_light_or_air()   
+            self.build_light_or_air()
 
         return self.build_deck_section_sides(needs_sides)
 
@@ -79,7 +80,7 @@ class Boat:
         self.itf.placeBlock(BACK, side_block)
         side_block.facing = "south"
         self.itf.placeBlock(FORWARD, side_block)
-        
+
 
     def build_light_or_air(self, disable_air: bool = False):
         if disable_air or np.random.uniform() < 0.8:
@@ -116,10 +117,3 @@ class Boat:
         self.itf.transform.push(Transform(UP * (mast_height + sail_height)))
         self.build_light_or_air(disable_air=True)
         self.itf.transform.pop(Transform(UP * (mast_height + sail_height)))
-
-
-
-    
-
-        
-

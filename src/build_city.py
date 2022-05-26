@@ -3,7 +3,7 @@ import random
 from mc.block import Block
 from mc.geometry import placeArea
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY
+from mc.vectorUtil import Rect, Transform, addY, centeredSubRectOffset
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -101,7 +101,9 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         wood_type = "oak" if world_data.wood_types is None else random.choice(world_data.wood_types)
         boat = Boat(wood_type)
 
-        transform = toHorizontalTransform(plot.rect, plot.height+1)
+        t1, size = toHorizontalTransform(plot.rect, plot.height+1)
+        t2 = Transform(addY((size - Boat.SIZE_MAX)/2))
+        transform = t1 @ t2
         itf.transform.push(transform)
         boat.build(itf)
         itf.transform.pop(transform)

@@ -18,7 +18,7 @@ def toHorizontalTransform(rect: Rect, y: int = 0):
     else:
         rotation_candidates = [0,1,2,3]
     rotation = random.choice(rotation_candidates)
-    return rotatedAreaTransform(rect.toArea(y), rotation)
+    return rotatedAreaTransform(rect.toArea(y), rotation), rotateSize2D(rect.size, rotation)
 
 
 def doorToBottomTransform(rect: Rect, doorPosition: ivec2, y: int = 0):
