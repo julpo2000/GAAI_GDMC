@@ -23,7 +23,7 @@ class WorldData:
     heightmap: np.ndarray = field(init=False)
 
     biomes: List[str] = field(init=False)
-    trees: List[str] = field(init=False)
+    wood_types: List[str] = field(init=False)
     city_name: str = generate_cityname()
 
     surface_blocks: List[List[str]] = field(init=False)
@@ -68,7 +68,7 @@ class WorldData:
         x1, z1, dx, dz = self.world_slice.rect
         surface_blocks = [[0]*dz for i in range(dx)]
         self.tree_map = np.zeros((dx, dz))
-        self.trees = []
+        self.wood_types = []
 
         for x in range(dx):
             for z in range(dz):
@@ -76,13 +76,13 @@ class WorldData:
 
                 if surface_blocks[x][z] in TREE_BLOCKS:
                     self.tree_map[x, z] = 1
-                    self.trees.append(surface_blocks[x][z])
+                    self.wood_types.append(surface_blocks[x][z].partition(":")[2].rpartition("_")[0])
 
                     while surface_blocks[x][z] in (TREE_BLOCKS + ('minecraft:air',)):
                         self.heightmap[x][z] -= 1
                         surface_blocks[x][z] = self.world_slice.getBlockAt(x1 + x, self.heightmap[x][z] - 1, z1 + z)
 
-        self.trees = list(set(self.trees))
+        self.wood_types = list(set(self.wood_types))
         return surface_blocks
 
     def __generate_feature_maps(self):

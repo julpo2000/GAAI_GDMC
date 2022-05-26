@@ -63,12 +63,12 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
     # for plot in world.plots:
     #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
 
-    wood_types = world_data.trees
+    wood_types = world_data.wood_types
 
     for build in world.buildings:
         structure = None
 
-        wood = random.choice(wood_types) if wood_types else ""
+        wood_type = random.choice(wood_types) if wood_types else ""
 
         if build.type is Building.Type.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
@@ -77,7 +77,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif build.type is Building.Type.Farm:
             structure = Farm()
         else:
-            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
+            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood_type)
 
         if not structure:
             continue
@@ -92,7 +92,7 @@ def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
 
 
-def build_boats(itf, world):
+def build_boats(itf: Interface, world: World):
     for plot in world.water_plots:
         height = plot.height
 
@@ -100,7 +100,7 @@ def build_boats(itf, world):
         placeArea(itf, area,  Block("yellow_wool"))
 
 
-def build_decorations(itf, world):
+def build_decorations(itf: Interface, world: World):
     for plot in world.decoration_plots:
         height = plot.height
 

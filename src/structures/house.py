@@ -83,19 +83,19 @@ def build_default(
     doorX:      int,
     wood:       str
 ):
-    if wood == 'minecraft:oak_log':
+    if wood == "oak":
         substitutions = OAK
         floor_block = Block("oak_planks")
-    elif wood == 'minecraft:birch_log':
+    elif wood == "birch":
         substitutions = BIRCH
         floor_block = Block("birch_planks")
-    elif wood == 'minecraft:jungle_log':
+    elif wood == "jungle":
         substitutions = JUNGLE
         floor_block = Block("jungle_planks")
-    elif wood == 'minecraft:acacia_log':
+    elif wood == "acacia":
         substitutions = ACACIA
         floor_block = Block("acacia_planks")
-    elif wood == 'minecraft:dark_oak_log':
+    elif wood == "dark_oak":
         substitutions = DARK_OAK
         floor_block = Block("dark_oak_planks")
     else:
