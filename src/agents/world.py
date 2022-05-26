@@ -53,7 +53,6 @@ class World:
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
-        self.decoration_plot_map = NormalMappedMatrix(build_rect)
 
         self.road_agents = []
 
@@ -73,7 +72,7 @@ class World:
 
     def add_decoration_plot(self, plot: Plot):
         self.decoration_plots.append(plot)
-        self.decoration_plot_map.set_rect(plot.rect, 1)
+        self.plot_map.set_rect(plot.rect, 1)
 
     def remove_plot(self, plot_loc: ivec2):
         # find matching plot in plot list, remove and regenerate map
@@ -85,6 +84,11 @@ class World:
                 self.plots.remove(plot)
                 self.regenerate_plot_map()
 
+        for plot in self.decoration_plots:
+            if plot_loc in plot.rect.inner:
+                self.decoration_plots.remove(plot)
+                self.regenerate_plot_map()
+
         if self.plot_map.get(plot_loc) == 0:
             return True
         else:
@@ -94,6 +98,9 @@ class World:
         self.plot_map = NormalMappedMatrix(self.build_rect)
 
         for plot in self.plots:
+            self.plot_map.set_rect(plot.rect, 1)
+
+        for plot in self.decoration_plots:
             self.plot_map.set_rect(plot.rect, 1)
 
     def generate_coords(self, size: int):

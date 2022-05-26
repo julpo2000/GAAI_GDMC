@@ -37,10 +37,6 @@ class RoadAgent(Agent):
             if self.world.water_plot_map.map[px.x, px.y] > 0:
                 return True
 
-            # don't build over decorations
-            if self.world.decoration_plot_map.map[px.x, px.y] > 0:
-                return True
-
             if self.world.plot_map.get(px) > 0:
                 if not bulldoze:
                     return True
