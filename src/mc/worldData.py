@@ -83,6 +83,7 @@ class WorldData:
                         surface_blocks[x][z] = self.world_slice.getBlockAt(x1 + x, self.heightmap[x][z] - 1, z1 + z)
 
         self.wood_types = list(set(self.wood_types))
+        self.wood_types = [wood for wood in self.wood_types if not "mushroom" in wood]
         return surface_blocks
 
     def __generate_feature_maps(self):
