@@ -61,6 +61,8 @@ class World:
         self.walls: List[Wall] = []
         self.water_plots: List[Plot] = []
         self.decoration_plots: List[Plot] = []
+        self.extra_plots: List[Plot] = []
+
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
@@ -72,6 +74,10 @@ class World:
 
     def add_decoration_plot(self, plot: Plot):
         self.decoration_plots.append(plot)
+        self.plot_map.set_rect(plot.rect, 1)
+
+    def add_extra_plot(self, plot: Plot):
+        self.extra_plots.append(plot)
         self.plot_map.set_rect(plot.rect, 1)
 
     def remove_plot(self, plot_loc: ivec2):
@@ -89,6 +95,11 @@ class World:
                 self.decoration_plots.remove(plot)
                 self.regenerate_plot_map()
 
+        for plot in self.extra_plots:
+            if plot_loc in plot.rect.inner:
+                self.extra_plots.remove(plot)
+                self.regenerate_plot_map()
+
         if self.plot_map.get(plot_loc) == 0:
             return True
         else:
@@ -97,10 +108,7 @@ class World:
     def regenerate_plot_map(self):
         self.plot_map = NormalMappedMatrix(self.build_rect)
 
-        for plot in self.plots:
-            self.plot_map.set_rect(plot.rect, 1)
-
-        for plot in self.decoration_plots:
+        for plot in self.plots + self.decoration_plots + self.extra_plots:
             self.plot_map.set_rect(plot.rect, 1)
 
     def generate_coords(self, size: int):

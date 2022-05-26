@@ -7,6 +7,7 @@ import argparse
 from glm import ivec2, ivec3
 
 from agents.decoration_plot_agent import DecorationPlotAgent
+from agents.extra_buildings_plot_agent import ExtraBuildingsPlotAgent
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
@@ -62,10 +63,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
     world = World(build_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location()
 
-    road_length = Range(15, 30)
+    road_length = Range(20, 30)
     min_road_eval = -1
     agents: List[Agent] = [
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=15,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
@@ -76,7 +77,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world),
         WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
-        DecorationPlotAgent(world, exact_plot_size=ivec2(6, 6))
+        DecorationPlotAgent(world, exact_plot_size=ivec2(6, 6)),
+        ExtraBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9))
     ]
 
     blueprint_simulation = AgentSimulator(agents)
