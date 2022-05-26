@@ -1,5 +1,7 @@
 import random
 
+import numpy as np
+
 from mc.block import Block
 from mc.geometry import placeArea
 from mc.interface import Interface
@@ -17,6 +19,7 @@ from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
+from structures.trees.cypres import Cypres
 from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toHorizontalTransform
 from structures.wall import build_wall
 
@@ -109,11 +112,13 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 def build_decorations(itf: Interface, world_data: WorldData, world: World):
     for plot in world.decoration_plots:
-        # Just statues for now
-        statue = Statue(get_random_wood_type(world_data))
+        if np.random.uniform() < 0.3:
+            deco = Statue(get_random_wood_type(world_data))
+        else:
+            deco = Cypres(get_random_wood_type(world_data))
 
         # TODO: maybe rotate them towards the center of the city instead?
-        transform = toFittingRotationCenterTransform(plot.rect, Statue.SIZE, plot.height)
+        transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
         itf.transform.push(transform)
-        statue.build(itf)
+        deco.build(itf)
         itf.transform.pop(transform)
