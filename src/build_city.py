@@ -5,12 +5,13 @@ from agents.building import Building
 from mc.block import Block
 from mc.geometry import placeList, placeArea
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, Area
+from mc.vectorUtil import Rect, Transform, addY, Area, rotatedAreaTransform
 from mc.worldData import WorldData
 from agents.world import World
 from prepare_build_area import prepare_build_area
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
+from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
 from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
@@ -36,7 +37,7 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     build_houses(itf, world_data, world)
 
     print("building boats..")
-    build_boats(itf, world)
+    build_boats(itf, world_data, world)
 
     print("building decorations..")
     build_decorations(itf, world)
@@ -92,12 +93,23 @@ def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map)
 
 
-def build_boats(itf: Interface, world: World):
+def build_boats(itf: Interface, world_data: WorldData, world: World):
     for plot in world.water_plots:
-        height = plot.height
+        wood_type = "oak" if world_data.wood_types is None else random.choice(world_data.wood_types)
+        boat = Boat(wood_type)
 
-        area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
-        placeArea(itf, area,  Block("yellow_wool"))
+        if plot.rect.size.x > plot.rect.size.y:
+            rotation_candidates = [0,2]
+        elif plot.rect.size.x < plot.rect.size.y:
+            rotation_candidates = [1,3]
+        else:
+            rotation_candidates = [0,1,2,3]
+        rotation = random.choice(rotation_candidates)
+
+        transform = rotatedAreaTransform(plot.rect.toArea(plot.height+1), rotation)
+        itf.transform.push(transform)
+        boat.build(itf)
+        itf.transform.pop(transform)
 
 
 def build_decorations(itf: Interface, world: World):
