@@ -30,7 +30,8 @@ def generate_table(names):
                 if  letter not in chance_table[previous_letter]:
                     chance_table[previous_letter][letter] = 0
                 if '*' not in chance_table[previous_letter]:
-                    chance_table[previous_letter]['*'] = 0
+                    chance_table[previous_letter]['*'] = 1
+                    chance_table[previous_letter]['$'] = 1
 
                 chance_table[previous_letter][letter] += 1
                 chance_table[previous_letter]['*'] += 1
