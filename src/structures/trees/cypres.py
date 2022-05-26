@@ -12,6 +12,8 @@ from util.range import Range
 
 
 class Cypres:
+    SIZE = ivec2(5, 5)
+    
     def __init__(self, wood):
         self.wood = wood
         self.log = Block(f"{wood}_log")
