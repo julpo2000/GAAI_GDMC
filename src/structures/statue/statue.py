@@ -1,12 +1,15 @@
 import copy
 import random
+from turtle import right
 from glm import ivec2, ivec3
 import numpy as np
+from mc.nbt_util import sign_nbt
 from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeCornerPillars, placeLine
 from gdpc.lookup import COLORS
+from names.generate_names import Person
 
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner, convert_stone_to_other
 
@@ -20,6 +23,7 @@ class Statue:
         self.pedestal_slab = convert_stone_to_other(self.pedestal, "slab")
         self.primary = palette[1]
         self.secondary = palette[2]
+        self.person: Person = Person.get_random()
 
 
     def random_palette(self):
@@ -61,6 +65,22 @@ class Statue:
                 self.itf.placeBlock(UP + LEFT * 2, Block(self.pedestal_stairs, facing="west"))
                 self.itf.transform.push(Transform(LEFT * 3, 1))
         
+        self.place_signs()
+
+    def place_signs(self):
+        name_sign = Block(
+            f"{self.wood}_wall_sign",
+            facing='east',
+            nbt = sign_nbt(line1="Statue of", line3=self.person.firstname, line4=self.person.surname)
+        )
+        address_sign = Block(
+            f"{self.wood}_wall_sign",
+            facing='east',
+            nbt = sign_nbt(line1="Born in", line3=self.person.city, line4=f"{self.person.street} {self.person.number}")
+        )
+        self.itf.placeBlock(LEFT*4 + FORWARD, name_sign)
+        self.itf.placeBlock(LEFT*4 + FORWARD * 2, address_sign)
+
 
     def build_feet(self):
         foot1 = bool(random.getrandbits(1))
