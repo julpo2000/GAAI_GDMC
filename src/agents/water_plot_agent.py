@@ -3,10 +3,12 @@ import random
 from copy import deepcopy
 from operator import itemgetter
 
+from skimage.segmentation import flood_fill
 from glm import ivec2
 import numpy as np
 from scipy import ndimage
 
+from agents.wall_agent import WALL_STEP
 from mc.map_matrix import NormalMappedMatrix
 from mc.static_block_lists import FROZEN_WATER
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
@@ -29,7 +31,7 @@ class WaterPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
 
     def step(self, n) -> None:
-        if n % 3 != 0:
+        if n % 3 != 0 or n < WALL_STEP + 1:
             return
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
@@ -44,7 +46,8 @@ class WaterPlotAgent(Agent):
         self.possible_rects = find_rectangles_in_array(buildable_water, exact_size=self.exact_plot_size) +\
                               find_rectangles_in_array(buildable_water, exact_size=ivec2(self.exact_plot_size.y, self.exact_plot_size.x))
 
-        if len(self.possible_rects) < 10:
+        # only place boats if there is plenty of room for multiple boats, weighted against over-boat-population
+        if len(self.possible_rects) < 5 + 4*len(self.world.water_plots):
             print("not enough water around for water plots")
             return
 
@@ -61,13 +64,12 @@ class WaterPlotAgent(Agent):
 
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         if best_eval > -100:
-            print("placing boaty :)")
             self.commit_plot(best_plot)
 
     def find_plot(self):
         rect = random.choice(self.possible_rects)
         evaluation = self.evaluate_location(rect)
-        height = self.world.world_data.get_average_height_in_rect(rect)
+        height = self.world.world_data.get_average_height_in_rect(rect) - 1
 
         return Plot(rect, door=None, road_id=None, height=height, road_edge=None), evaluation
 
@@ -77,9 +79,14 @@ class WaterPlotAgent(Agent):
     def evaluate_location(self, rect):
         # don't build on frozen water
         for block in rect.inner:
-            print(self.world.world_data.surface_blocks[block.x][block.y])
             if self.world.world_data.surface_blocks[block.x][block.y] in FROZEN_WATER:
                 return -math.inf
+
+        # don't build on small pools (at least > 100 blocks of water)
+        filled = flood_fill(self.world.world_data.water_map, seed_point=tuple(rect.middle), new_value=69)
+        rect_locations = np.where(filled == 69)
+        if len(rect_locations[0]) < 100:
+            return -math.inf
 
         # preference for rivers
         river_score = sum_of_rect(rect, self.world.world_data.river_map)

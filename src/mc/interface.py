@@ -3,19 +3,18 @@ Wrappers around gdpc v5.0 that work with vectors
 """
 
 from typing import Union, Optional, List
+from copy import copy
+import random
+from concurrent import futures
 from glm import ivec3
 
 from util.util import stdoutToStderr
 
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
-    from gdpc import interface, worldLoader
+    from gdpc import interface, direct_interface, worldLoader
 
 from .vectorUtil import Transform, Rect, areaBetween
 from .block import Block
-
-import requests
-from requests.exceptions import ConnectionError
-session = requests.Session()
 
 
 def getBuildArea():
@@ -30,14 +29,15 @@ def getWorldSlice(rect: Rect):
 
 
 def run_command(command):
-    """**Executes one or multiple minecraft commands (separated by newlines).**"""
+    """ Executes one or multiple minecraft commands (separated by newlines) """
     print("running cmd " + command)
-    url = 'http://localhost:9000/command'
-    try:
-        response = session.post(url, bytes(command, "utf-8"))
-    except ConnectionError:
-        return "connection error"
-    return response.text
+    direct_interface.runCommand(command)
+
+
+def block_nbt_command(position: ivec3, nbt: str):
+    """ Returns the command required to merge the nbt data of the block at the global position
+        [position] with [nbt] """
+    return f"data merge block {position.x} {position.y} {position.z} {{{nbt}}}"
 
 
 class Interface:
@@ -52,8 +52,14 @@ class Interface:
     ):
         self.transform = transform
         self.gdpcInterface = interface.Interface(
-            buffering=buffering, bufferlimit=bufferLimit, caching=caching, cachelimit=cacheLimit
+            buffering   = buffering,
+            bufferlimit = bufferLimit + 1, # +1 so we can intercept the buffer flushes
+            caching     = caching,
+            cachelimit  = cacheLimit
         )
+        self.__command_buffer: List[str] = []
+        self.__buffer_flush_executor = futures.ThreadPoolExecutor(max_workers=8)
+        self.__buffer_flush_futures: List[futures.Future] = []
 
 
     @property
@@ -62,15 +68,17 @@ class Interface:
 
     @buffering.setter
     def buffering(self, value: bool):
+        if self.buffering and not value:
+            self.sendBufferedBlocks()
         self.gdpcInterface.setBuffering(value, notify=False)
 
     @property
     def bufferLimit(self) -> int:
-        return self.gdpcInterface.getBufferLimit()
+        return self.gdpcInterface.getBufferLimit() - 1
 
     @bufferLimit.setter
     def bufferLimit(self, value: int):
-        self.gdpcInterface.setBufferLimit(value)
+        self.gdpcInterface.setBufferLimit(value + 1)
 
     @property
     def caching(self):
@@ -95,6 +103,41 @@ class Interface:
     def globalToLocal(self, t: Transform):
         return self.transform.invCompose(t)
 
+
+    def placeStringGlobal(
+        self,
+        position:     ivec3,
+        block_string: Union[str, List[str]],
+        nbt:          Optional[str],
+        replace:      Optional[Union[str, List[str]]] = None,
+    ):
+        with stdoutToStderr():
+            self.gdpcInterface.placeBlock(position.x, position.y, position.z, block_string, replace)
+
+        if nbt is not None:
+            command = block_nbt_command(position, nbt)
+            if self.buffering:
+                self.__command_buffer.append(command)
+            else:
+                run_command(command)
+
+        # Redirect all buffer flushes to self.sendBufferedBlocks, so we can implement automatic
+        # multithreaded buffer flushing.
+        if len(self.gdpcInterface.buffer) == self.bufferLimit:
+            self.sendBufferedBlocks()
+
+
+    def placeBlockGlobal(
+        self,
+        position: ivec3,
+        rotation: int,
+        block:    Block,
+        replace:  Optional[Union[str, List[str]]] = None,
+    ):
+        with stdoutToStderr():
+            self.placeStringGlobal(position, block.toString(rotation), block.nbt, replace)
+
+
     def placeBlock(
         self,
         t:       Union[Transform, ivec3],
@@ -103,15 +146,38 @@ class Interface:
     ):
         if isinstance(t, ivec3): t = Transform(t)
         gt = self.localToGlobal(t)
-        with stdoutToStderr():
-            self.gdpcInterface.placeBlock(
-                gt.translation.x, gt.translation.y, gt.translation.z,
-                block.toString(gt.rotation),
-                replace
-            )
+        self.placeBlockGlobal(gt.translation, gt.rotation, block, replace)
+
 
     def sendBufferedBlocks(self, retries = 5):
-        with stdoutToStderr():
-            self.gdpcInterface.sendBlocks(retries=retries)
+        """ Buffer flushes are multithreaded. To await them, use awaitBufferFlushes(). """
+
+        # Clean up finished buffer flush futures
+        self.__buffer_flush_futures = [
+            future for future in self.__buffer_flush_futures if not future.done()
+        ]
+
+        # Shallow copies are good enough here
+        gdpc_interface_copy = copy(self.gdpcInterface)
+        command_buffer_copy = copy(self.__command_buffer)
+        def task():
+            with stdoutToStderr():
+                gdpc_interface_copy.sendBlocks(retries=retries)
+            for command in command_buffer_copy:
+                run_command(command)
+
+        # Submit the task
+        future = self.__buffer_flush_executor.submit(task)
+        self.__buffer_flush_futures.append(future)
+
+        # Empty the buffers (the thread has copies of the references)
+        self.gdpcInterface.buffer = []
+        self.__command_buffer     = []
+
+
+    def awaitBufferFlushes(self, timeout: Optional[float] = None):
+        """ Await all pending buffer flushes """
+        self.__buffer_flush_futures = futures.wait(self.__buffer_flush_futures, timeout).not_done
+
 
     # TODO: if need be, we can wrap gdpcInterface.getBlock() as well.

@@ -1,16 +1,15 @@
-from dataclasses import replace
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
-from mc.worldData import WorldData
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Rect, Transform, addY, dropY
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY
 from mc.block import Block
 from mc.interface import Interface
-from mc.model import Model
 from mc.geometry import placeArea, placeRect, placeRectOutline
+from mc.model import Model
+from mc.worldData import WorldData
 
 from structures.util import doorToBottomTransform
 from structures.foundation import SolidFoundation
@@ -112,6 +111,7 @@ def build_default(
         wall_models      = [models.wall3Sign, models.wall3Window],
         wall_models_base = [models.wall3Base],
         floor_block      = floor_block,
+        porch_block      = Block("polished_andesite"),
         substitutions    = substitutions
     )
 
@@ -125,6 +125,7 @@ def build(
     wall_models:      List[Model],
     wall_models_base: Optional[List[Model]],
     floor_block:      Block,
+    porch_block:      Block,
     substitutions:    Dict[str, str]
 ):
     size2D = dropY(size)
@@ -157,6 +158,9 @@ def build(
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
+    # Build the porch
+    placeArea(itf, Area(ivec3(door_block_x*(BLOCK_LENGTH-1) + 1, -1, 0), ivec3(3, 1, 3)), porch_block)
+
     # Build roof
     build_basic_roof(
         itf,
@@ -169,7 +173,7 @@ def build(
         vertical = True
     )
 
-    # Removing the buttons around the roof
+    # Remove the buttons around the roof
     placeRectOutline(itf, main_rect.dilated(2), size.y * FLOOR_HEIGHT - 1, Block("air"))
 
     # Build foundation

@@ -5,6 +5,7 @@ import numpy as np
 from scipy import ndimage
 
 from agents.plot import RoadPiece, Road
+from mc.nbt_util import sign_nbt
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_basis_vector
 from mc.block import Block
@@ -79,27 +80,14 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
 
         # Place signs
-        itf.placeBlock(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)), Block("minecraft:spruce_wall_sign", facing='west'))
-
-        # Make sure everything is placed before we change NBT data
-        itf.sendBufferedBlocks()
-
-        # Change the NBT data of the sign using the data command to display road name and city name
-        # Calculate local coordinates 
-        sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
-        sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z) 
-        # Road name
-        # asynchronous execution since this took a long time during testing.
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            road_name_command = str(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-            city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City of\"}'")
-            city_name_command = str(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
-            interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-            executor.submit(interface.runCommand, road_name_command)
-            executor.submit(interface.runCommand, city_off_command)
-            executor.submit(interface.runCommand, city_name_command)
-
-
+        itf.placeBlock(
+            Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)),
+            Block(
+                "minecraft:spruce_wall_sign",
+                facing='west',
+                nbt=sign_nbt(line1=road.name, line3="City of", line4=world_data.city_name)
+            )
+        )
 
 
 def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):

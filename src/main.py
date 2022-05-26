@@ -6,6 +6,7 @@ from typing import List
 import argparse
 from glm import ivec2, ivec3
 
+from agents.decoration_plot_agent import DecorationPlotAgent
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
@@ -27,6 +28,7 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
+from misc.async_testing import async_vs_normal
 from prepare_build_area import prepare_build_area, remove_surface_lava
 from util.range import Range
 import time
@@ -73,7 +75,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world),
-        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8))
+        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
+        DecorationPlotAgent(world, exact_plot_size=ivec2(6, 6))
     ]
 
     blueprint_simulation = AgentSimulator(agents)
@@ -91,6 +94,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
 
     blueprint_simulation.run(50)
     structure_simulation.run(50)
+    time.sleep(0.1)
     print("agents are done simulating..")
 
     return world
@@ -149,6 +153,7 @@ def main():
         # build everything :)
         build_city(itf, world_data, world)
     itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     print("Total time: " + str(time.time() - start) + " seconds")
 
@@ -160,6 +165,7 @@ def main():
 
 
 if __name__ == '__main__':
+    # async_vs_normal()
     main()
 
 

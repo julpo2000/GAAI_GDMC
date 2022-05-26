@@ -1,4 +1,5 @@
 from typing import Any, Union, Optional, List
+from copy import deepcopy
 from dataclasses import dataclass
 
 from .util import rotateXZaxisString, rotateXZfacingString
@@ -9,19 +10,31 @@ class Block:
     name:      Union[str, List[str]] = "minecraft:stone"
     axis:      Optional[str]         = None
     facing:    Optional[str]         = None
-    otherData: Optional[str]         = None # Perhaps this should be a dict
+    otherData: Optional[str]         = None
+    nbt:       Optional[str]         = None # Excluding the outer braces
     needs_late_placement: bool       = False # Whether the block needs to be placed after its neighbors
 
 
     def rotate(self, rotation: int):
-        if not self.axis   is None: self.axis   = rotateXZaxisString    (self.axis,   rotation)
-        if not self.facing is None: self.facing = rotateXZfacingString  (self.facing, rotation)
+        if not self.axis   is None: self.axis   = rotateXZaxisString  (self.axis,   rotation)
+        if not self.facing is None: self.facing = rotateXZfacingString(self.facing, rotation)
+
+
+    def rotated(self, rotation: int):
+        return Block(
+            self.name,
+            None if self.axis   is None else rotateXZaxisString  (self.axis,   rotation),
+            None if self.facing is None else rotateXZfacingString(self.facing, rotation),
+            self.otherData,
+            self.needs_late_placement
+        )
 
 
     def toString(self, rotation: int = 0):
         """
         Returns a string that identifies the block for the GDMC interface.
         If [self.name] is a list of strings, a corresponding list of strings is returned.
+        Note that nbt data is not printed here.
         """
 
         if self.axis is None and self.facing is None and self.otherData is None:
@@ -52,6 +65,7 @@ class Block:
             optFieldStr("axis",      self.axis)      +
             optFieldStr("facing",    self.facing)    +
             optFieldStr("otherData", self.otherData) +
+            optFieldStr("nbt",       self.nbt)       +
             (",needs_late_placement=True" if self.needs_late_placement else "") +
             ")"
         )
@@ -63,6 +77,7 @@ class Block:
         [rotation] specifies the rotation with which we are looking at the block.
         That is, its /inverse/ will be added to the returned Block.
         """
+        # TODO: read in NBT data here, if we ever need that in a model
         block = Block(str(blockCompound["Name"]))
         if "Properties" in blockCompound:
             properties = blockCompound["Properties"]
