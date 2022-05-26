@@ -28,7 +28,7 @@ def getWorldSlice(rect: Rect):
     return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
 
 
-def run_command(command):
+def run_command(command: str):
     """ Executes one or multiple minecraft commands (separated by newlines) """
     print("running cmd " + command)
     direct_interface.runCommand(command)
@@ -97,6 +97,15 @@ class Interface:
         self.gdpcInterface.setCacheLimit()
 
 
+    def run_command(self, command: str):
+        """ Executes one or multiple minecraft commands (separated by newlines).
+            If buffering is enabled, the command is deferred until after the next buffer flush. """
+        if self.buffering:
+            self.__command_buffer.append(command)
+        else:
+            run_command(command)
+
+
     def localToGlobal(self, t: Transform):
         return self.transform.compose(t)
 
@@ -115,11 +124,7 @@ class Interface:
             self.gdpcInterface.placeBlock(position.x, position.y, position.z, block_string, replace)
 
         if nbt is not None:
-            command = block_nbt_command(position, nbt)
-            if self.buffering:
-                self.__command_buffer.append(command)
-            else:
-                run_command(command)
+            self.run_command(block_nbt_command(position, nbt))
 
         # Redirect all buffer flushes to self.sendBufferedBlocks, so we can implement automatic
         # multithreaded buffer flushing.
