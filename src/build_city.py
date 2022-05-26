@@ -1,6 +1,5 @@
 import random
 from glm import ivec3
-from agents import world
 from agents.building import Building
 
 from mc.block import Block
@@ -18,9 +17,6 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.wall import build_wall
 
-import concurrent.futures # asynchronous for buildHouse
-import copy
-
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
@@ -37,7 +33,7 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     build_walls(itf, world_data, world)
 
     print("building houses..")
-    build_houses_asynchronous(itf, world_data, world)
+    build_houses(itf, world_data, world)
 
     print("building boats..")
     build_boats(itf, world)
@@ -50,13 +46,11 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
 def build_roads(itf: Interface, world_data: WorldData, world: World):
     # first place normal roads
-    with concurrent.futures.ThreadPoolExecutor() as executor:
-        for road in world.roads:
-            for roadpiece in road.road_pieces:
-                if roadpiece.is_bridge:
-                    continue
-                new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
-                executor.submit(build_road_piece, new_itf, world_data, road, roadpiece)
+    for road in world.roads:
+        for roadpiece in road.road_pieces:
+            if roadpiece.is_bridge:
+                continue
+            build_road_piece(itf, world_data, road, roadpiece)
 
     # place bridges
     for road in world.roads:
@@ -92,41 +86,6 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         rect = Rect(size=build.plot.rect.size)
         structure.build(itf, rect, world_data)
         itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
-
-def build_houses_asynchronous(itf: Interface, world_data: WorldData, world: World):
-    with concurrent.futures.ThreadPoolExecutor() as executor:
-        for build in world.buildings:
-            itf.sendBufferedBlocks()
-            new_itf = Interface(copy.deepcopy(itf.transform), buffering=True)
-            input = [new_itf, world_data, world, build]
-            new_itf.sendBufferedBlocks()
-            executor.submit(build_single_house, input)    
-
-def build_single_house(input):
-    itf = input[0]
-    world_data = input[1]
-    world = input[2]
-    build = input[3]
-    wood_types = world_data.trees
-
-    structure = None
-
-    wood = random.choice(wood_types) if wood_types else ""
-    if build.type is Building.Type.Industry:
-        structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
-    elif build.type is Building.Type.Commerce:
-        structure = Marketplace()
-    elif build.type is Building.Type.Farm:
-        structure = Farm()
-    else:
-        house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood)
-    if not structure:
-        return
-    itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
-    rect = Rect(size=build.plot.rect.size)
-    structure.build(itf, rect, world_data)
-    itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
-    itf.sendBufferedBlocks()
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
