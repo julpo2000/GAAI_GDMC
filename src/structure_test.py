@@ -25,36 +25,28 @@ def main():
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
     itf = Interface(buffering=True)
-    area_start = addY(build_rect.begin, 0)
-    itf.transform.push(Transform(area_start))
-    # test_furniture(itf)
-    # test_statue_objects(itf)
-    # test_statues(itf)
+    floorY = 4 # For superflat
+    itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    test_furniture(itf)
+    test_statue_objects(itf)
+    test_statues(itf)
     test_boats(itf)
 
-def test_boats(itf):
-    floorY = 4
-    itf.transform.push(Transform(UP * floorY))
 
-    for i in range(15):
+def test_boats(itf):
+    for _ in range(15):
         structure = Boat(random_wood_type())
         structure.build(itf)
         itf.transform.push(Transform(ivec3(0,0,4)))
 
 def test_statues(itf):
-    floorY = 4
-    itf.transform.push(Transform(UP * floorY))
-
-    for i in range(20):
+    for _ in range(20):
         structure = Statue("spruce")
         structure.build(itf)
         itf.transform.push(Transform(ivec3(0,0,7)))
 
-    
-def test_statue_objects(itf):
-    floorY = 4
-    itf.transform.push(Transform(UP * floorY))
 
+def test_statue_objects(itf):
     structure = Shield("spruce")
     structure.build(itf)
     itf.transform.push(Transform(ivec3(0,0,4)))
@@ -80,9 +72,6 @@ def test_statue_objects(itf):
     itf.transform.push(Transform(ivec3(0,0,4)))
 
 def test_furniture(itf):
-    floorY = 4
-    itf.transform.push(Transform(UP * floorY))
-
     structure = Piano("spruce")
     structure.build(itf)
     itf.transform.push(Transform(ivec3(0,0,4)))
@@ -106,7 +95,7 @@ def test_furniture(itf):
     structure = Bed()
     structure.build(itf)
     itf.transform.push(Transform(ivec3(0,0,4)))
-    
+
     structure = MetalWorkshop()
     structure.build(itf)
     itf.transform.push(Transform(ivec3(0,0,4)))
