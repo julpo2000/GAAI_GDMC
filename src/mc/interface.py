@@ -68,6 +68,8 @@ class Interface:
 
     @buffering.setter
     def buffering(self, value: bool):
+        if self.buffering and not value:
+            self.sendBufferedBlocks()
         self.gdpcInterface.setBuffering(value, notify=False)
 
     @property
@@ -175,8 +177,7 @@ class Interface:
 
     def awaitBufferFlushes(self, timeout: Optional[float] = None):
         """ Await all pending buffer flushes """
-        futures.wait(self.__buffer_flush_futures, timeout)
-        self.__buffer_flush_futures = []
+        self.__buffer_flush_futures = futures.wait(self.__buffer_flush_futures, timeout).not_done
 
 
     # TODO: if need be, we can wrap gdpcInterface.getBlock() as well.
