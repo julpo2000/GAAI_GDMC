@@ -3,11 +3,13 @@ import os
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import UP, Rect, Transform, addY
+from structures.boat import Boat
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
 from structures.furniture.kitchen import Kitchen
 from structures.furniture.metal_workshop import MetalWorkshop
 from structures.furniture.piano import Piano
+from structures.furniture.random_generators import random_wood_type
 from structures.furniture.shelf import Shelf
 from structures.furniture.table import Table
 from structures.furniture.workbench import Workbench
@@ -27,7 +29,17 @@ def main():
     itf.transform.push(Transform(area_start))
     # test_furniture(itf)
     # test_statue_objects(itf)
-    test_statues(itf)
+    # test_statues(itf)
+    test_boats(itf)
+
+def test_boats(itf):
+    floorY = 4
+    itf.transform.push(Transform(UP * floorY))
+
+    for i in range(15):
+        structure = Boat(random_wood_type())
+        structure.build(itf)
+        itf.transform.push(Transform(ivec3(0,0,4)))
 
 def test_statues(itf):
     floorY = 4

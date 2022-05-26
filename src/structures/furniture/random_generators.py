@@ -21,9 +21,9 @@ import numpy as np
 #     return np.random.choice(palette, np.random.randint(1,3+1), replace=False)
 
 
-# def random_wood_type():
-#     woods = ["oak", "dark_oak", "spruce", "birch", "warped"]
-#     return np.random.choice(woods)
+def random_wood_type():
+    woods = ["oak", "dark_oak", "spruce", "birch", "acacia", "jungle"]
+    return np.random.choice(woods)
 
 
 # def random_log_type(wood):
