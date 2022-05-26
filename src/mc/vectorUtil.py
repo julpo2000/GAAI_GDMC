@@ -365,6 +365,36 @@ def areaBetween(cornerA: ivec3, cornerB: ivec3):
     return Area(first, last - first + 1)
 
 
+def centeredSubRectOffset(rect: Rect, size: ivec2):
+    """ Returns an offset such that the rect <offset, [size]> is centered in [rect].
+        If [size] is larger than [rect].size in an axis, [rect] will instead be centered in
+        <offset, [size]> in that axis. """
+    difference = rect.size - size
+    return rect.offset + difference/2
+
+
+def centeredSubAreaOffset(area: Area, size: ivec2):
+    """ Returns an offset such that the area <offset, [size]> is centered in [area].
+        If [size] is larger than [area].size in an axis, [area] will instead be centered in
+        <offset, [size]> in that axis. """
+    difference = area.size - size
+    return area.offset + difference/2
+
+
+def centeredSubRect(rect: Rect, size: ivec2):
+    """ Returns a rect of size [size] that is centered in [rect].
+        If [size] is larger than [rect].size in an axis, [rect] will instead be centered in the
+        returned rect in that axis. """
+    return Rect(centeredSubRectOffset(rect, size), size)
+
+
+def centeredSubArea(area: Rect, size: ivec2):
+    """ Returns a area of size [size] that is centered in [area].
+        If [size] is larger than [area].size in an axis, [area] will instead be centered in the
+        returned area in that axis. """
+    return Area(centeredSubAreaOffset(area, size), size)
+
+
 def rotateSize2D(size: ivec2, rotation: int):
     """ Returns the size of a rect of size [size] that has been rotated under [rotation] """
     return ivec2(size.y, size.x) if rotation in [1, 3] else size
@@ -446,7 +476,3 @@ def find_rectangles_in_array(array: np.array, exact_size: ivec2):
     rect_locations = np.where(output == exact_size.x*exact_size.y)
     rect_offsets = [ivec2(coord[0], coord[1]) for coord in list(zip(rect_locations[0], rect_locations[1]))]
     return [Rect(offset=offset, size=exact_size) for offset in rect_offsets]
-
-
-
-
