@@ -21,6 +21,7 @@ from structures.util import get_random_wood_type, toFittingRotationCenterTransfo
 from structures.wall import build_wall
 
 from prepare_build_area import prepare_build_area
+from structures.watchtower import build_watchtower
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
@@ -45,6 +46,9 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
     print("building decorations..")
     build_decorations(itf, world_data, world)
+
+    print("building extra buildings..")
+    build_extra_buildings(itf, world_data, world)
 
     itf.transform.pop(transform)
 
@@ -117,3 +121,10 @@ def build_decorations(itf: Interface, world_data: WorldData, world: World):
         itf.transform.push(transform)
         statue.build(itf)
         itf.transform.pop(transform)
+
+
+def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
+    for plot in world.extra_plots:
+        build_watchtower(itf, plot)
+
+

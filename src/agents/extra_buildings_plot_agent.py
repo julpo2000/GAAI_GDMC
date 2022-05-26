@@ -34,7 +34,7 @@ class ExtraBuildingsPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
 
     def step(self, n) -> None:
-        if n % 5 != 0 or n < WALL_STEP + 1:
+        if n % 10 != 0 or n < WALL_STEP + 1:
             return
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
