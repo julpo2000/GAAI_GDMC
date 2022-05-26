@@ -14,6 +14,8 @@ from names.generate_names import Person
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner, convert_stone_to_other
 
 class Statue:
+    SIZE = ivec2(5, 5)
+
 
     def __init__(self, wood: str):
         self.wood = wood
@@ -64,7 +66,7 @@ class Statue:
                 self.itf.placeBlock(UP + LEFT, Block(self.pedestal_stairs, facing="east"))
                 self.itf.placeBlock(UP + LEFT * 2, Block(self.pedestal_stairs, facing="west"))
                 self.itf.transform.push(Transform(LEFT * 3, 1))
-        
+
         self.place_signs()
 
     def place_signs(self):
