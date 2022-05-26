@@ -42,7 +42,7 @@ class __HackedGDPCInterface():
     interface: Interface
 
     def placeBlock(self, x, y, z, block, replace=None, doBlockUpdates=-1, customFlags=-1):
-        self.interface.placeStringGlobal(ivec3(x, y, z), block, replace)
+        self.interface.placeStringGlobal(ivec3(x, y, z), block[0], block[1], replace)
         return "0" # Indicates "no error" to gdpc.
 
     def setBuffering(self, value, notify):
@@ -60,7 +60,7 @@ def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation:
     geometry.placeLine(
         globalFirst.x, globalFirst.y, globalFirst.z,
         globalLast .x, globalLast .y, globalLast .z,
-        block.toString(globalRotation),
+        (block.toString(globalRotation), block.nbt),
         replace,
         interface = __HackedGDPCInterface(itf)
     )
@@ -74,7 +74,7 @@ def placeCuboid(itf: Interface, first: ivec3, last: ivec3, block: Block, rotatio
     geometry.placeCuboid(
         globalFirst.x, globalFirst.y, globalFirst.z,
         globalLast .x, globalLast .y, globalLast .z,
-        block.toString(globalRotation),
+        (block.toString(globalRotation), block.nbt),
         replace, hollow,
         interface = __HackedGDPCInterface(itf)
     )

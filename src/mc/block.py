@@ -10,7 +10,8 @@ class Block:
     name:      Union[str, List[str]] = "minecraft:stone"
     axis:      Optional[str]         = None
     facing:    Optional[str]         = None
-    otherData: Optional[str]         = None # Perhaps this should be a dict
+    otherData: Optional[str]         = None
+    nbt:       Optional[str]         = None # Excluding the outer braces
     needs_late_placement: bool       = False # Whether the block needs to be placed after its neighbors
 
 
@@ -33,6 +34,7 @@ class Block:
         """
         Returns a string that identifies the block for the GDMC interface.
         If [self.name] is a list of strings, a corresponding list of strings is returned.
+        Note that nbt data is not printed here.
         """
 
         if self.axis is None and self.facing is None and self.otherData is None:
@@ -63,6 +65,7 @@ class Block:
             optFieldStr("axis",      self.axis)      +
             optFieldStr("facing",    self.facing)    +
             optFieldStr("otherData", self.otherData) +
+            optFieldStr("nbt",       self.nbt)       +
             (",needs_late_placement=True" if self.needs_late_placement else "") +
             ")"
         )
@@ -74,6 +77,7 @@ class Block:
         [rotation] specifies the rotation with which we are looking at the block.
         That is, its /inverse/ will be added to the returned Block.
         """
+        # TODO: read in NBT data here, if we ever need that in a model
         block = Block(str(blockCompound["Name"]))
         if "Properties" in blockCompound:
             properties = blockCompound["Properties"]

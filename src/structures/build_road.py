@@ -79,30 +79,14 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
 
         # Place signs
-        itf.placeBlock(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)), Block("minecraft:spruce_wall_sign", facing='west'))
-
-        # Make sure everything is placed before we change NBT data
-        itf.sendBufferedBlocks()
-        itf.awaitBufferFlushes()
-
-        # Change the NBT data of the sign using the data command to display road name and city name
-        # Calculate local coordinates
-        sign_local_coords = itf.localToGlobal(Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0))).translation
-        sign_command = "data modify block " + str(sign_local_coords.x) + " " + str(sign_local_coords.y) + " " + str(sign_local_coords.z)
-        # Road name
-        # asynchronous execution since this took a long time during testing.
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            road_name_command = str(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-            city_off_command = str(sign_command + " Text3 set value '{\"text\":\"City of\"}'")
-            city_name_command = str(sign_command + " Text4 set value '{\"text\":\"" + str(world_data.city_name) + "\"}'")
-            interface.runCommand(sign_command + " Text1 set value '{\"text\":\"" + str(road.name) + "\"}'")
-            executor.submit(interface.runCommand, road_name_command)
-            executor.submit(interface.runCommand, city_off_command)
-            executor.submit(interface.runCommand, city_name_command)
-
-    itf.sendBufferedBlocks()
-
-
+        itf.placeBlock(
+            Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)),
+            Block(
+                "minecraft:spruce_wall_sign",
+                facing='west',
+                nbt=f"Text1: '{{\"text\":\"{road.name}\"}}', Text3: '{{\"text\":\"City of\"}}', Text4: '{{\"text\":\"{world_data.city_name}\"}}'"
+            )
+        )
 
 
 def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):
