@@ -134,7 +134,7 @@ def main():
     start = time.time()
     world_data = WorldData(build_rect=world_rect, debug_plot=False)
     print(world_data.biomes)
-    print(world_data.trees)
+    print(world_data.wood_types)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     # make sure we remove lava ASAP to prevent fire from spreading

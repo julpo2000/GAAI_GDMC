@@ -16,8 +16,7 @@ class DebugHouse:
     """ A plain wooden box that fills the entire plot. For debug purposes. """
 
     def build(self, itf: Interface, rect: Rect, floorY: int, doorPosition: ivec2):
-        transform, size, doorX = doorToBottomTransform(rect, doorPosition)
-        transform.translation.y += floorY
+        transform, size, doorX = doorToBottomTransform(rect, doorPosition, floorY)
 
         if size.x < 5 or size.y < 5:
             eprint("debugHouse: plot too small!")

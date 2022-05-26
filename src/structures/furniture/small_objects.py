@@ -47,7 +47,7 @@ class PlantPot:
 class Candles:
     def build(itf: Interface, loc):
         candles = Block(f"sea_pickle[waterlogged=false,pickles={np.random.randint(1,4+1)}]")
-        itf.placeBlock(loc, candles) 
+        itf.placeBlock(loc, candles)
 
 
 class Bonsai:
@@ -56,12 +56,12 @@ class Bonsai:
         itf.placeBlock(loc, stem)
         itf.placeBlock(loc + UP, random_leaves())
 
-        
+
 class ArmourStand:
     def build(itf: Interface, loc):
         loc = itf.transform.apply(loc)
         armour = ArmourStand.generate_armour(random_metal())
-        run_command(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {armour}")
+        itf.run_command(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {armour}")
 
     def generate_armour(metal):
         armour = {

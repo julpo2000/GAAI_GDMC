@@ -41,8 +41,8 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 
 
 def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
-    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition)
-    transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
+    bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
+    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
 
     # This is the upper bound. We could make a smaller house too, of course.
     size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)
@@ -83,19 +83,19 @@ def build_default(
     doorX:      int,
     wood:       str
 ):
-    if wood == 'minecraft:oak_log':
+    if wood == "oak":
         substitutions = OAK
         floor_block = Block("oak_planks")
-    elif wood == 'minecraft:birch_log':
+    elif wood == "birch":
         substitutions = BIRCH
         floor_block = Block("birch_planks")
-    elif wood == 'minecraft:jungle_log':
+    elif wood == "jungle":
         substitutions = JUNGLE
         floor_block = Block("jungle_planks")
-    elif wood == 'minecraft:acacia_log':
+    elif wood == "acacia":
         substitutions = ACACIA
         floor_block = Block("acacia_planks")
-    elif wood == 'minecraft:dark_oak_log':
+    elif wood == "dark_oak":
         substitutions = DARK_OAK
         floor_block = Block("dark_oak_planks")
     else:
