@@ -232,3 +232,11 @@ class World:
                 if node in road_piece.nodes:
                     return road
         raise KeyError("node is not part of road network")
+
+
+    def find_closest_road_point(self, point: ivec2):
+        """ Returns the closest road point, according to the L1 distance """
+        point_array = np.array([point.x, point.y])
+        road_points_t = np.argwhere(self.road_map.map)
+        closest_road_point = road_points_t[np.argmin(np.sum(np.abs(road_points_t - point_array), axis=1))]
+        return ivec2(closest_road_point[0], closest_road_point[1])

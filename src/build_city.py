@@ -1,11 +1,13 @@
 import random
+import numpy as np
+from glm import ivec2
 
 import numpy as np
 
 from mc.block import Block
-from mc.geometry import placeArea
+from mc.geometry import placeArea, placeLine
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, centeredSubRectOffset
+from mc.vectorUtil import Rect, Transform, addY, to_basis_vector
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -20,11 +22,12 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toHorizontalTransform
+from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toRotationCenterTransform
 from structures.wall import build_wall
+from structures.watchtower import build_watchtower
 
 from prepare_build_area import prepare_build_area
-from structures.watchtower import build_watchtower
+
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
@@ -116,13 +119,26 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 def build_decorations(itf: Interface, world_data: WorldData, world: World):
     for plot in world.decoration_plots:
+        rotate_towards_road: bool = False
         if np.random.uniform() < 0.3:
             deco = Statue(get_random_wood_type(world_data))
+            rotate_towards_road = True
         else:
             deco = Cypres(get_random_wood_type(world_data))
 
-        # TODO: maybe rotate them towards the center of the city instead?
-        transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
+        if rotate_towards_road:
+            # Compute the rotation that will turn towards the closest road point
+            closest_road_point = world.find_closest_road_point(plot.rect.middle)
+            direction = to_basis_vector(closest_road_point - plot.rect.middle)
+            # These rotations make assumptions about the orientation of the structures
+            if   direction.x > 0: rotation = 0
+            elif direction.y > 0: rotation = 1
+            elif direction.x < 0: rotation = 2
+            else                : rotation = 3
+            transform = toRotationCenterTransform(plot.rect, rotation, type(deco).SIZE, plot.height)
+        else:
+            transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
+
         itf.transform.push(transform)
         deco.build(itf)
         itf.transform.pop(transform)
@@ -131,5 +147,3 @@ def build_decorations(itf: Interface, world_data: WorldData, world: World):
 def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
     for plot in world.extra_plots:
         build_watchtower(itf, plot)
-
-
