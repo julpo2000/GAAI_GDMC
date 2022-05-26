@@ -2,7 +2,7 @@
 import os
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import UP, Rect, Transform, addY
+from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
 from structures.boat import Boat
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
@@ -18,91 +18,67 @@ from structures.sawmill.saw import Saw
 from structures.sawmill.sawmill import Sawmill
 from structures.statue.statue import Statue
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner
+from structures.trees.cypres import Cypres
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
+
 def main():
-    # get build area and start build interface
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
-    itf = Interface(buffering=True)
+    itf = Interface()
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
-    test_furniture(itf)
-    test_statue_objects(itf)
-    test_statues(itf)
-    test_boats(itf)
+    test_tree(itf)
 
 
-def test_boats(itf):
-    for _ in range(15):
-        structure = Boat(random_wood_type())
-        structure.build(itf)
-        itf.transform.push(Transform(ivec3(0,0,4)))
+def test_tree(itf):
+    test_struct(itf, [Cypres(random_wood_type()) for i in range(10)])
 
-def test_statues(itf):
-    for _ in range(20):
-        structure = Statue("spruce")
-        structure.build(itf)
-        itf.transform.push(Transform(ivec3(0,0,7)))
+
+def test_boat(itf):
+    test_struct(itf, Boat(random_wood_type()))
+
+
+def test_statue(itf):
+    test_struct(itf, Statue(random_wood_type()), spacing=7)
 
 
 def test_statue_objects(itf):
-    structure = Shield("spruce")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
+    structs = [
+        Shield("spruce"),
+        HandheldLantern(),
+        Sword("granite"),
+        Hoe("polished_blackstone"),
+        StoneTorch("diorite"),
+        WarBanner("birch"),
+    ]
+    test_struct(itf, structs)
 
-    structure = HandheldLantern()
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = Sword("granite")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = Hoe("polished_blackstone")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = StoneTorch("diorite")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = WarBanner("birch")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
 
 def test_furniture(itf):
-    structure = Piano("spruce")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
+    structs = [
+        Piano("spruce"),
+        Shelf("oak"),
+        Table("birch"),
+        Workbench("dark_oak"),
+        Clock("acacia"),
+        Bed(),
+        MetalWorkshop(),
+        Kitchen(),
+    ]
+    test_struct(itf, structs)
 
-    structure = Shelf("oak")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
 
-    structure = Table("birch")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
+def test_struct(itf, struct, spacing=5, n=10):
+    if type(struct) is list:
+            n = len(struct)
 
-    structure = Workbench("dark_oak")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = Clock("acacia")
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = Bed()
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = MetalWorkshop()
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
-
-    structure = Kitchen()
-    structure.build(itf)
-    itf.transform.push(Transform(ivec3(0,0,4)))
+    for i in range(n):
+        if type(struct) is list:
+            struct[i].build(itf)
+        else:
+            struct.build(itf)
+        itf.transform.push(Transform(FORWARD * spacing))
 
 
 if __name__ == '__main__':
