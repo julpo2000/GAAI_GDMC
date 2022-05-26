@@ -41,8 +41,8 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 
 
 def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
-    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition)
-    transform.translation.y += floorY - BASE_HEIGHT # build the base "below the plot"
+    bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
+    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
 
     # This is the upper bound. We could make a smaller house too, of course.
     size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)

@@ -1,14 +1,14 @@
 import random
-from glm import ivec3
-from agents.building import Building
 
 from mc.block import Block
-from mc.geometry import placeList, placeArea
+from mc.geometry import placeArea
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, Area, rotatedAreaTransform
+from mc.vectorUtil import Rect, Transform, addY
 from mc.worldData import WorldData
+
 from agents.world import World
-from prepare_build_area import prepare_build_area
+from agents.building import Building
+
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
@@ -16,7 +16,10 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
+from structures.util import toHorizontalTransform
 from structures.wall import build_wall
+
+from prepare_build_area import prepare_build_area
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
@@ -98,15 +101,7 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         wood_type = "oak" if world_data.wood_types is None else random.choice(world_data.wood_types)
         boat = Boat(wood_type)
 
-        if plot.rect.size.x > plot.rect.size.y:
-            rotation_candidates = [0,2]
-        elif plot.rect.size.x < plot.rect.size.y:
-            rotation_candidates = [1,3]
-        else:
-            rotation_candidates = [0,1,2,3]
-        rotation = random.choice(rotation_candidates)
-
-        transform = rotatedAreaTransform(plot.rect.toArea(plot.height+1), rotation)
+        transform = toHorizontalTransform(plot.rect, plot.height+1)
         itf.transform.push(transform)
         boat.build(itf)
         itf.transform.pop(transform)
