@@ -78,8 +78,8 @@ class Statue:
             facing='east',
             nbt = sign_nbt(line1="Born in", line3=self.person.city, line4=f"{self.person.street} {self.person.number}")
         )
-        self.itf.placeBlock(LEFT*4 + FORWARD, name_sign)
-        self.itf.placeBlock(LEFT*4 + FORWARD * 2, address_sign)
+        self.itf.placeBlock(UP + LEFT*4 + FORWARD, address_sign)
+        self.itf.placeBlock(UP + LEFT*4 + FORWARD * 2, name_sign)
 
 
     def build_feet(self):
