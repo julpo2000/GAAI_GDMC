@@ -110,26 +110,13 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_decorations(itf: Interface, world_data: WorldData, world: World):
-    road_points_t = np.argwhere(world.road_map.map)
-
     for plot in world.decoration_plots:
         # Just statues for now
         statue = Statue(get_random_wood_type(world_data))
 
-        # Find the closest road point, according to the L1 distance
-        middle = np.array([plot.rect.middle.x, plot.rect.middle.y])
-        closest_road_point = road_points_t[np.argmin(np.sum(np.abs(road_points_t - middle), axis=1))]
-
-        # placeLine(
-        #     itf,
-        #     addY(ivec2(middle[0], middle[1]), plot.height+1),
-        #     addY(ivec2(closest_road_point[0], closest_road_point[1]), plot.height+1),
-        #     Block("red_concrete")
-        # )
-
         # Compute the rotation that will turn towards the closest road point
-        direction = closest_road_point - middle
-        direction = to_basis_vector(ivec2(direction[0], direction[1]))
+        closest_road_point = world.find_closest_road_point(plot.rect.middle)
+        direction = to_basis_vector(closest_road_point - plot.rect.middle)
         # These rotations make assumptions about the orientation of statues
         if   direction.x > 0: rotation = 0
         elif direction.y > 0: rotation = 1
