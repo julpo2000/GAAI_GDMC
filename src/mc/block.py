@@ -100,3 +100,15 @@ class Block:
         block.rotate(inverseRotation)
 
         return block
+
+
+def mix_blocks_into_palette(block1: str, parts1: int, block2:str, parts2: int) -> Block:
+        block_list = []
+
+        for i in range(parts1):
+            block_list.append(block1)
+
+        for i in range(parts2):
+            block_list.append(block2)
+
+        return Block(block_list)
