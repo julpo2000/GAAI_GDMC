@@ -11,7 +11,8 @@ from gdpc.lookup import COLORS
 from structures.furniture.small_objects import Lighting
 
 class Boat:
-    SIZE_MAX = ivec2(8, 2)
+    SIZE = ivec2(8, 3)
+
 
     def __init__(self, wood):
         self.wood = wood

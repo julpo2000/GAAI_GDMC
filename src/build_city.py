@@ -16,7 +16,8 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
-from structures.util import toHorizontalTransform
+from structures.statue.statue import Statue
+from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toHorizontalTransform
 from structures.wall import build_wall
 
 from prepare_build_area import prepare_build_area
@@ -43,7 +44,7 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     build_boats(itf, world_data, world)
 
     print("building decorations..")
-    build_decorations(itf, world)
+    build_decorations(itf, world_data, world)
 
     itf.transform.pop(transform)
 
@@ -98,20 +99,21 @@ def build_walls(itf: Interface, world_data: WorldData, world: World):
 
 def build_boats(itf: Interface, world_data: WorldData, world: World):
     for plot in world.water_plots:
-        wood_type = "oak" if world_data.wood_types is None else random.choice(world_data.wood_types)
-        boat = Boat(wood_type)
+        boat = Boat(get_random_wood_type(world_data))
 
-        t1, size = toHorizontalTransform(plot.rect, plot.height+1)
-        t2 = Transform(addY((size - Boat.SIZE_MAX)/2))
-        transform = t1 @ t2
+        transform = toHorizontalCenterTransform(plot.rect, Boat.SIZE, plot.height+1)
         itf.transform.push(transform)
         boat.build(itf)
         itf.transform.pop(transform)
 
 
-def build_decorations(itf: Interface, world: World):
+def build_decorations(itf: Interface, world_data: WorldData, world: World):
     for plot in world.decoration_plots:
-        height = plot.height
+        # Just statues for now
+        statue = Statue(get_random_wood_type(world_data))
 
-        area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
-        placeArea(itf, area,  Block("purple_wool"))
+        # TODO: maybe rotate them towards the center of the city instead?
+        transform = toFittingRotationCenterTransform(plot.rect, Statue.SIZE, plot.height)
+        itf.transform.push(transform)
+        statue.build(itf)
+        itf.transform.pop(transform)
