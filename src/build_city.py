@@ -1,9 +1,11 @@
 import random
+import numpy as np
+from glm import ivec2
 
 from mc.block import Block
-from mc.geometry import placeArea
+from mc.geometry import placeArea, placeLine
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, centeredSubRectOffset
+from mc.vectorUtil import Rect, Transform, addY, to_basis_vector
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -17,7 +19,7 @@ from structures.farm import Farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
-from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toHorizontalTransform
+from structures.util import get_random_wood_type, toHorizontalCenterTransform, toRotationCenterTransform
 from structures.wall import build_wall
 
 from prepare_build_area import prepare_build_area
@@ -108,12 +110,33 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_decorations(itf: Interface, world_data: WorldData, world: World):
+    road_points_t = np.argwhere(world.road_map.map)
+
     for plot in world.decoration_plots:
         # Just statues for now
         statue = Statue(get_random_wood_type(world_data))
 
-        # TODO: maybe rotate them towards the center of the city instead?
-        transform = toFittingRotationCenterTransform(plot.rect, Statue.SIZE, plot.height)
+        # Find the closest road point, according to the L1 distance
+        middle = np.array([plot.rect.middle.x, plot.rect.middle.y])
+        closest_road_point = road_points_t[np.argmin(np.sum(np.abs(road_points_t - middle), axis=1))]
+
+        # placeLine(
+        #     itf,
+        #     addY(ivec2(middle[0], middle[1]), plot.height+1),
+        #     addY(ivec2(closest_road_point[0], closest_road_point[1]), plot.height+1),
+        #     Block("red_concrete")
+        # )
+
+        # Compute the rotation that will turn towards the closest road point
+        direction = closest_road_point - middle
+        direction = to_basis_vector(ivec2(direction[0], direction[1]))
+        # These rotations make assumptions about the orientation of statues
+        if   direction.x > 0: rotation = 0
+        elif direction.y > 0: rotation = 1
+        elif direction.x < 0: rotation = 2
+        else                : rotation = 3
+
+        transform = toRotationCenterTransform(plot.rect, rotation, Statue.SIZE, plot.height)
         itf.transform.push(transform)
         statue.build(itf)
         itf.transform.pop(transform)
