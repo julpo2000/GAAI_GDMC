@@ -5,6 +5,7 @@ import numpy as np
 from scipy import ndimage
 
 from agents.plot import RoadPiece, Road
+from mc.nbt_util import sign_nbt
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_basis_vector
 from mc.block import Block
@@ -84,7 +85,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
             Block(
                 "minecraft:spruce_wall_sign",
                 facing='west',
-                nbt=f"Text1: '{{\"text\":\"{road.name}\"}}', Text3: '{{\"text\":\"City of\"}}', Text4: '{{\"text\":\"{world_data.city_name}\"}}'"
+                nbt=sign_nbt(line1=road.name, line3="City of", line4=world_data.city_name)
             )
         )
 
