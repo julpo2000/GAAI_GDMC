@@ -11,7 +11,7 @@ from mc.geometry import placeArea, placeRect, placeRectOutline
 from mc.model import Model
 from mc.worldData import WorldData
 
-from structures.util import doorToBottomTransform
+from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
 from structures.roof import build_basic_roof
 
@@ -40,7 +40,7 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
+def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2):
     bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
     transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
 
@@ -71,7 +71,6 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
         transform @ Transform(ivec3(x_offset, 0, 0)),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
-        wood
     )
 
 
@@ -81,26 +80,21 @@ def build_default(
     transform:  Transform,
     size:       ivec3, # In house-blocks, not minecraft blocks!
     doorX:      int,
-    wood:       str
 ):
+    wood = get_random_wood_type(world_data)
+
     if wood == "oak":
         substitutions = OAK
-        floor_block = Block("oak_planks")
     elif wood == "birch":
         substitutions = BIRCH
-        floor_block = Block("birch_planks")
     elif wood == "jungle":
         substitutions = JUNGLE
-        floor_block = Block("jungle_planks")
     elif wood == "acacia":
         substitutions = ACACIA
-        floor_block = Block("acacia_planks")
     elif wood == "dark_oak":
         substitutions = DARK_OAK
-        floor_block = Block("dark_oak_planks")
     else:
         substitutions = {}
-        floor_block = Block("spruce_planks")
 
     build(
         itf              = itf,
@@ -110,7 +104,7 @@ def build_default(
         door_block_x     = doorX,
         wall_models      = [models.wall3Sign, models.wall3Window],
         wall_models_base = [models.wall3Base],
-        floor_block      = floor_block,
+        floor_block      = Block(f"{wood}_planks"),
         porch_block      = Block("polished_andesite"),
         substitutions    = substitutions
     )
