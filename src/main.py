@@ -57,7 +57,7 @@ def get_arguments():
     )
     parser.add_argument(
         "-s", "--steps", type=int, default=SIMULATION_STEPS_BLUEPRINT_DEFAULT,
-        help = "Number of steps to run the blueprint simulatior (default %(default))"
+        help = "Number of steps to run the blueprint simulatior (default %(default)s)"
     )
     parser.add_argument(
         "-b", "--blueprint", action="store_true",
