@@ -63,6 +63,10 @@ def get_arguments():
         "-b", "--blueprint", action="store_true",
         help = "Build the blueprint of the city, rather than the actual city"
     )
+    parser.add_argument(
+        "--no-multithreading", action="store_true",
+        help = "Disable multithreaded block buffer flushing"
+    )
     return parser.parse_args()
 
 
@@ -133,7 +137,7 @@ def main():
     # get build area and start build interface
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
-    itf = Interface(buffering=True)
+    itf = Interface(buffering = True, multithreading = not args.no_multithreading)
 
     # The world rect is one block smaller than the build rect, to avoid the build area indication
     # (it messes up some calculations)

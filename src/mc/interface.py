@@ -8,7 +8,7 @@ import random
 from concurrent import futures
 from glm import ivec3
 
-from util.util import stdoutToStderr
+from util.util import stdoutToStderr, eprint
 
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
     from gdpc import interface, direct_interface, worldLoader
@@ -30,7 +30,7 @@ def getWorldSlice(rect: Rect):
 
 def run_command(command: str):
     """ Executes one or multiple minecraft commands (separated by newlines) """
-    print("running cmd " + command)
+    eprint("running cmd " + command)
     direct_interface.runCommand(command)
 
 
@@ -44,11 +44,13 @@ class Interface:
     """ Wrapper around gdpc v5.0's Interface class """
     def __init__(
         self,
-        transform   = Transform(),
-        buffering   = True,
-        bufferLimit = 1024,
-        caching     = False,
-        cacheLimit  = 8192,
+        transform             = Transform(),
+        buffering             = True,
+        bufferLimit           = 1024,
+        multithreading        = False,
+        multithreadingWorkers = 8,
+        caching               = False,
+        cacheLimit            = 8192,
     ):
         self.transform = transform
         self.gdpcInterface = interface.Interface(
@@ -57,9 +59,11 @@ class Interface:
             caching     = caching,
             cachelimit  = cacheLimit
         )
-        self.__command_buffer: List[str] = []
-        self.__buffer_flush_executor = futures.ThreadPoolExecutor(max_workers=8)
+        self.__multithreadingWorkers = multithreadingWorkers
+        self.__buffer_flush_executor = None
+        self.multithreading = multithreading # Creates the buffer flush executor if True
         self.__buffer_flush_futures: List[futures.Future] = []
+        self.__command_buffer:       List[str]            = []
 
 
     @property
@@ -85,7 +89,7 @@ class Interface:
         return self.gdpcInterface.isCaching()
 
     @caching.setter
-    def caching(self, value: int):
+    def caching(self, value: bool):
         self.gdpcInterface.setCaching(value)
 
     @property
@@ -95,6 +99,21 @@ class Interface:
     @cacheLimit.setter
     def cacheLimit(self, value: int):
         self.gdpcInterface.setCacheLimit()
+
+    @property
+    def multithreading(self):
+        return self.__multithreading
+
+    @multithreading.setter
+    def multithreading(self, value: bool):
+        self.__multithreading = value
+        if value and self.__buffer_flush_executor is None:
+            self.__buffer_flush_executor = futures.ThreadPoolExecutor(self.__multithreadingWorkers)
+
+    # Modifying the amount of workers is not supported
+    @property
+    def multithreadingWorkers(self):
+        return self.__multithreadingWorkers
 
 
     def run_command(self, command: str):
@@ -154,29 +173,40 @@ class Interface:
 
 
     def sendBufferedBlocks(self, retries = 5):
-        """ Buffer flushes are multithreaded. To await them, use awaitBufferFlushes(). """
+        """ If multithreaded buffer flushes are enabled, they can be awaited with
+            awaitBufferFlushes(). """
 
-        # Clean up finished buffer flush futures
-        self.__buffer_flush_futures = [
-            future for future in self.__buffer_flush_futures if not future.done()
-        ]
+        if self.__multithreading:
 
-        # Shallow copies are good enough here
-        gdpc_interface_copy = copy(self.gdpcInterface)
-        command_buffer_copy = copy(self.__command_buffer)
-        def task():
+            # Clean up finished buffer flush futures
+            self.__buffer_flush_futures = [
+                future for future in self.__buffer_flush_futures if not future.done()
+            ]
+
+            # Shallow copies are good enough here
+            gdpc_interface_copy = copy(self.gdpcInterface)
+            command_buffer_copy = copy(self.__command_buffer)
+            def task():
+                with stdoutToStderr():
+                    gdpc_interface_copy.sendBlocks(retries=retries)
+                for command in command_buffer_copy:
+                    run_command(command)
+
+            # Submit the task
+            future = self.__buffer_flush_executor.submit(task)
+            self.__buffer_flush_futures.append(future)
+
+            # Empty the buffers (the thread has copies of the references)
+            self.gdpcInterface.buffer = []
+            self.__command_buffer     = []
+
+        else: # No multithreading
+
             with stdoutToStderr():
-                gdpc_interface_copy.sendBlocks(retries=retries)
-            for command in command_buffer_copy:
+                self.gdpcInterface.sendBlocks(retries=retries)
+            for command in self.__command_buffer:
                 run_command(command)
-
-        # Submit the task
-        future = self.__buffer_flush_executor.submit(task)
-        self.__buffer_flush_futures.append(future)
-
-        # Empty the buffers (the thread has copies of the references)
-        self.gdpcInterface.buffer = []
-        self.__command_buffer     = []
+            self.__command_buffer = []
 
 
     def awaitBufferFlushes(self, timeout: Optional[float] = None):
