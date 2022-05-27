@@ -30,7 +30,7 @@ def getWorldSlice(rect: Rect):
 
 def run_command(command: str):
     """ Executes one or multiple minecraft commands (separated by newlines) """
-    eprint("running cmd " + command)
+    # eprint("running cmd " + command)
     direct_interface.runCommand(command)
 
 
