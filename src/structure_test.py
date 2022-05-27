@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 import os
+import random
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
 from structures.boat import Boat
+from structures.cell_house.cell_house import CellHouse
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
 from structures.furniture.kitchen import Kitchen
@@ -28,7 +30,14 @@ def main():
     itf = Interface()
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
-    test_tree(itf)
+    test_cell_house(itf)
+
+def test_cell_house(itf):
+    house = CellHouse(random_wood_type())
+    x = random.randint(10,21)
+    y = random.randint(10,21)
+    size = ivec2(x,y)
+    house.build(itf, size)
 
 
 def test_tree(itf):

@@ -1,0 +1,81 @@
+import copy
+import os
+import random
+from glm import ivec2, ivec3
+from mc.interface import Interface, getBuildArea
+from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+from structures.cell_house.cell_house_model import CellHouseModel, CellParams
+script_dir = os.path.dirname(os.path.realpath(__file__))
+import cv2
+from mc.block import Block
+import numpy as np
+
+
+class CellHouse:
+    def build(self, itf, rect, world_data):
+        t = copy.deepcopy(itf.transform)
+        plot_size = rect.size
+        self.create_block_dict(random.choice(world_data.wood_types))
+        p = CellParams()
+        p.upscaling = random.randint(4,5)
+        house = CellHouseModel(plot_size, params=p)
+        floor1_foundation, floor1, floor2_foundation, floor2, floor3 = house.build()
+        self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
+        self.build_floor(itf, floor2_foundation, floor2, 4)
+        self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
+        itf.transform = t
+
+
+    def build_floor(self, itf, foundation: np.ndarray, walls: np.ndarray, height, roof=False, is_ground_level=False):
+        if(is_ground_level):
+            self.build_section(itf, foundation, 1)
+        itf.transform.push(Transform(UP))
+        self.build_section(itf, walls, height)
+        if not roof:
+            itf.transform.push(Transform(UP * (height-1)))
+            self.build_section(itf, foundation, 1, pillars=True)
+
+    def create_block_dict(self, wood: str):
+        self.block_dict = {
+            1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
+            4 : Block("glass"),
+            5 : Block(f"{wood}_door"),
+            6 : Block(f"{wood}_slab", otherData="type=bottom"),
+            7 : Block(f"{wood}_slab", otherData="type=top"),
+            10 : Block(f"{wood}_planks"),
+            12 : Block(f"{wood}_log"),
+        }
+    
+
+    def build_section(self, itf, map: np.ndarray, height, pillars=False):
+        rect = Rect(size=ivec2(map.shape[0], map.shape[1]))
+        for point in rect.inner:
+            block_int = map[point.x,point.y]
+
+            if block_int == 0:
+                continue
+
+            block = self.block_dict[block_int]
+
+            if block_int == 4:
+                stone = self.block_dict[1]
+                for y in range(height):
+                    itf.placeBlock(ivec3(point.x,y,point.y), stone)
+                for y in range(1,height-2):
+                    itf.placeBlock(ivec3(point.x,y,point.y), block)
+            elif block_int == 5:
+                stone = self.block_dict[1]
+                for y in range(height):
+                    itf.placeBlock(ivec3(point.x,y,point.y), stone)
+                block.otherData = "half=lower"
+                itf.placeBlock(ivec3(point.x,0,point.y), block)
+                block.otherData = "half=upper"
+                itf.placeBlock(ivec3(point.x,1,point.y), block)
+            elif block_int == 7:
+                itf.placeBlock(ivec3(point.x,-1,point.y), block)
+            else: 
+                y_max = 1 if block_int == 6 or block_int == 10 else height
+                for y in range(y_max):
+                    itf.placeBlock(ivec3(point.x,y,point.y), block)
+
+    

@@ -17,6 +17,7 @@ from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
+from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
 from structures.farms.wheat_farm import build_wheat_farm
 from structures.sawmill.sawmill import Sawmill
@@ -94,7 +95,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         if build.type is Building.Type.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
         elif build.type is Building.Type.Commerce:
-            structure = Marketplace()
+            structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
             house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
 
