@@ -1,41 +1,40 @@
-from typing import Dict, List, Optional
 import random
-from glm import ivec2, ivec3
-
 from agents.plot import Plot
-from util.util import clamp, eprint
-
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, UP
-from mc.block import Block
+from agents.world import World
+from mc.vectorUtil import Transform, addY, UP
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRect, placeRectOutline
-from mc.model import Model
-from mc.worldData import WorldData
-
 from models import watchtower_base, watchtower_middle, watchtower_top
 
 
 SUBSTITUTIONS = {
     "minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks"],
-    "minecraft:flower_pot":   ["flower_pot", "potted_oxeye_daisy"]
+    "minecraft:flower_pot":   ["flower_pot", "potted_oxeye_daisy", "potted_orange_tulip", "potted_poppy", "lantern",
+                               "lantern", "air", "air", "air", "cobweb"]
 }
 
 
-def build_watchtower(itf: Interface, plot: Plot):
+def build_watchtower(itf: Interface, world, plot: Plot):
     rect_translation = Transform(addY(plot.rect.offset, plot.height))
     itf.transform.push(rect_translation)
 
-    watchtower_base.build(itf, substitutions=SUBSTITUTIONS)
+    substitutions = color_substitution(SUBSTITUTIONS, world)
+    watchtower_base.build(itf, substitutions=substitutions)
 
     floors = random.randrange(2, 5)
 
     for i in range(floors):
         itf.transform.push(Transform(UP*7))
-        watchtower_middle.build(itf, substitutions=SUBSTITUTIONS)
+        watchtower_middle.build(itf, substitutions=substitutions)
 
     itf.transform.push(Transform(UP * 7))
-    watchtower_top.build(itf, substitutions=SUBSTITUTIONS)
+    watchtower_top.build(itf, substitutions=substitutions)
 
     itf.transform.pop(Transform(UP * 7 * (floors + 1)))
 
     itf.transform.pop(rect_translation)
+
+
+def color_substitution(substitutions: dict, world: World):
+    substitutions["minecraft:blue_wool"] = world.city_color + "_wool"
+    substitutions["minecraft:blue_wall_banner"] = world.city_color + "_wall_banner"
+    return substitutions
