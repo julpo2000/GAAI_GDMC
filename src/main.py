@@ -7,11 +7,11 @@ import argparse
 from glm import ivec2, ivec3
 
 from agents.decoration_plot_agent import DecorationPlotAgent
-from agents.extra_buildings_plot_agent import ExtraBuildingsPlotAgent
+from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
-from agents.wall_agent import WallAgent
+from agents.wall_agent import WallAgent, WALL_STEP
 from agents.water_plot_agent import WaterPlotAgent
 from build_city import build_city
 from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
@@ -77,8 +77,11 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         WallAgent(world),
         WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
-        DecorationPlotAgent(world, exact_plot_size=ivec2(6, 6)),
-        ExtraBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9))
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=WALL_STEP + 1,
+                               every_n_steps=1, inside_wall_only=False, outside_wall_only=False, max_buildings=2,
+                               flat_only=True),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorations", start_step=WALL_STEP + 1,
+                               every_n_steps=3, inside_wall_only=True, outside_wall_only=False, flat_only=True)
     ]
 
     blueprint_simulation = AgentSimulator(agents)

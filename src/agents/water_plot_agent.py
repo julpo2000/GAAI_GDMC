@@ -71,7 +71,7 @@ class WaterPlotAgent(Agent):
         evaluation = self.evaluate_location(rect)
         height = self.world.world_data.get_average_height_in_rect(rect) - 1
 
-        return Plot(rect, door=None, road_id=None, height=height, road_edge=None), evaluation
+        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name="boat1"), evaluation
 
     def commit_plot(self, new_plot):
         self.world.add_water_plot(new_plot)

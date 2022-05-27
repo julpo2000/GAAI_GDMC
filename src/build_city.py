@@ -5,7 +5,7 @@ from glm import ivec2
 import numpy as np
 
 from mc.block import Block
-from mc.geometry import placeArea, placeLine
+from mc.geometry import placeArea, placeLine, placeRect
 from mc.interface import Interface
 from mc.vectorUtil import Rect, Transform, addY, to_basis_vector
 from mc.worldData import WorldData
@@ -49,9 +49,6 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
     print("building boats..")
     build_boats(itf, world_data, world)
-
-    print("building decorations..")
-    build_decorations(itf, world_data, world)
 
     print("building extra buildings..")
     build_extra_buildings(itf, world_data, world)
@@ -113,33 +110,41 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         itf.transform.pop(transform)
 
 
-def build_decorations(itf: Interface, world_data: WorldData, world: World):
-    for plot in world.decoration_plots:
-        rotate_towards_road: bool = False
-        if np.random.uniform() < 0.3:
-            deco = Statue(get_random_wood_type(world_data))
-            rotate_towards_road = True
-        else:
-            deco = Cypres(get_random_wood_type(world_data))
+def build_decorations(itf: Interface, world_data: WorldData, world: World, plot):
+    rotate_towards_road: bool = False
+    if np.random.uniform() < 0.3:
+        deco = Statue(get_random_wood_type(world_data))
+        rotate_towards_road = True
+    else:
+        deco = Cypres(get_random_wood_type(world_data))
 
-        if rotate_towards_road:
-            # Compute the rotation that will turn towards the closest road point
-            closest_road_point = world.find_closest_road_point(plot.rect.middle)
-            direction = to_basis_vector(closest_road_point - plot.rect.middle)
-            # These rotations make assumptions about the orientation of the structures
-            if   direction.x > 0: rotation = 0
-            elif direction.y > 0: rotation = 1
-            elif direction.x < 0: rotation = 2
-            else                : rotation = 3
-            transform = toRotationCenterTransform(plot.rect, rotation, type(deco).SIZE, plot.height)
-        else:
-            transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
+    if rotate_towards_road:
+        # Compute the rotation that will turn towards the closest road point
+        closest_road_point = world.find_closest_road_point(plot.rect.middle)
+        direction = to_basis_vector(closest_road_point - plot.rect.middle)
+        # These rotations make assumptions about the orientation of the structures
+        if   direction.x > 0: rotation = 0
+        elif direction.y > 0: rotation = 1
+        elif direction.x < 0: rotation = 2
+        else                : rotation = 3
+        transform = toRotationCenterTransform(plot.rect, rotation, type(deco).SIZE, plot.height)
+    else:
+        transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
 
-        itf.transform.push(transform)
-        deco.build(itf)
-        itf.transform.pop(transform)
+    itf.transform.push(transform)
+    deco.build(itf)
+    itf.transform.pop(transform)
 
 
 def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
-    for plot in world.extra_plots:
-        build_watchtower(itf, plot)
+    for plot in world.misc_plots:
+        if plot.name == "watchtower":
+            build_watchtower(itf, plot)
+
+        if plot.name == "test_inside_wall":
+            height = plot.height + 2
+            area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
+            placeArea(itf, area, Block("yellow_wool"))
+
+        if plot.name == "decorations":
+            build_decorations(itf, world_data, world, plot)

@@ -68,7 +68,7 @@ class DecorationPlotAgent(Agent):
         evaluation = self.evaluate_location(rect)
         height = self.world.world_data.get_average_height_in_rect(rect)
 
-        return Plot(rect, door=None, road_id=None, height=height, road_edge=None), evaluation
+        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name="lol"), evaluation
 
     def commit_plot(self, new_plot):
         self.world.add_decoration_plot(new_plot)

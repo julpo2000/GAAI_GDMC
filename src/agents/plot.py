@@ -19,6 +19,7 @@ class Plot:
     road_id: int
     height: int
     road_edge: ivec2
+    name: str
 
 
 @dataclass(frozen=True)
