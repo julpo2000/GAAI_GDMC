@@ -14,6 +14,7 @@ class ResidentialAgent(Agent):
         self.size             = size
 
     def step(self, _):
+        self.world.food += 2
         if self.world.food > self.world.population:
             if self.try_build(self.size, Building.Type.Residential):
                 self.world.population   += self.population_bonus
