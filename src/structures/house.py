@@ -97,30 +97,32 @@ def build_default(
         substitutions = {}
 
     build(
-        itf              = itf,
-        world_data       = world_data,
-        transform        = transform,
-        size             = size,
-        door_block_x     = doorX,
-        wall_models      = [models.wall3Sign, models.wall3Window],
-        wall_models_base = [models.wall3Base],
-        floor_block      = Block(f"{wood}_planks"),
-        porch_block      = Block("polished_andesite"),
-        substitutions    = substitutions
+        itf                  = itf,
+        world_data           = world_data,
+        transform            = transform,
+        size                 = size,
+        door_block_x         = doorX,
+        wall_models          = [models.wall3Sign, models.wall3Window],
+        wall_models_base     = [models.wall3Base],
+        floor_block          = Block(f"{wood}_planks"),
+        porch_block          = Block("polished_andesite"),
+        roof_main_block_name = f"{wood}_stairs",
+        substitutions        = substitutions
     )
 
 
 def build(
-    itf:              Interface,
-    world_data:       WorldData,
-    transform:        Transform,
-    size:             ivec3, # In house-blocks, not minecraft blocks!
-    door_block_x:     int,
-    wall_models:      List[Model],
-    wall_models_base: Optional[List[Model]],
-    floor_block:      Block,
-    porch_block:      Block,
-    substitutions:    Dict[str, str]
+    itf:                  Interface,
+    world_data:           WorldData,
+    transform:            Transform,
+    size:                 ivec3, # In house-blocks, not minecraft blocks!
+    door_block_x:         int,
+    wall_models:          List[Model],
+    wall_models_base:     Optional[List[Model]],
+    floor_block:          Block,
+    porch_block:          Block,
+    roof_main_block_name: str,
+    substitutions:        Dict[str, str]
 ):
     size2D = dropY(size)
     main_rect = Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1)
@@ -157,9 +159,9 @@ def build(
 
     # Build roof
     roof = BasicRoof(
-        block_main_outer     = Block("spruce_stairs",      facing="south"),
+        block_main_outer     = Block(roof_main_block_name, facing="south"),
         block_main_outer_rim = Block("stone_brick_stairs", facing="south"),
-        block_main_inner     = Block("spruce_stairs",      facing="north", otherData="half=top"),
+        block_main_inner     = Block(roof_main_block_name, facing="north", otherData="half=top"),
         block_main_inner_rim = Block("stone_brick_stairs", facing="north", otherData="half=top"),
         block_below_top      = Block("stone_bricks"),
         block_top            = Block("stone_brick_slab"),
