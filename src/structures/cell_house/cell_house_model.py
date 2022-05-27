@@ -23,6 +23,7 @@ class CellShapeParams:
     extenders: int = 2
     squarers: int = 5
     protruders: int = 2
+    wool_protruders: int = 2
     eroders: int = 3
     fillers: int = 2
     steps: int = 4
@@ -64,6 +65,10 @@ class CellHouseModel:
         n = ceil(self.params.shape.protruders / halving)
         for i in range(n):
             agents.append(ShapeProtruder())
+        # Protruders
+        n = 0 if should_halve else self.params.shape.wool_protruders
+        for i in range(n):
+            agents.append(WoolProtruder())
         # Eroders
         n = ceil(self.params.shape.eroders / halving)
         for i in range(n):
@@ -129,13 +134,13 @@ class CellHouseModel:
         # Pillars
         floor1 = self.add_pillars(floor1.map)
         floor2 = self.add_pillars(floor2.map)
-        floor1_foundation = self.add_pillars(floor1_foundation, True)
+        floor1_foundation = self.add_pillars(floor1_foundation.map, True)
         floor2_foundation = self.add_pillars(floor2_foundation.map, True)
         # print(floor1_foundation, floor1.map, floor2_foundation.map, floor2.map, floor3.map)
         return floor1_foundation.map, floor1.map, floor2_foundation.map, floor2.map, floor3.map
 
     def add_pillars(self, map: np.ndarray, include_wall=False):
-        agents=[CornerPillarer()]
+        agents=[CornerPillarer(), WoolPillarer()]
         if include_wall:
             agents.append(WallPillarer())
         pillar_sim = CellSimulator(agents, map)
@@ -175,5 +180,6 @@ class CellHouseModel:
         house_door = CellSimulator(agents=[DoorPlacer()], map=self.trim_map(house_inner.map))
         house_door.run(1)
         floor1 = self.add_windows(house_door)
-        floor1_foundation = self.trim_map(self.upscale(house.map))
+        floor1_foundation = CellSimulator(agents=None, map=self.trim_map(self.upscale(house.map)))
+        floor1_foundation.replace_all(Cell.WOOL, 0)
         return house,floor1,floor1_foundation

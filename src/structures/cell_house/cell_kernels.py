@@ -11,7 +11,7 @@ class Cell(IntEnum):
     AIR = 0
     WALL = 1
     INNER = 2
-    ROOF_AIR = 3
+    HAS_LOWER_FLOOR = 3
     GLASS = 4
     DOOR = 5
     ROOF_SLAB_BOTTOM = 6
@@ -19,9 +19,12 @@ class Cell(IntEnum):
     NO_LOWER_FLOOR = 8
     ALL = 9
     ROOF_PLANKS = 10
-    ROOF_OR_AIR = 11
+    ROOF_OR_AIR_OR_WOOL = 11
     PILLAR = 12
     WALL_OR_GLASS_OR_DOOR_OR_PILLAR = 13
+    WOOL = 14
+    WOOL_ROOF = 15
+    WOOL_PILLAR = 16
 
 
 class CellKernel:
@@ -58,13 +61,13 @@ class CellKernel:
                 if not(n == m or n == 1):
                     return False
             elif m == Cell.AIR:
-                if not(n == m or n == Cell.ROOF_AIR):
+                if not(n == m or n == Cell.HAS_LOWER_FLOOR):
                     return False
-            elif m == Cell.ROOF_OR_AIR:
-                if not(n == Cell.ROOF_PLANKS or n == Cell.ROOF_SLAB_BOTTOM or n == Cell.ROOF_SLAB_TOP or n == Cell.AIR):
+            elif m == Cell.ROOF_OR_AIR_OR_WOOL:
+                if not(n == Cell.ROOF_PLANKS or n == Cell.ROOF_SLAB_BOTTOM or n == Cell.ROOF_SLAB_TOP or n == Cell.AIR or n == Cell.WOOL or n == Cell.WOOL_ROOF):
                     return False
             elif m == Cell.WALL_OR_GLASS_OR_DOOR_OR_PILLAR:
-                if not(n == Cell.WALL or n == Cell.GLASS or n == Cell.DOOR or n == Cell.PILLAR):
+                if not(n == Cell.WALL or n == Cell.GLASS or n == Cell.DOOR or n == Cell.PILLAR or n == Cell.WOOL):
                     return False
             else:
                 if n != m:
@@ -116,6 +119,14 @@ class CornerPillarer(CellKernel):
     placement: int = int(Cell.PILLAR)
     places_once: bool = False
 
+class WoolPillarer(CellKernel):
+    kernel: np.ndarray = np.array([
+        [14,14,0],
+        [14,14,0],
+        [0,0,0],
+    ])
+    placement: int = int(Cell.WOOL_PILLAR)
+    places_once: bool = False
 
 class WallPillarer(CellKernel):
     kernel: np.ndarray = np.array([
@@ -134,6 +145,15 @@ class ShapeProtruder(CellKernel):
         [9,9,9],
     ])
     placement: int = int(Cell.WALL)
+    places_once: bool = True
+
+class WoolProtruder(CellKernel):
+    kernel: np.ndarray = np.array([
+        [9,1,9],
+        [9,0,9],
+        [9,9,9],
+    ])
+    placement: int = int(Cell.WOOL)
     places_once: bool = True
 
 

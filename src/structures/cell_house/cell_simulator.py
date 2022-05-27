@@ -6,7 +6,7 @@ from typing import List
 from glm import ivec2
 import numpy as np
 from mc.vectorUtil import Rect
-from structures.cell_house.cell_kernels import CellKernel
+from structures.cell_house.cell_kernels import Cell, CellKernel
 
 
 class CellSimulator:
@@ -39,10 +39,12 @@ class CellSimulator:
     def new_floor(self, map: np.ndarray, has_center: bool):
         floor = np.ones_like(map) * 3
         for point in self.map_rect.inner:
-            if map[point.x,point.y] == 0:
-                floor[point.x,point.y] = 8
-            if map[point.x,point.y] == 3:
+            if map[point.x,point.y] == Cell.AIR:
+                floor[point.x,point.y] = Cell.NO_LOWER_FLOOR
+            if map[point.x,point.y] == Cell.HAS_LOWER_FLOOR:
                 floor[point.x,point.y] = 0
+            if map[point.x,point.y] == Cell.WOOL:
+                floor[point.x,point.y] = 15
         if has_center:
             center = self.n / 2
             floor[center.x,center.y] = 1
@@ -61,6 +63,11 @@ class CellSimulator:
         for point in self.map_rect.inner:
             if self.map[point.x,point.y] == 8 or self.map[point.x,point.y] == 2:
                 self.set(point, 0)
+
+    def replace_all(self, c: Cell, replace: int):
+        for point in self.map_rect.inner:
+            if self.map[point.x,point.y] == c:
+                self.set(point, replace)
 
     def loop_random(self, l: list):
         return random.sample(l, len(l))

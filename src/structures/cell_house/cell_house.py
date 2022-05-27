@@ -3,8 +3,9 @@ import os
 import random
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+from mc.vectorUtil import DOWN, FORWARD, UP, Rect, Transform, addY
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
+from structures.cell_house.cell_kernels import Cell
 script_dir = os.path.dirname(os.path.realpath(__file__))
 import cv2
 from mc.block import Block
@@ -14,6 +15,7 @@ import numpy as np
 class CellHouse:
     def build(self, itf, rect, world_data):
         t = copy.deepcopy(itf.transform)
+        itf.transform.push(Transform(DOWN))
         plot_size = rect.size
         self.create_block_dict(random.choice(world_data.wood_types))
         p = CellParams()
@@ -41,9 +43,11 @@ class CellHouse:
             4 : Block("glass"),
             5 : Block(f"{wood}_door"),
             6 : Block(f"{wood}_slab", otherData="type=bottom"),
-            7 : Block(f"{wood}_slab", otherData="type=top"),
+            7 : Block(f"stone_brick_slab", otherData="type=top"),
             10 : Block(f"{wood}_planks"),
             12 : Block(f"{wood}_log"),
+            14 : Block([f"cyan_wool", "light_blue_wool", "blue_wool"]),
+            16 : Block(f"{wood}_fence"),
         }
     
 
@@ -52,7 +56,7 @@ class CellHouse:
         for point in rect.inner:
             block_int = map[point.x,point.y]
 
-            if block_int == 0:
+            if block_int == 0 or block_int == 11 or block_int == 13 or block_int == 15:
                 continue
 
             block = self.block_dict[block_int]
@@ -73,6 +77,14 @@ class CellHouse:
                 itf.placeBlock(ivec3(point.x,1,point.y), block)
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)
+            elif block_int == Cell.WOOL:
+                itf.placeBlock(ivec3(point.x,height-1,point.y), block)
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
+            elif block_int == Cell.WOOL_PILLAR:
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
+                itf.placeBlock(ivec3(point.x,height-1,point.y), self.block_dict[Cell.WOOL])
+                for y in range(height - 1):
+                    itf.placeBlock(ivec3(point.x,y,point.y), block)
             else: 
                 y_max = 1 if block_int == 6 or block_int == 10 else height
                 for y in range(y_max):

@@ -4,6 +4,7 @@ import random
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+from mc.worldData import WorldData
 from structures.boat import Boat
 from structures.cell_house.cell_house import CellHouse
 from structures.furniture.bed import Bed
@@ -26,18 +27,21 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 
 def main():
     build_rect = getBuildArea().toRect()
+    world_data = WorldData(build_rect.eroded(1), debug_plot=False)
+    world_data.wood_types.append("spruce")
     print(f"Build area: {build_rect}")
     itf = Interface()
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
-    test_cell_house(itf)
+    test_cell_house(itf, world_data)
 
-def test_cell_house(itf):
-    house = CellHouse(random_wood_type())
+def test_cell_house(itf, world_data):
+    house = CellHouse()
     x = random.randint(10,21)
     y = random.randint(10,21)
     size = ivec2(x,y)
-    house.build(itf, size)
+    rect = Rect(size=size)
+    house.build(itf, rect, world_data)
 
 
 def test_tree(itf):
