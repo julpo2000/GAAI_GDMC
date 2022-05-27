@@ -96,7 +96,6 @@ class MiscBuildingsPlotAgent(Agent):
             evaluation = self.custom_eval_func(self, rect)
 
             if evaluation == -math.inf:
-                print("custom eval too low")
                 return None, None
 
         height = self.world.world_data.get_average_height_in_rect(rect)
