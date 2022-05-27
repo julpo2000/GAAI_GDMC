@@ -6,7 +6,6 @@ from typing import List
 import argparse
 from glm import ivec2, ivec3
 
-from agents.decoration_plot_agent import DecorationPlotAgent
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
