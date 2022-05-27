@@ -9,6 +9,7 @@ import pstats
 
 from glm import ivec2
 
+from agents.custom_plot_evals import watchtower_eval
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -89,16 +90,16 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         WallAgent(world),
         WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=WALL_STEP + 1,
-                               every_n_steps=1, inside_wall_only=False, outside_wall_only=False, max_buildings=2,
-                               min_eval=-0.05),
+                               every_n_steps=1, inside_wall_only=False, outside_wall_only=False, max_buildings=4,
+                               min_slope_eval=-0.05, custom_eval_func=watchtower_eval),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorations", start_step=WALL_STEP + 1,
                                every_n_steps=3, inside_wall_only=True, outside_wall_only=False, flat_only=True),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 20), plot_name="big_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_eval=-0.05),
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_eval=-0.05),
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_eval=-0.1)
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1)
     ]
     blueprint_simulation = AgentSimulator(agents)
 
@@ -188,5 +189,5 @@ if __name__ == '__main__':
     main()
 
 
-# /setbuildarea ~ 1 ~ ~400 ~40 ~400
+# /setbuildarea ~ 1 ~ ~300 ~40 ~300
 # snakeviz cprofile/runtime_analysis.prof

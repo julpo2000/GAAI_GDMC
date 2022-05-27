@@ -1,0 +1,20 @@
+import math
+
+from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
+from mc.vectorUtil import Rect, l1Distance
+
+
+def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+    # try to build it far away from other towers
+    score = 0
+    for plot in self.world.misc_plots:
+        if plot.name == "watchtower":
+            distance = l1Distance(rect.middle, plot.rect.middle)
+
+            # never build a tower within 100 blocks of another one
+            if distance < 100:
+                return -math.inf
+
+            score += distance
+    return score
+
