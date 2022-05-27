@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 
-import os
-from time import sleep
 from typing import List
+import os
+import time
 import argparse
-from glm import ivec2, ivec3
+import cProfile
+import pstats
+
+from glm import ivec2
+
+from util.range import Range
+
+from mc.vectorUtil import Transform, addY, Rect
+from mc.block import Block
+from mc.interface import Interface, getBuildArea
+from mc.geometry import placeRectOutline
+from mc.worldData import WorldData
 
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
-from agents.plot import Road, RoadPiece
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
 from agents.wall_agent import WallAgent, WALL_STEP
 from agents.water_plot_agent import WaterPlotAgent
-from build_city import build_city
-from mc.geometry import placeList, placeRect, placeLine, placeCuboid, placeRectOutline
-
-from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect
-from mc.interface import Interface, getBuildArea
-from mc.worldData import WorldData
 from agents.world import World
 from agents.agent import Agent
 from agents.agent_simulator import AgentSimulator
@@ -28,23 +32,23 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
-from misc.async_testing import async_vs_normal
-from prepare_build_area import prepare_build_area, remove_surface_lava
-from util.range import Range
-import time
-import numpy as np
-import matplotlib.pyplot as plt
-from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
-from mc.block import Block
-import cProfile
-import pstats
-from a_star_test_code import test_advanced_road_a_star, test_road_a_star
+
+from build_city import build_city
+from prepare_build_area import remove_surface_lava
+
+
+####################################################################################################
 
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
-
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
+
+SIMULATION_STEPS_BLUEPRINT_DEFAULT = 50
+SIMULATION_STEPS_STRUCTURE         = 50
+
+
+####################################################################################################
 
 
 def get_arguments():
@@ -52,13 +56,17 @@ def get_arguments():
         description="Builds a city in minecraft!"
     )
     parser.add_argument(
+        "-s", "--steps", type=int, default=SIMULATION_STEPS_BLUEPRINT_DEFAULT,
+        help = "Number of steps to run the blueprint simulatior (default %(default)s)"
+    )
+    parser.add_argument(
         "-b", "--blueprint", action="store_true",
-        help="Build the blueprint of the city, rather than the actual city"
+        help = "Build the blueprint of the city, rather than the actual city"
     )
     return parser.parse_args()
 
 
-def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
+def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, sim_steps_blueprint: int):
     world = World(build_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location()
 
@@ -82,10 +90,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorations", start_step=WALL_STEP + 1,
                                every_n_steps=3, inside_wall_only=True, outside_wall_only=False, flat_only=True)
     ]
-
     blueprint_simulation = AgentSimulator(agents)
-    structure_agents: List[Agent] = [
 
+    structure_agents: List[Agent] = [
         FarmAgent         (world, food_bonus=8, workers=1, size=5),
         ResidentialAgent  (world, population_bonus=3, size=2),
         IndustryAgent     (world, production=5, workers=3, income=5, size=4),
@@ -93,11 +100,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData):
         EntertainmentAgent(world, price=1, workers=1, size=3),
 
     ]
-
     structure_simulation = AgentSimulator(structure_agents)
 
-    blueprint_simulation.run(50)
-    structure_simulation.run(50)
+    blueprint_simulation.run(sim_steps_blueprint)
+    structure_simulation.run(SIMULATION_STEPS_STRUCTURE)
     time.sleep(0.1)
     print("agents are done simulating..")
 
@@ -148,7 +154,7 @@ def main():
     indicate_build_area(itf, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, world_rect, world_data)
+    world = generate_blueprint(itf, world_rect, world_data, args.steps)
 
     # Build the city!
     if args.blueprint:

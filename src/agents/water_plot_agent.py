@@ -47,7 +47,7 @@ class WaterPlotAgent(Agent):
                               find_rectangles_in_array(buildable_water, exact_size=ivec2(self.exact_plot_size.y, self.exact_plot_size.x))
 
         # only place boats if there is plenty of room for multiple boats, weighted against over-boat-population
-        if len(self.possible_rects) < (20*len(self.world.water_plots))**2:
+        if len(self.possible_rects) <= (20*len(self.world.water_plots))**2:
             print("not enough water around for water plots")
             return
 
@@ -99,6 +99,3 @@ class WaterPlotAgent(Agent):
 
         score = river_score + distance_to_town_score + distance_to_other_boats_score
         return score
-
-
-
