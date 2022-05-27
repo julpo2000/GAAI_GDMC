@@ -151,7 +151,7 @@ def build_decorations(itf: Interface, world_data: WorldData, world: World, plot)
 def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
     for plot in world.misc_plots:
         if plot.name == "watchtower":
-            build_watchtower(itf, plot)
+            build_watchtower(itf, world, plot)
 
         if plot.name == "decorations":
             build_decorations(itf, world_data, world, plot)

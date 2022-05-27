@@ -1,4 +1,5 @@
 import copy
+import random
 from typing import List
 import numpy as np
 from glm import ivec2, ivec3
@@ -62,6 +63,8 @@ class World:
         self.water_plots: List[Plot] = []
         self.misc_plots: List[Plot] = []
 
+        self.city_color = random.choice(COLORS)
+        print("city color: ", self.city_color)
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)
