@@ -14,7 +14,8 @@ from mc.worldData import WorldData
 
 from models import watchtower_base, watchtower_middle, watchtower_top
 
-REPLACEMENTS = {"minecraft:stone_bricks": ["minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"]}
+REPLACEMENTS = {"minecraft:stone_bricks": ["minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"],
+                "minecraft:flower_pot": ["minecraft:flower_pot", "minecraft:potted_oxeye_daisy"]}
 
 
 def build_watchtower(itf: Interface, plot: Plot):
