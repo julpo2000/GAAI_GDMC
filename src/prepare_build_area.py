@@ -59,8 +59,8 @@ def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, wor
 
 
 def replace_trees(itf: Interface, world_data: WorldData, tree_locations):
-    model = oak_tree1
     for tree in np.argwhere(tree_locations):
+        model = oak_tree1
         height = world_data.heightmap[tree[0], tree[1]]
         block = world_data.get_block_at(ivec3(tree[0], height, tree[1]))
         if block == "minecraft:spruce_log":
