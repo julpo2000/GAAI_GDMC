@@ -50,7 +50,9 @@ def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, wor
 
     itf.sendBufferedBlocks()
 
-    trees_to_replant = (tree_remove_area2.astype(int) - tree_remove_area1.astype(int)) * world_data.tree_map
+    build_edge_guard = np.zeros_like(tree_remove_area2)
+    build_edge_guard[4:-4, 4:-4] = 1
+    trees_to_replant = (tree_remove_area2.astype(int) - tree_remove_area1.astype(int)) * world_data.tree_map * build_edge_guard
     print("replacing some trees..")
     replace_trees(itf, world_data, trees_to_replant)
     itf.sendBufferedBlocks()
