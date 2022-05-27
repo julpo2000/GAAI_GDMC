@@ -50,7 +50,7 @@ class PlotAgent(Agent):
             return
 
         (best_plot, best_eval) = max(options, key=itemgetter(1))
-        print("best plot eval: ", best_eval)
+        # print("best plot eval: ", best_eval)
         if best_eval > self.minimum_eval:
             print("making plot")
             self.commit_plot(best_plot)
