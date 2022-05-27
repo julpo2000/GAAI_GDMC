@@ -13,7 +13,7 @@ from mc.worldData import WorldData
 
 from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
-from structures.roof import build_basic_roof
+from structures.roof import BasicRoof
 
 import models
 
@@ -156,16 +156,14 @@ def build(
     placeArea(itf, Area(ivec3(door_block_x*(BLOCK_LENGTH-1) + 1, -1, 0), ivec3(3, 1, 3)), porch_block)
 
     # Build roof
-    build_basic_roof(
-        itf,
-        main_rect,
-        size.y * FLOOR_HEIGHT,
-        palette_roof_stairs = "stone_brick_stairs",
-        palette_roof_full   = "stone_bricks",
-        palette_roof_slab   = "stone_brick_slab",
-        palette_side_wall   = "white_terracotta",
-        vertical = True
+    roof = BasicRoof(
+        block_stairs_outer = Block("stone_brick_stairs", facing="south"),
+        block_stairs_inner = Block("stone_brick_stairs", facing="north", otherData="half=top"),
+        block_below_top    = Block("stone_bricks"),
+        block_top          = Block("stone_brick_slab"),
+        block_side_wall    = Block("white_terracotta"),
     )
+    roof.build(itf, main_rect, size.y * FLOOR_HEIGHT, vertical=True)
 
     # Remove the buttons around the roof
     placeRectOutline(itf, main_rect.dilated(2), size.y * FLOOR_HEIGHT - 1, Block("air"))
