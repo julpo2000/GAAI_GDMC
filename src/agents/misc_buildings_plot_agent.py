@@ -13,7 +13,7 @@ from .plot import Plot
 
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int = WALL_STEP, every_n_steps: int = 5,
-                 inside_wall_only: bool = False, outside_wall_only: bool = False, max_buildings: int = math.inf,
+                 inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False, max_buildings: int = math.inf,
                  flat_only: bool = False, min_slope_eval: float = -math.inf, custom_eval_func=None):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
@@ -28,6 +28,7 @@ class MiscBuildingsPlotAgent(Agent):
 
         self.inside_wall_only = inside_wall_only
         self.outside_wall_only = outside_wall_only
+        self.water_only = water_only
         self.flat_only = flat_only
         self.min_slope_eval = min_slope_eval
         self.custom_eval_func = custom_eval_func
@@ -45,9 +46,12 @@ class MiscBuildingsPlotAgent(Agent):
         self.non_buildable_area.map += self.world.wall_map.map
         self.non_buildable_area.map += self.world.water_plot_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map
-        self.non_buildable_area.map += self.world.world_data.water_map
 
-        buildable_area = 1 - np.clip(self.non_buildable_area.map, 0, 1)
+        if not self.water_only:
+            self.non_buildable_area.map += self.world.world_data.water_map
+            buildable_area = 1 - np.clip(self.non_buildable_area.map, 0, 1)
+        else:
+            buildable_area = self.world.world_data.water_map - np.clip(self.non_buildable_area.map, 0, 1)
 
         if self.inside_wall_only:
             buildable_area *= self.world.walled_in_map.map
