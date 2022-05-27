@@ -32,18 +32,22 @@ class BasicRoof(Roof):
         The tips at the ends of the roof extend one block further.
         Works for both even and odd roofs! """
 
-    # The stairs blocks will be rotated appropriately
-    block_stairs_outer: Block = Block("stone_brick_stairs", facing="south")
-    block_stairs_inner: Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
-    block_below_top:    Block = Block("stone_bricks")
-    block_top:          Block = Block("stone_brick_slab")
-    block_side_wall:    Block = Block("white_terracotta")
-    side_wall_indent:   int   = 1
+    # The "main" blocks will be rotated appropriately
+    block_main_outer:     Block = Block("stone_brick_stairs", facing="south")
+    block_main_outer_rim: Block = Block("stone_brick_stairs", facing="south")
+    block_main_inner:     Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
+    block_main_inner_rim: Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
+    block_below_top:      Block = Block("stone_bricks")
+    block_top:            Block = Block("stone_brick_slab")
+    block_side_wall:      Block = Block("white_terracotta")
+    side_wall_indent:     int   = 1
 
 
     def build_local(self, itf: Interface, size: ivec2):
-        block_stairs_outer_flipped = self.block_stairs_outer.rotated(2)
-        block_stairs_inner_flipped = self.block_stairs_inner.rotated(2)
+        block_main_outer_flipped     = self.block_main_outer    .rotated(2)
+        block_main_outer_rim_flipped = self.block_main_outer_rim.rotated(2)
+        block_main_inner_flipped     = self.block_main_inner    .rotated(2)
+        block_main_inner_rim_flipped = self.block_main_inner_rim.rotated(2)
 
         rect = Rect(size=size).dilated(1)
         size = rect.size
@@ -58,18 +62,26 @@ class BasicRoof(Roof):
 
         for x in range(size.x):
             for dy in range(half_size_z):
+                if x in [0, size.x-1] or dy == 0:
+                    blocks_main_outer = (self.block_main_outer_rim, block_main_outer_rim_flipped)
+                    blocks_main_inner = (self.block_main_inner_rim, block_main_inner_rim_flipped)
+                else:
+                    blocks_main_outer = (self.block_main_outer, block_main_outer_flipped)
+                    blocks_main_inner = (self.block_main_inner, block_main_inner_flipped)
+                do_side_wall = (x in [1 + self.side_wall_indent, size.x - 1 - self.side_wall_indent]) and dy >= 1
+
                 for sign in [-1, 1]:
+                    current_block_outer = blocks_main_outer[0] if sign == -1 else blocks_main_outer[1]
+                    current_block_inner = blocks_main_inner[0] if sign == -1 else blocks_main_inner[1]
+
                     z = ((sign+1)/2)*(size.y-1) - sign*dy
-                    itf.placeBlock(
-                        ivec3(x, dy, z),
-                        self.block_stairs_outer if sign == -1 else block_stairs_outer_flipped
-                    )
+
+                    itf.placeBlock(ivec3(x, dy, z), current_block_outer)
+
                     if dy != 0 or x in [0, size.x-1]:
-                        itf.placeBlock(
-                            ivec3(x, dy, z - sign),
-                            self.block_stairs_inner if sign == -1 else block_stairs_inner_flipped
-                        )
-                    if x in [1 + self.side_wall_indent, size.x - 1 - self.side_wall_indent] and dy >= 1:
+                        itf.placeBlock(ivec3(x, dy, z - sign), current_block_inner)
+
+                    if do_side_wall:
                         placeArea(
                             itf,
                             Area(ivec3(x, 1, z - sign), ivec3(1, dy, 1)),

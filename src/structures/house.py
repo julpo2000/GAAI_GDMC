@@ -157,11 +157,13 @@ def build(
 
     # Build roof
     roof = BasicRoof(
-        block_stairs_outer = Block("stone_brick_stairs", facing="south"),
-        block_stairs_inner = Block("stone_brick_stairs", facing="north", otherData="half=top"),
-        block_below_top    = Block("stone_bricks"),
-        block_top          = Block("stone_brick_slab"),
-        block_side_wall    = Block("white_terracotta"),
+        block_main_outer     = Block("spruce_stairs",      facing="south"),
+        block_main_outer_rim = Block("stone_brick_stairs", facing="south"),
+        block_main_inner     = Block("spruce_stairs",      facing="north", otherData="half=top"),
+        block_main_inner_rim = Block("stone_brick_stairs", facing="north", otherData="half=top"),
+        block_below_top      = Block("stone_bricks"),
+        block_top            = Block("stone_brick_slab"),
+        block_side_wall      = Block("white_terracotta"),
     )
     roof.build(itf, main_rect, size.y * FLOOR_HEIGHT, vertical=True)
 
