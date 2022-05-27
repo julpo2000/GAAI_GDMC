@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int, every_n_steps: int,
                  inside_wall_only: bool = False, outside_wall_only: bool = False, max_buildings: int = math.inf,
-                 flat_only: bool = True, min_eval: float = math.inf):
+                 flat_only: bool = True, min_eval: float = -math.inf):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
