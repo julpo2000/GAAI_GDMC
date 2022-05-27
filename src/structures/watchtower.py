@@ -24,7 +24,7 @@ def build_watchtower(itf: Interface, plot: Plot):
 
     watchtower_base.build(itf)
 
-    floors = random.randrange(1, 5)
+    floors = random.randrange(2, 5)
 
     for i in range(floors):
         itf.transform.push(Transform(UP*7))
