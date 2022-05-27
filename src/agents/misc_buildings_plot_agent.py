@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int, every_n_steps: int,
                  inside_wall_only: bool = False, outside_wall_only: bool = False, max_buildings: int = math.inf,
-                 flat_only: bool = True):
+                 flat_only: bool = True, min_eval: float = math.inf):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
@@ -36,6 +36,7 @@ class MiscBuildingsPlotAgent(Agent):
         self.outside_wall_only = outside_wall_only
         self.max_buildings = max_buildings
         self.flat_only = flat_only
+        self.min_eval = min_eval
 
     def step(self, n) -> None:
         if n % self.every_n_steps != 0 or n < self.start_step:
@@ -87,7 +88,8 @@ class MiscBuildingsPlotAgent(Agent):
             return
 
         (best_plot, best_eval) = max(options, key=itemgetter(1))
-        self.commit_plot(best_plot)
+        if best_eval > self.min_eval:
+            self.commit_plot(best_plot)
 
     def find_plot(self):
         rect = random.choice(self.possible_rects)
@@ -102,7 +104,7 @@ class MiscBuildingsPlotAgent(Agent):
     def evaluate_location(self, rect):
 
         # preference to be on flat terrain
-        flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map)
+        flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
 
         score = flatness_score
         return score

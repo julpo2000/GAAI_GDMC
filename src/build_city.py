@@ -7,7 +7,7 @@ import numpy as np
 from mc.block import Block
 from mc.geometry import placeArea, placeLine, placeRect
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, to_basis_vector
+from mc.vectorUtil import Rect, Transform, addY, to_basis_vector, sum_of_rect
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -18,6 +18,7 @@ from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
 from structures.farm import Farm
+from structures.farms.wheat_farm import build_wheat_farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
@@ -34,6 +35,9 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
     prepare_build_area(itf, world_data, world)
 
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
+
     # these are all built using local world coordinates relative to build rect
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
@@ -44,14 +48,23 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building walls..")
     build_walls(itf, world_data, world)
 
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
+
     print("building houses..")
     build_houses(itf, world_data, world)
+
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     print("building boats..")
     build_boats(itf, world_data, world)
 
     print("building extra buildings..")
     build_extra_buildings(itf, world_data, world)
+
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     itf.transform.pop(transform)
 
@@ -141,10 +154,17 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "watchtower":
             build_watchtower(itf, plot)
 
-        if plot.name == "test_inside_wall":
-            height = plot.height + 2
-            area = Rect(plot.rect.offset, plot.rect.size).toArea(offsetY=height, sizeY=1)
-            placeArea(itf, area, Block("yellow_wool"))
-
         if plot.name == "decorations":
             build_decorations(itf, world_data, world, plot)
+
+        if plot.name == "wheat_farm":
+            build_wheat_farm(itf, world_data, plot)
+
+        if plot.name == "big_farm":
+            build_wheat_farm(itf, world_data, plot)
+
+        if plot.name == "animal_farm":
+            build_wheat_farm(itf, world_data, plot)
+
+
+
