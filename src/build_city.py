@@ -122,29 +122,34 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         itf.transform.pop(transform)
 
 
-def build_decorations(itf: Interface, world_data: WorldData, world: World, plot):
-    rotate_towards_road: bool = False
-    if np.random.uniform() < 0.3:
-        deco = Statue(get_random_wood_type(world_data))
-        rotate_towards_road = True
-    else:
-        deco = Cypres(get_random_wood_type(world_data))
+def build_statue(itf: Interface, world_data: WorldData, world: World, plot):
+    statue = Statue(get_random_wood_type(world_data))
 
-    if rotate_towards_road:
-        # Compute the rotation that will turn towards the closest road point
-        closest_road_point = world.find_closest_road_point(plot.rect.middle)
-        direction = to_basis_vector(closest_road_point - plot.rect.middle)
-        # These rotations make assumptions about the orientation of the structures
-        if   direction.x > 0: rotation = 0
-        elif direction.y > 0: rotation = 1
-        elif direction.x < 0: rotation = 2
-        else                : rotation = 3
-        transform = toRotationCenterTransform(plot.rect, rotation, type(deco).SIZE, plot.height)
+    # Compute the rotation that will turn towards the closest road point
+    closest_road_point = world.find_closest_road_point(plot.rect.middle)
+    direction = to_basis_vector(closest_road_point - plot.rect.middle)
+    # These rotations make assumptions about the orientation of the structures
+    if direction.x > 0:
+        rotation = 0
+    elif direction.y > 0:
+        rotation = 1
+    elif direction.x < 0:
+        rotation = 2
     else:
-        transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
+        rotation = 3
+    transform = toRotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
 
     itf.transform.push(transform)
-    deco.build(itf)
+    statue.build(itf)
+    itf.transform.pop(transform)
+
+
+def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot):
+    tree = Cypres(get_random_wood_type(world_data))
+
+    transform = toFittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)
+    itf.transform.push(transform)
+    tree.build(itf)
     itf.transform.pop(transform)
 
 
@@ -153,8 +158,11 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "watchtower":
             build_watchtower(itf, world, plot)
 
-        if plot.name == "decorations":
-            build_decorations(itf, world_data, world, plot)
+        if plot.name == "statue":
+            build_statue(itf, world_data, world, plot)
+
+        if plot.name == "decorative_tree":
+            build_decorative_tree(itf, world_data, world, plot)
 
         if plot.name == "wheat_farm":
             build_wheat_farm(itf, world_data, plot)
