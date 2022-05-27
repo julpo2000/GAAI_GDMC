@@ -11,9 +11,9 @@ from mc.geometry import placeArea, placeRect, placeRectOutline
 from mc.model import Model
 from mc.worldData import WorldData
 
-from structures.util import doorToBottomTransform
+from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
-from structures.roof import build_basic_roof
+from structures.roof import BasicRoof
 
 import models
 
@@ -40,7 +40,7 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2, wood: str):
+def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2):
     bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
     transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
 
@@ -71,7 +71,6 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
         transform @ Transform(ivec3(x_offset, 0, 0)),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
-        wood
     )
 
 
@@ -81,52 +80,49 @@ def build_default(
     transform:  Transform,
     size:       ivec3, # In house-blocks, not minecraft blocks!
     doorX:      int,
-    wood:       str
 ):
+    wood = get_random_wood_type(world_data)
+
     if wood == "oak":
         substitutions = OAK
-        floor_block = Block("oak_planks")
     elif wood == "birch":
         substitutions = BIRCH
-        floor_block = Block("birch_planks")
     elif wood == "jungle":
         substitutions = JUNGLE
-        floor_block = Block("jungle_planks")
     elif wood == "acacia":
         substitutions = ACACIA
-        floor_block = Block("acacia_planks")
     elif wood == "dark_oak":
         substitutions = DARK_OAK
-        floor_block = Block("dark_oak_planks")
     else:
         substitutions = {}
-        floor_block = Block("spruce_planks")
 
     build(
-        itf              = itf,
-        world_data       = world_data,
-        transform        = transform,
-        size             = size,
-        door_block_x     = doorX,
-        wall_models      = [models.wall3Sign, models.wall3Window],
-        wall_models_base = [models.wall3Base],
-        floor_block      = floor_block,
-        porch_block      = Block("polished_andesite"),
-        substitutions    = substitutions
+        itf                  = itf,
+        world_data           = world_data,
+        transform            = transform,
+        size                 = size,
+        door_block_x         = doorX,
+        wall_models          = [models.wall3Sign, models.wall3Window],
+        wall_models_base     = [models.wall3Base],
+        floor_block          = Block(f"{wood}_planks"),
+        porch_block          = Block("polished_andesite"),
+        roof_main_block_name = f"{wood}_stairs",
+        substitutions        = substitutions
     )
 
 
 def build(
-    itf:              Interface,
-    world_data:       WorldData,
-    transform:        Transform,
-    size:             ivec3, # In house-blocks, not minecraft blocks!
-    door_block_x:     int,
-    wall_models:      List[Model],
-    wall_models_base: Optional[List[Model]],
-    floor_block:      Block,
-    porch_block:      Block,
-    substitutions:    Dict[str, str]
+    itf:                  Interface,
+    world_data:           WorldData,
+    transform:            Transform,
+    size:                 ivec3, # In house-blocks, not minecraft blocks!
+    door_block_x:         int,
+    wall_models:          List[Model],
+    wall_models_base:     Optional[List[Model]],
+    floor_block:          Block,
+    porch_block:          Block,
+    roof_main_block_name: str,
+    substitutions:        Dict[str, str]
 ):
     size2D = dropY(size)
     main_rect = Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1)
@@ -162,16 +158,16 @@ def build(
     placeArea(itf, Area(ivec3(door_block_x*(BLOCK_LENGTH-1) + 1, -1, 0), ivec3(3, 1, 3)), porch_block)
 
     # Build roof
-    build_basic_roof(
-        itf,
-        main_rect,
-        size.y * FLOOR_HEIGHT,
-        palette_roof_stairs = "stone_brick_stairs",
-        palette_roof_full   = "stone_bricks",
-        palette_roof_slab   = "stone_brick_slab",
-        palette_side_wall   = "white_terracotta",
-        vertical = True
+    roof = BasicRoof(
+        block_main_outer     = Block(roof_main_block_name, facing="south"),
+        block_main_outer_rim = Block("stone_brick_stairs", facing="south"),
+        block_main_inner     = Block(roof_main_block_name, facing="north", otherData="half=top"),
+        block_main_inner_rim = Block("stone_brick_stairs", facing="north", otherData="half=top"),
+        block_below_top      = Block("stone_bricks"),
+        block_top            = Block("stone_brick_slab"),
+        block_side_wall      = Block("white_terracotta"),
     )
+    roof.build(itf, main_rect, size.y * FLOOR_HEIGHT, vertical=True)
 
     # Remove the buttons around the roof
     placeRectOutline(itf, main_rect.dilated(2), size.y * FLOOR_HEIGHT - 1, Block("air"))

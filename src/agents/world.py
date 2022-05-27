@@ -60,8 +60,7 @@ class World:
         self.roads: List[Road] = []
         self.walls: List[Wall] = []
         self.water_plots: List[Plot] = []
-        self.decoration_plots: List[Plot] = []
-        self.extra_plots: List[Plot] = []
+        self.misc_plots: List[Plot] = []
 
 
     def add_plot(self, plot: Plot):
@@ -72,12 +71,8 @@ class World:
         self.water_plots.append(plot)
         self.water_plot_map.set_rect(plot.rect, 1)
 
-    def add_decoration_plot(self, plot: Plot):
-        self.decoration_plots.append(plot)
-        self.plot_map.set_rect(plot.rect, 1)
-
-    def add_extra_plot(self, plot: Plot):
-        self.extra_plots.append(plot)
+    def add_misc_plot(self, plot: Plot):
+        self.misc_plots.append(plot)
         self.plot_map.set_rect(plot.rect, 1)
 
     def remove_plot(self, plot_loc: ivec2):
@@ -90,14 +85,9 @@ class World:
                 self.plots.remove(plot)
                 self.regenerate_plot_map()
 
-        for plot in self.decoration_plots:
+        for plot in self.misc_plots:
             if plot_loc in plot.rect.inner:
-                self.decoration_plots.remove(plot)
-                self.regenerate_plot_map()
-
-        for plot in self.extra_plots:
-            if plot_loc in plot.rect.inner:
-                self.extra_plots.remove(plot)
+                self.misc_plots.remove(plot)
                 self.regenerate_plot_map()
 
         if self.plot_map.get(plot_loc) == 0:
@@ -108,7 +98,7 @@ class World:
     def regenerate_plot_map(self):
         self.plot_map = NormalMappedMatrix(self.build_rect)
 
-        for plot in self.plots + self.decoration_plots + self.extra_plots:
+        for plot in self.plots + self.misc_plots:
             self.plot_map.set_rect(plot.rect, 1)
 
     def generate_coords(self, size: int):
@@ -232,3 +222,11 @@ class World:
                 if node in road_piece.nodes:
                     return road
         raise KeyError("node is not part of road network")
+
+
+    def find_closest_road_point(self, point: ivec2):
+        """ Returns the closest road point, according to the L1 distance """
+        point_array = np.array([point.x, point.y])
+        road_points_t = np.argwhere(self.road_map.map)
+        closest_road_point = road_points_t[np.argmin(np.sum(np.abs(road_points_t - point_array), axis=1))]
+        return ivec2(closest_road_point[0], closest_road_point[1])

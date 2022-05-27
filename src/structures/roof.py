@@ -1,74 +1,106 @@
-from typing import List, Union
-from glm import ivec3
+from dataclasses import dataclass
+from glm import ivec2, ivec3
 
-from mc.vectorUtil import Area, Rect, rotateSize2D, rotatedAreaTransform
+from mc.vectorUtil import Area, Rect, Transform, addY, rotateSize2D, rotatedAreaTransform
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRect
+from mc.geometry import placeArea
 
 
-def build_basic_roof(
-    itf:                 Interface,
-    rect:                Rect,
-    y:                   int,
-    palette_roof_stairs: Union[str, List[str]] = "stone_brick_stairs",
-    palette_roof_full:   Union[str, List[str]] = "stone_bricks",
-    palette_roof_slab:   Union[str, List[str]] = "stone_brick_slab",
-    palette_side_wall:   Union[str, List[str]] = "white_terracotta",
-    side_wall_indent:    int                   = 1,
-    vertical:            bool                  = False
-):
-    """ Builds a basic A-frame roof. Extends one block outside [rect], and one block below [y].
+class Roof():
+    """ Base class for roofs """
+
+    def build(self, itf: Interface, rect: Rect, y: int, vertical: bool = False):
+        """ Builds a roof. [rect] and [y] should specify a rect one block above a ceiling. """
+        rotation = 1 if vertical else 0
+        transform = rotatedAreaTransform(rect.toArea(y), rotation)
+        size = rotateSize2D(rect.size, rotation)
+
+        itf.transform.push(transform)
+        self.build_local(itf, size)
+        itf.transform.pop(transform)
+
+
+    def build_local(self, itf: Interface, size: ivec2):
+        """ Builds a horizontal roof of size [size]. Should be overridden by derived classes. """
+        raise NotImplementedError()
+
+
+@dataclass
+class BasicRoof(Roof):
+    """ A basic A-frame roof. Extends one block outside [rect], and one block below [y].
         The tips at the ends of the roof extend one block further.
         Works for both even and odd roofs! """
 
-    rect = rect.dilated(1)
+    # The "main" blocks will be rotated appropriately
+    block_main_outer:     Block = Block("stone_brick_stairs", facing="south")
+    block_main_outer_rim: Block = Block("stone_brick_stairs", facing="south")
+    block_main_inner:     Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
+    block_main_inner_rim: Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
+    block_below_top:      Block = Block("stone_bricks")
+    block_top:            Block = Block("stone_brick_slab")
+    block_side_wall:      Block = Block("white_terracotta")
+    side_wall_indent:     int   = 1
 
-    rotation = 1 if vertical else 0
-    transform = rotatedAreaTransform(rect.toArea(offsetY=y-1), rotation)
-    size = rotateSize2D(rect.size, rotation)
 
-    itf.transform.push(transform)
+    def build_local(self, itf: Interface, size: ivec2):
+        block_main_outer_flipped     = self.block_main_outer    .rotated(2)
+        block_main_outer_rim_flipped = self.block_main_outer_rim.rotated(2)
+        block_main_inner_flipped     = self.block_main_inner    .rotated(2)
+        block_main_inner_rim_flipped = self.block_main_inner_rim.rotated(2)
 
-    is_odd = (size.y % 2 != 0)
-    half_size_z = (size.y-1) // 2
+        rect = Rect(size=size).dilated(1)
+        size = rect.size
+        transform = Transform(addY(rect.offset, -1))
 
-    # Place stairs segments
+        itf.transform.push(transform)
 
-    for x in range(size.x):
-        for dy in range(half_size_z):
-            for sign in [-1, 1]:
-                z = ((sign+1)/2)*(size.y-1) - sign*dy
-                itf.placeBlock(
-                    ivec3(x, dy, z),
-                    Block(palette_roof_stairs, facing = ("north" if sign == 1 else "south"))
-                )
-                if dy != 0 or x in [0, size.x-1]:
-                    itf.placeBlock(
-                        ivec3(x, dy, z - sign),
-                        Block(palette_roof_stairs, facing = ("south" if sign == 1 else "north"), otherData="half=top")
-                    )
-                if x in [1 + side_wall_indent, size.x - 1 - side_wall_indent] and dy >= 1:
-                    placeArea(
-                        itf,
-                        Area(ivec3(x, 1, z - sign), ivec3(1, dy, 1)),
-                        Block(palette_side_wall)
-                    )
+        is_odd = (size.y % 2 != 0)
+        half_size_z = (size.y-1) // 2
 
-    # Place middle
+        # Place stairs segments
 
-    if is_odd:
+        for x in range(size.x):
+            for dy in range(half_size_z):
+                if x in [0, size.x-1] or dy == 0:
+                    blocks_main_outer = (self.block_main_outer_rim, block_main_outer_rim_flipped)
+                    blocks_main_inner = (self.block_main_inner_rim, block_main_inner_rim_flipped)
+                else:
+                    blocks_main_outer = (self.block_main_outer, block_main_outer_flipped)
+                    blocks_main_inner = (self.block_main_inner, block_main_inner_flipped)
+                do_side_wall = (x in [1 + self.side_wall_indent, size.x - 1 - self.side_wall_indent]) and dy >= 1
+
+                for sign in [-1, 1]:
+                    current_block_outer = blocks_main_outer[0] if sign == -1 else blocks_main_outer[1]
+                    current_block_inner = blocks_main_inner[0] if sign == -1 else blocks_main_inner[1]
+
+                    z = ((sign+1)/2)*(size.y-1) - sign*dy
+
+                    itf.placeBlock(ivec3(x, dy, z), current_block_outer)
+
+                    if dy != 0 or x in [0, size.x-1]:
+                        itf.placeBlock(ivec3(x, dy, z - sign), current_block_inner)
+
+                    if do_side_wall:
+                        placeArea(
+                            itf,
+                            Area(ivec3(x, 1, z - sign), ivec3(1, dy, 1)),
+                            self.block_side_wall
+                        )
+
+        # Place middle
+
+        if is_odd:
+            placeArea(
+                itf,
+                Area(ivec3(0, half_size_z-1, half_size_z), ivec3(size.x, 1, 1)),
+                self.block_below_top
+            )
+
         placeArea(
             itf,
-            Area(ivec3(0, half_size_z-1, half_size_z), ivec3(size.x, 1, 1)),
-            Block(palette_roof_full)
+            Area(ivec3(-1, half_size_z, half_size_z), ivec3(size.x+2, 1, (1 if is_odd else 2))),
+            self.block_top
         )
 
-    placeArea(
-        itf,
-        Area(ivec3(-1, half_size_z, half_size_z), ivec3(size.x+2, 1, (1 if is_odd else 2))),
-        Block(palette_roof_slab)
-    )
-
-
-    itf.transform.pop(transform)
+        itf.transform.pop(transform)

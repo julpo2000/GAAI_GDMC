@@ -47,7 +47,7 @@ class WaterPlotAgent(Agent):
                               find_rectangles_in_array(buildable_water, exact_size=ivec2(self.exact_plot_size.y, self.exact_plot_size.x))
 
         # only place boats if there is plenty of room for multiple boats, weighted against over-boat-population
-        if len(self.possible_rects) < 5 + 10*len(self.world.water_plots):
+        if len(self.possible_rects) <= (20*len(self.world.water_plots))**2:
             print("not enough water around for water plots")
             return
 
@@ -71,7 +71,7 @@ class WaterPlotAgent(Agent):
         evaluation = self.evaluate_location(rect)
         height = self.world.world_data.get_average_height_in_rect(rect) - 1
 
-        return Plot(rect, door=None, road_id=None, height=height, road_edge=None), evaluation
+        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name="boat1"), evaluation
 
     def commit_plot(self, new_plot):
         self.world.add_water_plot(new_plot)
@@ -95,10 +95,7 @@ class WaterPlotAgent(Agent):
         distance_to_town_score = -self.world.road_map.point_dist_to_non_zero(rect.middle)
 
         # preference to stay clear of other boats
-        distance_to_other_boats_score = self.world.water_plot_map.point_dist_to_non_zero(rect.middle)
+        distance_to_other_boats_score = 5*self.world.water_plot_map.point_dist_to_non_zero(rect.middle)
 
         score = river_score + distance_to_town_score + distance_to_other_boats_score
         return score
-
-
-

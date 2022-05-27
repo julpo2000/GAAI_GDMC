@@ -1,11 +1,13 @@
 import random
+import numpy as np
+from glm import ivec2
 
 import numpy as np
 
 from mc.block import Block
-from mc.geometry import placeArea
+from mc.geometry import placeArea, placeLine, placeRect
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, centeredSubRectOffset
+from mc.vectorUtil import Rect, Transform, addY, to_basis_vector, sum_of_rect
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -17,20 +19,25 @@ from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
+from structures.farms.wheat_farm import build_wheat_farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toHorizontalTransform
+from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toRotationCenterTransform
 from structures.wall import build_wall
+from structures.watchtower import build_watchtower
 
 from prepare_build_area import prepare_build_area
-from structures.watchtower import build_watchtower
+
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
     prepare_build_area(itf, world_data, world)
+
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     # these are all built using local world coordinates relative to build rect
     transform = Transform(addY(world.build_rect.offset, y=0))
@@ -42,17 +49,23 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building walls..")
     build_walls(itf, world_data, world)
 
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
+
     print("building houses..")
     build_houses(itf, world_data, world)
+
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     print("building boats..")
     build_boats(itf, world_data, world)
 
-    print("building decorations..")
-    build_decorations(itf, world_data, world)
-
     print("building extra buildings..")
     build_extra_buildings(itf, world_data, world)
+
+    itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
     itf.transform.pop(transform)
 
@@ -76,21 +89,15 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
     # for plot in world.plots:
     #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
 
-    wood_types = world_data.wood_types
-
     for build in world.buildings:
         structure = None
-
-        wood_type = random.choice(wood_types) if wood_types else ""
 
         if build.type is Building.Type.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
         elif build.type is Building.Type.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
-        elif build.type is Building.Type.Farm:
-            structure = Farm()
         else:
-            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset, wood_type)
+            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
 
         if not structure:
             continue
@@ -115,22 +122,48 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         itf.transform.pop(transform)
 
 
-def build_decorations(itf: Interface, world_data: WorldData, world: World):
-    for plot in world.decoration_plots:
-        if np.random.uniform() < 0.3:
-            deco = Statue(get_random_wood_type(world_data))
-        else:
-            deco = Cypres(get_random_wood_type(world_data))
+def build_decorations(itf: Interface, world_data: WorldData, world: World, plot):
+    rotate_towards_road: bool = False
+    if np.random.uniform() < 0.3:
+        deco = Statue(get_random_wood_type(world_data))
+        rotate_towards_road = True
+    else:
+        deco = Cypres(get_random_wood_type(world_data))
 
-        # TODO: maybe rotate them towards the center of the city instead?
+    if rotate_towards_road:
+        # Compute the rotation that will turn towards the closest road point
+        closest_road_point = world.find_closest_road_point(plot.rect.middle)
+        direction = to_basis_vector(closest_road_point - plot.rect.middle)
+        # These rotations make assumptions about the orientation of the structures
+        if   direction.x > 0: rotation = 0
+        elif direction.y > 0: rotation = 1
+        elif direction.x < 0: rotation = 2
+        else                : rotation = 3
+        transform = toRotationCenterTransform(plot.rect, rotation, type(deco).SIZE, plot.height)
+    else:
         transform = toFittingRotationCenterTransform(plot.rect, type(deco).SIZE, plot.height)
-        itf.transform.push(transform)
-        deco.build(itf)
-        itf.transform.pop(transform)
+
+    itf.transform.push(transform)
+    deco.build(itf)
+    itf.transform.pop(transform)
 
 
 def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
-    for plot in world.extra_plots:
-        build_watchtower(itf, plot)
+    for plot in world.misc_plots:
+        if plot.name == "watchtower":
+            build_watchtower(itf, plot)
+
+        if plot.name == "decorations":
+            build_decorations(itf, world_data, world, plot)
+
+        if plot.name == "wheat_farm":
+            build_wheat_farm(itf, world_data, plot)
+
+        if plot.name == "big_farm":
+            build_wheat_farm(itf, world_data, plot)
+
+        if plot.name == "animal_farm":
+            build_wheat_farm(itf, world_data, plot)
+
 
 

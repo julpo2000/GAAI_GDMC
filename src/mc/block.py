@@ -22,11 +22,12 @@ class Block:
 
     def rotated(self, rotation: int):
         return Block(
-            self.name,
-            None if self.axis   is None else rotateXZaxisString  (self.axis,   rotation),
-            None if self.facing is None else rotateXZfacingString(self.facing, rotation),
-            self.otherData,
-            self.needs_late_placement
+            name      = self.name,
+            axis      = None if self.axis   is None else rotateXZaxisString  (self.axis,   rotation),
+            facing    = None if self.facing is None else rotateXZfacingString(self.facing, rotation),
+            otherData = self.otherData,
+            nbt       = self.nbt,
+            needs_late_placement = self.needs_late_placement
         )
 
 

@@ -15,15 +15,74 @@ from util.range import Range
 import numpy as np
 from mc.block import Block
 from mc.static_block_lists import LAVA_BLOCKS, TREE_BLOCKS, TREE_LOGS, LEAVES
+from gdpc.lookup import VINES
+
+from models import oak_tree1, spruce_tree1, birch_tree1, acacia_tree1
 import matplotlib.pyplot as plt
 
 
-def prepare_build_area(itf, world_data: WorldData, world: World=None):
+def prepare_build_area(itf, world_data: WorldData, world: World):
+    # surgical_precision_tree_removal(itf, world_data, world)
+    bulldoze_and_replace_tree_removal(itf, world_data, world)
+    itf.sendBufferedBlocks()
+
+
+def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5):
+    transform = Transform(addY(world.build_rect.offset, y=0))
+    itf.transform.push(transform)
+
+    structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
+    tree_remove_area1 = ndimage.binary_dilation(structures_map, iterations=margin)
+
+    tree_remove_area2 = tree_remove_area1 * world_data.tree_map
+    tree_remove_area2 = ndimage.binary_dilation(tree_remove_area2, iterations=12)
+
+    print("removing trees..")
+    for pos in np.argwhere(tree_remove_area2):
+        height = world_data.heightmap[pos[0], pos[1]]
+
+        position = ivec3(pos[0], height, pos[1])
+
+        for y in range(40):
+            block_name = world_data.get_block_at(position + ivec3(0, y, 0))
+            if block_name in TREE_BLOCKS + VINES or (y > 1 and block_name == "minecraft:snow"):
+                itf.placeBlock(position + ivec3(0, y, 0), Block("minecraft:air"))
+
+    itf.sendBufferedBlocks()
+
+    build_edge_guard = np.zeros_like(tree_remove_area2)
+    build_edge_guard[4:-4, 4:-4] = 1
+    trees_to_replant = (tree_remove_area2.astype(int) - tree_remove_area1.astype(int)) * world_data.tree_map * build_edge_guard
+    print("replacing some trees..")
+    replace_trees(itf, world_data, trees_to_replant)
+    itf.sendBufferedBlocks()
+
+    itf.transform.pop(transform)
+
+
+def replace_trees(itf: Interface, world_data: WorldData, tree_locations):
+    for tree in np.argwhere(tree_locations):
+        model = oak_tree1
+        height = world_data.heightmap[tree[0], tree[1]]
+        block = world_data.get_block_at(ivec3(tree[0], height, tree[1]))
+        if block == "minecraft:spruce_log":
+            model = spruce_tree1
+        if block == "minecraft:birch_log":
+            model = birch_tree1
+        if block == "minecraft:acacia_log":
+            model = acacia_tree1
+        transform = Transform(ivec3(tree[0] - model.size.x // 2, height, tree[1] - model.size.z // 2))
+        itf.transform.push(transform)
+        model.build(itf)
+        itf.transform.pop(transform)
+
+
+
+def surgical_precision_tree_removal(itf, world_data: WorldData, world: World):
     print("starting tree removal calculations..")
     trees = calculate_trees_to_remove(world_data, world)
     print("removing trees..")
     remove_trees(itf, world_data, world, trees)
-    itf.sendBufferedBlocks()
 
 
 def remove_surface_lava(itf, world_data):

@@ -227,6 +227,10 @@ class Rect:
             for y in range(self.begin.y, self.end.y)
         )
 
+    @property
+    def area(self):
+        return self.size.x*self.size.y
+
     def contains(self, vec: ivec2):
         return (
             self.begin.x <= vec.x < self.end.x and

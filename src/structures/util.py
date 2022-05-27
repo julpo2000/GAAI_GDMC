@@ -15,9 +15,17 @@ def toCenterTransform(rect: Rect, structure_size: ivec2, y: int = 0):
     return Transform(addY(centeredSubRectOffset(rect, structure_size), y))
 
 
+def toRotationTransform(rect: Rect, rotation: int, y: int = 0):
+    """
+    Returns (transform, size) such that [transform] maps the rect <(0,0) - [size]> to [rect], under
+    [rotation].
+    """
+    return rotatedAreaTransform(rect.toArea(y), rotation), rotateSize2D(rect.size, rotation)
+
+
 def toFittingRotationTransform(rect: Rect, structure_size: ivec2, y: int = 0):
     """
-    Returns (transform, size) such that [transform] maps the rect <(0,0 - [size]> to [rect] and
+    Returns (transform, size) such that [transform] maps the rect <(0,0) - [size]> to [rect] and
     [structure_size] fits in [size]. If there are multiple rotations that achieve this, one is
     chosen at random. If there is no rotation that achieves this, a rotation is selected fully
     randomly.
@@ -30,7 +38,7 @@ def toFittingRotationTransform(rect: Rect, structure_size: ivec2, y: int = 0):
     if not rotation_candidates: # Cannot fit
         rotation_candidates = [0,1,2,3]
     rotation = random.choice(rotation_candidates)
-    return rotatedAreaTransform(rect.toArea(y), rotation), rotateSize2D(rect.size, rotation)
+    return toRotationTransform(rect, rotation, y)
 
 
 def toHorizontalTransform(rect: Rect, y: int = 0):
@@ -45,7 +53,17 @@ def toHorizontalTransform(rect: Rect, y: int = 0):
     else:
         rotation_candidates = [0,1,2,3]
     rotation = random.choice(rotation_candidates)
-    return rotatedAreaTransform(rect.toArea(y), rotation), rotateSize2D(rect.size, rotation)
+    return toRotationTransform(rect, rotation, y)
+
+
+def toRotationCenterTransform(rect: Rect, rotation: int, structure_size: ivec2, y: int = 0):
+    """
+    Like toRotationTransform(), but only returns a transform that addionally translates a
+    structure of size [structure_size] such that it is centered in in the transformed [rect].
+    """
+    t1, size = toRotationTransform(rect, rotation, y)
+    t2 = toCenterTransform(Rect(size=size), structure_size)
+    return t1 @ t2
 
 
 def toFittingRotationCenterTransform(rect: Rect, structure_size: ivec2, y: int = 0):

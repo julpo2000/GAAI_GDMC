@@ -50,7 +50,7 @@ class PlotAgent(Agent):
             return
 
         (best_plot, best_eval) = max(options, key=itemgetter(1))
-        print("best plot eval: ", best_eval)
+        # print("best plot eval: ", best_eval)
         if best_eval > self.minimum_eval:
             print("making plot")
             self.commit_plot(best_plot)
@@ -145,7 +145,7 @@ class PlotAgent(Agent):
         if best_rect is None:
             return None, 0
 
-        return Plot(best_rect, door=door_location, road_id=road_id, height=height, road_edge=road_edge), best_evaluation
+        return Plot(best_rect, door=door_location, road_id=road_id, height=height, road_edge=road_edge, name="street_building"), best_evaluation
 
     def check_road_direction_plot_length(self, road_edge, road_direction):
         up_space = 0
