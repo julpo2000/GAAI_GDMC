@@ -22,7 +22,7 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
             score += distance
 
     # watchtowers like being on hills
-    score += self.world.world_data.get_average_height_in_rect(rect)
+    score += 20 * self.world.world_data.get_average_height_in_rect(rect)
     return score
 
 
