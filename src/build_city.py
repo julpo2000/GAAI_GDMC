@@ -37,9 +37,6 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
     prepare_build_area(itf, world_data, world)
 
-    itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
-
     # these are all built using local world coordinates relative to build rect
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
@@ -50,23 +47,14 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     print("building walls..")
     build_walls(itf, world_data, world)
 
-    itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
-
     print("building houses..")
     build_houses(itf, world_data, world)
-
-    itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
 
     print("building boats..")
     build_boats(itf, world_data, world)
 
     print("building extra buildings..")
     build_extra_buildings(itf, world_data, world)
-
-    itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
 
     itf.transform.pop(transform)
 
