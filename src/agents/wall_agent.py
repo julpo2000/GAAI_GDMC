@@ -117,10 +117,13 @@ class WallAgent(Agent):
             # Being next to water is great, though!
             cost_not_next_to_water = .25 if not water_edge_map[point_b.x, point_b.y] else 0
 
+            # Try to not obliterate the natives
+            cost_structure = 15 if self.world.world_data.structure_map[point_b.x, point_b.y] else 0
+
             # Never go back!
-            direction = vec2(point_a - point_b)
-            is_backward = glm.dot(direction, straight_direction) > 0
-            cost_backward = 20 if is_backward else 0
+            direction = vec2(point_b - point_a)
+            is_backward = glm.dot(direction, straight_direction) < 0
+            cost_backward = 30 if is_backward else 0
 
             # We prefer being convex over concave: more space for the same amount of wall!
             # This computation uses the fact that the the convex hull points go counter-clockwise,
@@ -128,7 +131,7 @@ class WallAgent(Agent):
             is_concave = glm.dot(vec2(point_b - first), perpendicular(straight_direction)) < 0
             cost_concave = 0.15 if is_concave else 0
 
-            return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_backward + cost_concave
+            return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_structure + cost_backward + cost_concave
 
         path = astar.find_path(
             start          = first,
