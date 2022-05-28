@@ -43,8 +43,6 @@ def build_vinyard(itf: Interface, world_data: WorldData, plot: Plot):
 
 def should_place_berries(x,z,use_x):
     if use_x:
-        base_10 = x
-    else:
-        base_10 = z
-    return not np.base_repr(base_10, 3).zfill(2)[-1] == '0'
+        return x % 3
+    return z % 3
     
