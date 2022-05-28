@@ -90,8 +90,8 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
 
     # Expand over flat terrain
-    for water_height in unique_heights:
-        mask = (heightmap == water_height) & allowed_map
+    for height in unique_heights:
+        mask = (heightmap == height) & allowed_map
         partial_farm_map = farm_map & mask
         partial_farm_map = ndimage.binary_dilation(partial_farm_map, mask=mask, iterations=EXPANSION_DISTANCE_FLAT-1)
         partial_farm_map = ndimage.binary_dilation(partial_farm_map, mask=mask, structure=np.ones((3,3))) # Smoothen
@@ -100,8 +100,8 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Select points to place water
     allowed_water_map = ndimage.binary_erosion(farm_map) # No water on the very edge!
     water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
-    for water_height in unique_heights:
-        mask = (heightmap == water_height)
+    for height in unique_heights:
+        mask = (heightmap == height)
         partial_water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
         hydrated_map      = np.ones ((max_rect.size.x, max_rect.size.y), dtype=int)
         hydrated_map[np.nonzero(farm_map & mask)] = 0 # Points not in the farm (at this height) are marked as hydrated
@@ -136,7 +136,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Compute final bitmask map
     bitmask_map = BITMASK_WATER * water_map + BITMASK_SCARECROW * scarecrow_map
 
-    # Return final [x, y, z, add_water_here] rows
+    # Return final [x, y, z, bitmask] rows
     points_2D_t = np.argwhere(farm_map)
     points_3D_t = np.insert(points_2D_t + np.array([max_rect.offset.x, max_rect.offset.y]), 1, heightmap[tuple(np.transpose(points_2D_t))] - 1, axis=1)
     final_rows  = np.insert(points_3D_t, 3, bitmask_map[tuple(np.transpose(points_2D_t))], axis=1)
