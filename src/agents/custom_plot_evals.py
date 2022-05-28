@@ -4,6 +4,10 @@ from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from mc.vectorUtil import Rect, l1Distance
 
 
+# custom evaluation functions for more fine-tuned control in plot placement for plots that are not attached to roads
+# used by misc_building_plot_agent.py
+# you can deny a rect by returning -math.inf
+
 def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # try to build it far away from other towers
     score = 0

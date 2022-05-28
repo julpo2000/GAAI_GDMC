@@ -31,7 +31,7 @@ class WaterPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
 
     def step(self, n) -> None:
-        if n % 3 != 0 or n < WALL_STEP + 1:
+        if n % 3 != 0 or n < WALL_STEP + 5:
             return
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map

@@ -34,30 +34,36 @@ class MiscBuildingsPlotAgent(Agent):
         self.custom_eval_func = custom_eval_func
 
     def step(self, n) -> None:
+        # only try to find plot on appropriate step numbers (used to delay generation of certain features)
         if n % self.every_n_steps != 0 or n < self.start_step:
             return
 
+        # never build more than the max allowed (self.max_buildings)
         current_amount = len([x for x in self.world.misc_plots if x.name == self.plot_name])
         if current_amount >= self.max_buildings:
             return
 
+        # generate a map of areas that are already build up
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
         self.non_buildable_area.map += self.world.wall_map.map
         self.non_buildable_area.map += self.world.water_plot_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map
 
+        # either build on land only or on water only
         if not self.water_only:
             self.non_buildable_area.map += self.world.world_data.water_map
             buildable_area = 1 - np.clip(self.non_buildable_area.map, 0, 1)
         else:
-            buildable_area = self.world.world_data.water_map - np.clip(self.non_buildable_area.map, 0, 1)
+            buildable_area = np.clip(self.world.world_data.water_map - self.non_buildable_area.map, 0, 1)
 
+        # either build inside or outside walled-off area
         if self.inside_wall_only:
             buildable_area *= self.world.walled_in_map.map
         if self.outside_wall_only:
             buildable_area *= (1 - self.world.walled_in_map.map)
 
+        # don't allow any slope greater than 0.15 in the plot, even if the rest is flat
         if self.flat_only:
             small_slope_area = np.clip(deepcopy(self.world.world_data.slope_map), 0, 0.9)
             small_slope_area[small_slope_area < 0.15] = 1
@@ -69,7 +75,7 @@ class MiscBuildingsPlotAgent(Agent):
         if self.exact_plot_size != self.exact_plot_size.yx:
             self.possible_rects += find_rectangles_in_array(buildable_area, exact_size=self.exact_plot_size.yx)
 
-        # no possible placements left
+        # no possible placements for this rect size with these requirements
         if len(self.possible_rects) < 1:
             print("no spots for ", self.plot_name, " left")
             return
@@ -81,32 +87,37 @@ class MiscBuildingsPlotAgent(Agent):
             if new_plot:
                 options.append((new_plot, evaluation))
 
+        # no plot was found
         if len(options) == 0:
             print("was unable to find new", self.plot_name, "plot")
             return
 
+        # only use the best found plot, eval is done based on slope_score or with custom_eval_func
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         if best_eval > self.min_slope_eval:
             self.commit_plot(best_plot)
 
     def find_plot(self):
+        # evaluate random plot
         rect = random.choice(self.possible_rects)
-
         evaluation = self.slope_eval_location(rect)
         if evaluation < self.min_slope_eval:
             return None, None
 
+        # if a custom_eval_func is set we use that instead of slope_eval for final ranking
         if self.custom_eval_func is not None:
             evaluation = self.custom_eval_func(self, rect)
 
+            # custom eval functions can deny a rect by returning -math.inf
             if evaluation == -math.inf:
                 return None, None
 
         height = self.world.world_data.get_average_height_in_rect(rect)
-
         return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name=self.plot_name), evaluation
 
     def commit_plot(self, new_plot):
+        # adds plot to the World plot list and map, basically adding it to the current blueprint
+        # this can still be removed later
         self.world.add_misc_plot(new_plot)
 
     def slope_eval_location(self, rect):

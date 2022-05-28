@@ -102,7 +102,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 10,
                                every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1)
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP, every_n_steps=2,
+                               water_only=True, max_buildings=1)
     ]
     blueprint_simulation = AgentSimulator(agents)
 
@@ -175,6 +177,7 @@ def main():
     else:
         # build everything :)
         build_city(itf, world_data, world)
+
     itf.sendBufferedBlocks()
     itf.awaitBufferFlushes()
 

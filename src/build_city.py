@@ -20,6 +20,7 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
 from structures.farms.wheat_farm import build_wheat_farm
+from structures.fishing_platform import build_fishing_platform
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
@@ -172,6 +173,9 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "animal_farm":
             build_wheat_farm(itf, world_data, plot)
+
+        if plot.name == "fishing_platform":
+            build_fishing_platform(itf, world, plot)
 
 
 
