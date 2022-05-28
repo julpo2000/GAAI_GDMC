@@ -46,8 +46,9 @@ class RoadAgent(Agent):
         if len(buildings_to_destroy) > 0:
             print("bulldozing building(s)")
 
-        for building in buildings_to_destroy:
-            self.world.remove_plot(building)
+        if buildings_to_destroy:
+            bulldozed = self.world.remove_plot(buildings_to_destroy)
+            return not bulldozed
 
         return False
 

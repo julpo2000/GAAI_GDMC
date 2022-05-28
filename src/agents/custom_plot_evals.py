@@ -1,7 +1,7 @@
 import math
 
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
-from mc.vectorUtil import Rect, l1Distance
+from mc.vectorUtil import Rect, l1Distance, sum_of_rect
 
 
 # custom evaluation functions for more fine-tuned control in plot placement for plots that are not attached to roads
@@ -22,7 +22,7 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
             score += distance
 
     # watchtowers like being on hills
-    score += self.world.world_data.get_average_height_in_rect(rect)
+    score += 20 * self.world.world_data.get_average_height_in_rect(rect)
     return score
 
 
@@ -30,9 +30,18 @@ def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # only allow decorative trees within 15 tiles of a house plot
     for plot in self.world.plots:
         distance = l1Distance(rect.middle, plot.rect.middle)
-        #
         if distance < 15:
             return -distance
 
     return -math.inf
+
+
+def church_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+    road_point = self.world.find_closest_road_point(rect.middle)
+    distance = min([l1Distance(road_point, point) for point in rect.corners])
+    if distance > 15:
+        return -math.inf
+
+    return -self.slope_eval_location(rect)
+
 

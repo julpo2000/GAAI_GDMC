@@ -74,29 +74,40 @@ class World:
         self.water_plots.append(plot)
         self.water_plot_map.set_rect(plot.rect, 1)
 
-    def add_misc_plot(self, plot: Plot):
+    def add_misc_plot(self, plot: Plot, bulldoze=False):
+        if bulldoze:
+            for px in plot.rect.inner:
+                self.remove_plot([px])
+
         self.misc_plots.append(plot)
         self.plot_map.set_rect(plot.rect, 1)
 
-    def remove_plot(self, plot_loc: ivec2):
-        # find matching plot in plot list, remove and regenerate map
-        if self.plot_map.get(plot_loc) == 0:
-            return True
+    def remove_plot(self, plot_locs: List[ivec2]):
+        for plot_loc in plot_locs:
+            # find matching plot in plot list, remove and regenerate map
+            if self.plot_map.get(plot_loc) == 0:
+                continue
 
-        for plot in self.plots:
-            if plot_loc in plot.rect.inner:
-                self.plots.remove(plot)
-                self.regenerate_plot_map()
+            for plot in self.plots:
+                if plot_loc in plot.rect.inner:
+                    if plot.critical:
+                        return False
+                    self.plots.remove(plot)
+                    self.regenerate_plot_map()
 
-        for plot in self.misc_plots:
-            if plot_loc in plot.rect.inner:
-                self.misc_plots.remove(plot)
-                self.regenerate_plot_map()
+            for plot in self.misc_plots:
+                if plot_loc in plot.rect.inner:
+                    if plot.critical:
+                        print("lmao some idiot tried to road over the church")
+                        return False
+                    self.misc_plots.remove(plot)
+                    self.regenerate_plot_map()
 
-        if self.plot_map.get(plot_loc) == 0:
-            return True
-        else:
-            print("yo wtf? remove_plot()")
+            if self.plot_map.get(plot_loc) == 0:
+                continue
+            else:
+                print("yo wtf? remove_plot()")
+        return True
 
     def regenerate_plot_map(self):
         self.plot_map = NormalMappedMatrix(self.build_rect)

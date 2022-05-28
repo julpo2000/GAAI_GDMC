@@ -103,6 +103,7 @@ def remove_surface_lava(itf, world_data):
     placeList(itf, lava_blocks, Block('cobblestone'))
     placeList(itf, fire_blocks, Block('air'))
     itf.sendBufferedBlocks()
+    itf.awaitBufferFlushes()
 
 
 def calculate_trees_to_remove(world_data, world, margin=3):
