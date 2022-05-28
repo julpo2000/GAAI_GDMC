@@ -6,6 +6,7 @@ from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import DOWN, FORWARD, UP, Rect, Transform, addY
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
 from structures.cell_house.cell_kernels import Cell
+from structures.util import get_random_wood_type
 script_dir = os.path.dirname(os.path.realpath(__file__))
 import cv2
 from mc.block import Block
@@ -18,7 +19,7 @@ class CellHouse:
         t = copy.deepcopy(itf.transform)
         itf.transform.push(Transform(DOWN))
         plot_size = rect.size
-        self.create_block_dict(random.choice(world_data.wood_types))
+        self.create_block_dict(get_random_wood_type(world_data))
         p = CellParams()
         p.upscaling = random.randint(4,5)
         house = CellHouseModel(plot_size, params=p)
