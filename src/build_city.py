@@ -19,6 +19,7 @@ from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
+from structures.farms.vinyard import build_vinyard
 from structures.farms.wheat_farm import build_wheat_farm
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
@@ -167,8 +168,10 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "wheat_farm":
             build_wheat_farm(itf, world_data, plot)
 
+        # Currently set to a vinyard
+        # Change this when new farms are added
         if plot.name == "big_farm":
-            build_wheat_farm(itf, world_data, plot)
+            build_vinyard(itf, world_data, plot)
 
         if plot.name == "animal_farm":
             build_wheat_farm(itf, world_data, plot)

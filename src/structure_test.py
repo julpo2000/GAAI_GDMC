@@ -2,11 +2,13 @@
 import os
 import random
 from glm import ivec2, ivec3
+from agents.plot import Plot
 from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
 from mc.worldData import WorldData
 from structures.boat import Boat
 from structures.cell_house.cell_house import CellHouse
+from structures.farms.vinyard import build_vinyard
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
 from structures.furniture.kitchen import Kitchen
@@ -32,8 +34,12 @@ def main():
     print(f"Build area: {build_rect}")
     itf = Interface()
     floorY = 4 # For superflat
-    itf.transform.push(Transform(addY(build_rect.begin, floorY)))
-    test_cell_house(itf, world_data)
+    # itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    test_vinyard(world_data, itf)
+
+def test_vinyard(world_data, itf):
+    itf.transform.push(Transform(addY(world_data.build_rect.begin, 0)))
+    build_vinyard(itf, world_data, Plot(Rect(ivec2(1,1),ivec2(36,24)), ivec2(), 0, 0, ivec2(), ""))
 
 def test_cell_house(itf, world_data):
     house = CellHouse()
