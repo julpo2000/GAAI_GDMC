@@ -8,7 +8,7 @@ from structures.util import get_random_wood_type
 
 
 def build_fountain(itf: Interface, world, plot: Plot):
-    rect_translation = Transform(addY(plot.rect.offset, plot.height))
+    rect_translation = Transform(addY(plot.rect.offset, plot.height - 1))
     itf.transform.push(rect_translation)
 
     fountain1.build(itf)
