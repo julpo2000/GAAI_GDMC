@@ -4,17 +4,19 @@ from copy import deepcopy
 from operator import itemgetter
 from glm import ivec2
 import numpy as np
+from scipy.ndimage import binary_dilation
+
 from agents.wall_agent import WALL_STEP
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
 from .agent import Agent
 from .plot import Plot
 
-
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int = WALL_STEP, every_n_steps: int = 5,
-                 inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False, max_buildings: int = math.inf,
-                 flat_only: bool = False, min_slope_eval: float = -math.inf, custom_eval_func=None):
+                 inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False,
+                 max_buildings: int = math.inf, flat_only: bool = False, min_slope_eval: float = -math.inf,
+                 custom_eval_func=None, critical_importance=False):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
@@ -33,6 +35,8 @@ class MiscBuildingsPlotAgent(Agent):
         self.min_slope_eval = min_slope_eval
         self.custom_eval_func = custom_eval_func
 
+        self.critical_importance = critical_importance
+
     def step(self, n) -> None:
         # only try to find plot on appropriate step numbers (used to delay generation of certain features)
         if n % self.every_n_steps != 0 or n < self.start_step:
@@ -50,10 +54,18 @@ class MiscBuildingsPlotAgent(Agent):
         self.non_buildable_area.map += self.world.water_plot_map.map
         self.non_buildable_area.map += self.world.world_data.structure_map
 
+        # critical important building can bulldoze other plots
+        if self.critical_importance:
+            self.non_buildable_area.map -= self.world.plot_map.map
+
+        # for critical important building we only check widely around current roads
+        # saves minutes of runtime on large maps
+        area_to_check = 1 if not self.critical_importance else binary_dilation(self.world.road_map.map, iterations=70)
+
         # either build on land only or on water only
         if not self.water_only:
             self.non_buildable_area.map += self.world.world_data.water_map
-            buildable_area = 1 - np.clip(self.non_buildable_area.map, 0, 1)
+            buildable_area = np.clip(area_to_check - np.clip(self.non_buildable_area.map, 0, 1), 0, 1)
         else:
             buildable_area = np.clip(self.world.world_data.water_map - self.non_buildable_area.map, 0, 1)
 
@@ -81,11 +93,25 @@ class MiscBuildingsPlotAgent(Agent):
             return
 
         # try 100 times to find a good plot
-        options = []
-        for i in range(100):
-            new_plot, evaluation = self.find_plot()
-            if new_plot:
-                options.append((new_plot, evaluation))
+        if not self.critical_importance:
+            options = []
+            for i in range(100):
+                new_plot, evaluation = self.find_plot()
+                if new_plot:
+                    options.append((new_plot, evaluation))
+        else:
+            # trying all rects...
+            print("trying all ", len(self.possible_rects), " possible rects to build ", self.plot_name)
+            print("might take some time..")
+            options = []
+            i = 0
+            for rect in self.possible_rects:
+                i += 1
+                if i % 2500 == 0:
+                    print(i)
+                new_plot, evaluation = self.find_plot(rect=rect)
+                if new_plot:
+                    options.append((new_plot, evaluation))
 
         # no plot was found
         if len(options) == 0:
@@ -94,12 +120,13 @@ class MiscBuildingsPlotAgent(Agent):
 
         # only use the best found plot, eval is done based on slope_score or with custom_eval_func
         (best_plot, best_eval) = max(options, key=itemgetter(1))
-        if best_eval > self.min_slope_eval:
-            self.commit_plot(best_plot)
+        self.commit_plot(best_plot)
 
-    def find_plot(self):
+    def find_plot(self, rect=None):
         # evaluate random plot
-        rect = random.choice(self.possible_rects)
+        if rect is None:
+            rect = random.choice(self.possible_rects)
+
         evaluation = self.slope_eval_location(rect)
         if evaluation < self.min_slope_eval:
             return None, None
@@ -113,12 +140,12 @@ class MiscBuildingsPlotAgent(Agent):
                 return None, None
 
         height = self.world.world_data.get_average_height_in_rect(rect)
-        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name=self.plot_name), evaluation
+        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name=self.plot_name, critical=self.critical_importance), evaluation
 
     def commit_plot(self, new_plot):
         # adds plot to the World plot list and map, basically adding it to the current blueprint
         # this can still be removed later
-        self.world.add_misc_plot(new_plot)
+        self.world.add_misc_plot(new_plot, bulldoze=self.critical_importance)
 
     def slope_eval_location(self, rect):
         # preference to be on flat terrain

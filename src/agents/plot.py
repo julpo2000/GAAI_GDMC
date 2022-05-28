@@ -20,6 +20,7 @@ class Plot:
     height: int
     road_edge: ivec2
     name: str
+    critical: bool = False
 
 
 @dataclass(frozen=True)

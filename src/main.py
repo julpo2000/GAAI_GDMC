@@ -9,7 +9,7 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -84,6 +84,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=WALL_STEP,
+                               every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
+                               critical_importance=True),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
