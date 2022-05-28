@@ -104,7 +104,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
                                every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP,
-                               every_n_steps=5, water_only=True, max_buildings=1)
+                               every_n_steps=5, water_only=True, max_buildings=1),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=WALL_STEP,
+                               every_n_steps=5, max_buildings=1, inside_wall_only=True, flat_only=True)
     ]
     blueprint_simulation = AgentSimulator(agents)
 
