@@ -156,20 +156,21 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_decorative_tree(itf, world_data, world, plot)
 
         if plot.name == "wheat_farm":
-            build_wheat_farm(itf, world_data, plot)
+            build_wheat_farm(itf, world_data, world, plot)
 
         # Currently set to a vinyard
         # Change this when new farms are added
         if plot.name == "big_farm":
-            build_vinyard(itf, world_data, plot)
+            if np.random.uniform(0.0, 1.0) < 0.5:
+                build_vinyard(itf, world_data, plot)
+            else:
+                build_wheat_farm(itf, world_data, world, plot)
 
         if plot.name == "animal_farm":
-            build_wheat_farm(itf, world_data, plot)
+            build_wheat_farm(itf, world_data, world, plot)
 
         if plot.name == "fishing_platform":
             build_fishing_platform(itf, world, plot)
 
         if plot.name == "fountain":
             build_fountain(itf, world, plot)
-
-

@@ -3,7 +3,7 @@ import numpy as np
 from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import addY, Area, slice_rect
+from mc.vectorUtil import addY, Area, rect_slice
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeArea, placeCuboid, placeList

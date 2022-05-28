@@ -1,4 +1,5 @@
-from gdpc.lookup import ARTIFICIAL, LEAVES
+from gdpc.lookup import ARTIFICIAL, LEAVES, COLORS
+
 
 TREE_LOGS = ('minecraft:acacia_log', 'minecraft:birch_log',
              'minecraft:dark_oak_log', 'minecraft:jungle_log',
@@ -12,7 +13,6 @@ FROZEN_WATER = ('minecraft:ice', 'minecraft:frosted_ice', 'minecraft:blue_ice', 
 
 WATER_BLOCKS = ('minecraft:water',) + FROZEN_WATER
 
-
 MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
                   'minecraft:oak_planks', 'minecraft:acacia_planks',
                   'minecraft:dark_oak_planks', 'minecraft:spruce_planks',
@@ -20,8 +20,8 @@ MANMADE_BLOCKS = ('minecraft:birch_planks', 'minecraft:jungle_planks',
                   'minecraft:cut_sandstone', 'minecraft:smooth_sandstone',
                   'minecraft:hay_block' + 'minecraft:farmland') + ARTIFICIAL
 
-
 AIR_BLOCKS = ('minecraft:air', 'minecraft:void_air', 'minecraft:cave_air')
 
-
 LAVA_BLOCKS = ('minecraft:lava', 'minecraft:magma_block')
+
+BANNNER_BLOCKS = tuple(color + "_wall_banner" for color in COLORS)
