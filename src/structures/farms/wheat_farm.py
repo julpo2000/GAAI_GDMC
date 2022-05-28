@@ -41,7 +41,7 @@ BITMASK_SCARECROW = 2
 
 
 def build_wheat_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot):
-    placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
+    #placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
     farm_points_t = _expand_farm(plot, world_data, world)
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
