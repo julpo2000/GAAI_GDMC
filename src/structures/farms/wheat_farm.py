@@ -2,15 +2,20 @@
 import numpy as np
 from scipy import ndimage
 from glm import ivec3
+from mc.static_block_lists import BANNNER_BLOCKS
 
-from mc.vectorUtil import UP, Transform, rect_slice, set_rect_slice
+from util.util import eprint
+
+from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeRectOutline
+from mc.geometry import placeArea, placeRectOutline
 from mc.worldData import WorldData
 
 from agents.world import World
 from agents.plot import Plot
+
+import models
 
 
 # ==================================================================================================
@@ -18,12 +23,16 @@ from agents.plot import Plot
 # ==================================================================================================
 
 
-EXPANSION_DISTANCE_FREE = 2
-EXPANSION_DISTANCE_FLAT = 4    # Must be at least 2
-INITIAL_SEED_RADIUS     = 4    # Must be at least 2
-INITIAL_SEED_DENSITY    = 0.02
+EXPANSION_DISTANCE_FREE    = 2
+EXPANSION_DISTANCE_FLAT    = 4    # Must be at least 2
+INITIAL_SEED_RADIUS        = 4    # Must be at least 2
+INITIAL_SEED_DENSITY       = 0.02
+PREFERRED_SCARECROW_MARGIN = 3    # Preferred amount of blocks between the scarecrow and the edges.
 
 HYDRATION_RANGE         = 4 # Range from water at which farmland blocks are hydrated. Don't change.
+
+BITMASK_WATER     = 1
+BITMASK_SCARECROW = 2
 
 
 # ==================================================================================================
@@ -34,12 +43,14 @@ HYDRATION_RANGE         = 4 # Range from water at which farmland blocks are hydr
 def build_wheat_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
     farm_points_t = _expand_farm(plot, world_data, world)
-    if farm_points_t is not None:
-        _build_farm(itf, farm_points_t, world_data)
+    if farm_points_t is None:
+        eprint("A farm failed to expand. This should be an extremely rare occurance.")
+        return
+    _build_farm(itf, farm_points_t, world_data)
 
 
 def _expand_farm(plot: Plot, world_data: WorldData, world: World):
-    """ Returns an array of [x, y, z, add_water_here] rows, or None on failure """
+    """ Returns an array of [x, y, z, bitmask] rows, or None on failure """
 
     assert (
         plot.rect.size.x + 2*(EXPANSION_DISTANCE_FREE - INITIAL_SEED_RADIUS) >= 0 and
@@ -108,10 +119,27 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
             hydrated_map |= ndimage.binary_dilation(partial_water_map, structure=np.ones((3,3)), iterations=HYDRATION_RANGE)
         water_map |= partial_water_map
 
+    # Select a point to place a scarecrow
+    scarecrow_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
+    preferred_scarecrow_mask = ndimage.binary_erosion(farm_map, iterations=PREFERRED_SCARECROW_MARGIN)
+    scarecrow_candidates_t     = np.argwhere(preferred_scarecrow_mask & water_map) # Preference 1
+    if scarecrow_candidates_t.shape[0] == 0:
+        scarecrow_candidates_t = np.argwhere(preferred_scarecrow_mask & farm_map) # Preference 2
+    if scarecrow_candidates_t.shape[0] == 0:
+        scarecrow_candidates_t = np.argwhere(water_map) # Preference 3
+    if scarecrow_candidates_t.shape[0] == 0:
+        scarecrow_candidates_t = np.argwhere(farm_map) # Preference 4
+    if scarecrow_candidates_t.shape[0] != 0: # There /really/ should be a spot in preference 4, but let's check just in case.
+        scarecrow_point = scarecrow_candidates_t[np.random.choice(np.arange(scarecrow_candidates_t.shape[0]))]
+        scarecrow_map[tuple(scarecrow_point)] = 1
+
+    # Compute final bitmask map
+    bitmask_map = BITMASK_WATER * water_map + BITMASK_SCARECROW * scarecrow_map
+
     # Return final [x, y, z, add_water_here] rows
     points_2D_t = np.argwhere(farm_map)
     points_3D_t = np.insert(points_2D_t + np.array([max_rect.offset.x, max_rect.offset.y]), 1, heightmap[tuple(np.transpose(points_2D_t))] - 1, axis=1)
-    final_rows  = np.insert(points_3D_t, 3, water_map[tuple(np.transpose(points_2D_t))], axis=1)
+    final_rows  = np.insert(points_3D_t, 3, bitmask_map[tuple(np.transpose(points_2D_t))], axis=1)
     return final_rows
 
 
@@ -120,13 +148,16 @@ def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
 
     for np_point in farm_points_t:
-        point          = ivec3(np_point[0], np_point[1], np_point[2])
-        is_water: bool = (np_point[3] == 1)
+        point        = ivec3(np_point[0], np_point[1], np_point[2])
+        bitmask: int = np_point[3]
 
-        if is_water:
+        if bitmask & BITMASK_WATER:
             _place_water_stack(itf, point, world_data)
         else:
             _place_farm_stack(itf, point)
+
+        if bitmask & BITMASK_SCARECROW:
+            _place_scarecrow(itf, point)
 
 
 def _place_farm_stack(itf: Interface, point: ivec3):
@@ -153,3 +184,15 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData):
             if dx == 0 and dz == 0: continue
             if world_data.heightmap[point.x + dx, point.z + dz] - 1 >= point.y: continue
             _place_farm_stack(itf, point + ivec3(dx, 0, dz))
+
+
+def _place_scarecrow(itf: Interface, point: ivec3):
+    rotation = np.random.choice([0,1,2,3])
+    transform = rotatedAreaTransform(Area(point - XZ + UP, ivec3(3,0,3)), rotation)
+    itf.transform.push(transform)
+
+    models.scarecrow.build(itf)
+    # This is not in the model since it needs to be placed last
+    itf.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), facing="north"))
+
+    itf.transform.pop(transform)
