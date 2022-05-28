@@ -9,7 +9,7 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -96,13 +96,17 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=5, inside_wall_only=True, outside_wall_only=False, flat_only=True,
                                max_buildings=3),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree", start_step=WALL_STEP + 20,
-                               every_n_steps=3, inside_wall_only=True, outside_wall_only=False, flat_only=False),
+                               every_n_steps=1, custom_eval_func=decorative_tree_eval),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 20), plot_name="big_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
+                               every_n_steps=1, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 10,
                                every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1)
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP,
+                               every_n_steps=5, water_only=True, max_buildings=1),
+        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=WALL_STEP,
+                               every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True)
     ]
     blueprint_simulation = AgentSimulator(agents)
 
@@ -175,6 +179,7 @@ def main():
     else:
         # build everything :)
         build_city(itf, world_data, world)
+
     itf.sendBufferedBlocks()
     itf.awaitBufferFlushes()
 
@@ -182,7 +187,6 @@ def main():
 
     # close and safe profiler data
     profiler.disable()
-    stats = pstats.Stats(profiler).sort_stats('ncalls').strip_dirs()
     os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     profiler.dump_stats(PROFILE_PATH)
 
@@ -192,5 +196,5 @@ if __name__ == '__main__':
     main()
 
 
-# /setbuildarea ~ 1 ~ ~300 ~40 ~300
+# /setbuildarea ~ 1 ~ ~300 ~60 ~300
 # snakeviz cprofile/runtime_analysis.prof

@@ -4,6 +4,10 @@ from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from mc.vectorUtil import Rect, l1Distance
 
 
+# custom evaluation functions for more fine-tuned control in plot placement for plots that are not attached to roads
+# used by misc_building_plot_agent.py
+# you can deny a rect by returning -math.inf
+
 def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # try to build it far away from other towers
     score = 0
@@ -20,4 +24,15 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # watchtowers like being on hills
     score += self.world.world_data.get_average_height_in_rect(rect)
     return score
+
+
+def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+    # only allow decorative trees within 15 tiles of a house plot
+    for plot in self.world.plots:
+        distance = l1Distance(rect.middle, plot.rect.middle)
+        #
+        if distance < 15:
+            return -distance
+
+    return -math.inf
 
