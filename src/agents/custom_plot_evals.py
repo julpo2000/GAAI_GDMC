@@ -25,3 +25,14 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     score += self.world.world_data.get_average_height_in_rect(rect)
     return score
 
+
+def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+    # only allow decorative trees within 15 tiles of a house plot
+    for plot in self.world.plots:
+        distance = l1Distance(rect.middle, plot.rect.middle)
+        #
+        if distance < 15:
+            return -distance
+
+    return -math.inf
+
