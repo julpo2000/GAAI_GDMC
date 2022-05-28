@@ -75,6 +75,11 @@ class MiscBuildingsPlotAgent(Agent):
         if self.outside_wall_only:
             buildable_area *= (1 - self.world.walled_in_map.map)
 
+        # stay 6 squares of the edge with everything
+        edge_guard = np.zeros_like(buildable_area)
+        edge_guard[6:-6, 6:-6] = 1
+        buildable_area *= edge_guard
+
         # don't allow any slope greater than 0.15 in the plot, even if the rest is flat
         if self.flat_only:
             small_slope_area = np.clip(deepcopy(self.world.world_data.slope_map), 0, 0.9)
