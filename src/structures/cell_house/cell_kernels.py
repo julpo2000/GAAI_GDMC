@@ -25,6 +25,7 @@ class Cell(IntEnum):
     WOOL = 14
     WOOL_ROOF = 15
     WOOL_PILLAR = 16
+    AIR_OR_WOOL_ROOF = 17
 
 
 class CellKernel:
@@ -68,6 +69,9 @@ class CellKernel:
                     return False
             elif m == Cell.WALL_OR_GLASS_OR_DOOR_OR_PILLAR:
                 if not(n == Cell.WALL or n == Cell.GLASS or n == Cell.DOOR or n == Cell.PILLAR or n == Cell.WOOL):
+                    return False
+            elif m == Cell.AIR_OR_WOOL_ROOF:
+                if not(n == Cell.AIR or n == Cell.WOOL_ROOF):
                     return False
             else:
                 if n != m:
@@ -230,7 +234,7 @@ class DoorPlacer(CellKernel):
 class BottomSlabber(CellKernel):
     kernel: np.ndarray = np.array([
         [9,9,9],
-        [9,10,0],
+        [9,10,17],
         [9,9,9],
     ])
     placement: int = int(Cell.ROOF_SLAB_BOTTOM)
@@ -240,7 +244,7 @@ class BottomSlabber(CellKernel):
 class TopSlabber(CellKernel):
     kernel: np.ndarray = np.array([
         [9,9,9],
-        [6,0,9],
+        [6,17,9],
         [9,9,9],
     ])
     placement: int = int(Cell.ROOF_SLAB_TOP)

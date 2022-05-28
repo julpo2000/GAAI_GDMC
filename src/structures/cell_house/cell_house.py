@@ -10,6 +10,7 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 import cv2
 from mc.block import Block
 import numpy as np
+from gdpc.lookup import COLORS
 
 
 class CellHouse:
@@ -38,6 +39,7 @@ class CellHouse:
             self.build_section(itf, foundation, 1, pillars=True)
 
     def create_block_dict(self, wood: str):
+        color = random.choice(COLORS[1:])
         self.block_dict = {
             1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
             4 : Block("glass"),
@@ -46,7 +48,7 @@ class CellHouse:
             7 : Block(f"stone_brick_slab", otherData="type=top"),
             10 : Block(f"{wood}_planks"),
             12 : Block(f"{wood}_log"),
-            14 : Block([f"cyan_wool", "light_blue_wool", "blue_wool"]),
+            14 : Block([f"{color}_wool"]),
             16 : Block(f"{wood}_fence"),
         }
     
@@ -78,16 +80,23 @@ class CellHouse:
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)
             elif block_int == Cell.WOOL:
-                itf.placeBlock(ivec3(point.x,height-1,point.y), block)
+                self.place_wool(itf, height, point)
                 itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
             elif block_int == Cell.WOOL_PILLAR:
                 itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
-                itf.placeBlock(ivec3(point.x,height-1,point.y), self.block_dict[Cell.WOOL])
-                for y in range(height - 1):
+                self.place_wool(itf, height, point)
+
+                for y in range(height - 2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
             else: 
                 y_max = 1 if block_int == 6 or block_int == 10 else height
                 for y in range(y_max):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
+
+    def place_wool(self, itf, height, point):
+        if (point.x + point.y) % 2 == 0:
+            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[Cell.WOOL])
+        else:
+            itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))
 
     

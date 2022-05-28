@@ -11,7 +11,7 @@ from mc.block import Block
 
 # Determines window patterns
 class CellWindowParams:
-    starters: int = 2
+    starters: int = 4
     extenders: int = 3
     breakers: int = 2
     mergers: int = 1
@@ -20,11 +20,11 @@ class CellWindowParams:
 
 # Determines the house shape
 class CellShapeParams:
-    extenders: int = 2
+    extenders: int = 3
     squarers: int = 5
     protruders: int = 2
     wool_protruders: int = 2
-    eroders: int = 3
+    eroders: int = 1
     fillers: int = 2
     steps: int = 4
 
@@ -65,7 +65,7 @@ class CellHouseModel:
         n = ceil(self.params.shape.protruders / halving)
         for i in range(n):
             agents.append(ShapeProtruder())
-        # Protruders
+        # Wool Protruders
         n = 0 if should_halve else self.params.shape.wool_protruders
         for i in range(n):
             agents.append(WoolProtruder())
@@ -111,20 +111,22 @@ class CellHouseModel:
         return np.pad(map, pad_width=2)
     
 
-    def add_roof(self, bare_roof):
+    def add_roof(self, bare_roof: CellSimulator) -> CellSimulator:
         planked_roof = CellSimulator(agents=[RoofPlanker()], map=self.trim_map(self.upscale(bare_roof.map)))
         planked_roof.run(1)
         return self.slab_roof(planked_roof)
     
 
-    def slab_roof(self, planked_roof):
+    def slab_roof(self, roof: CellSimulator) -> CellSimulator:  #TODO .run(2)
         # Add bottom slabs
-        bottom_slabbed_roof = CellSimulator(agents=[BottomSlabber()], map=planked_roof.map)
-        bottom_slabbed_roof.run(1)
+        roof.agents= [BottomSlabber()]
+        # bottom_slabbed_roof = CellSimulator(agents=[BottomSlabber()], map=roof.map)
+        roof.run(1)
         # Add top slabs
-        top_slabbed_roof = CellSimulator(agents=[TopSlabber()], map=bottom_slabbed_roof.map)
-        top_slabbed_roof.run(1)
-        return top_slabbed_roof
+        roof.agents = [TopSlabber()]
+        # top_slabbed_roof = CellSimulator(agents=[TopSlabber()], map=bottom_slabbed_roof.map)
+        roof.run(1)
+        return roof
     
 
     def build(self):
@@ -154,11 +156,13 @@ class CellHouseModel:
         return floor3
 
     def build_second_floor(self, house):
-        floor2 = CellSimulator(agents=self.house_agents(should_halve=True), map=house.map, new_floor=True)
+        floor2 = CellSimulator(agents=self.house_agents(should_halve=True), map=house, new_floor=True)
         floor2.run(ceil(self.params.shape.steps / 2))
         floor2.place_center() # Center might have eroded
 
         floor2_top_slab = self.add_roof(floor2)
+        foundation = copy.deepcopy(floor2_top_slab.map)
+
         floor2_inner = CellSimulator(agents=[Waller()], map=floor2_top_slab.map)
         floor2_inner.run(1)
         floor2 = self.add_windows(floor2_inner)
@@ -166,20 +170,37 @@ class CellHouseModel:
         floor2_foundation.run(1)
         return floor2,floor2_foundation
 
-    def add_windows(self, window_ready):
-        windows = CellSimulator(agents=self.window_agents(), map=window_ready.map)
-        windows.run(self.params.window.steps)
-        return windows
+    def add_windows(self, sim: CellSimulator) -> CellSimulator:
+        sim.agents = self.window_agents()
+        # windows = CellSimulator(agents=self.window_agents(), map=window_ready.map)
+        sim.run(self.params.window.steps)
+        return sim
+
+    def hollow_room(self, sim: CellSimulator) -> CellSimulator:
+        sim.agents = [Waller()]
+        sim.run(1)
+        return sim
 
     def build_first_floor(self):
         house = CellSimulator(n=self.sim_size, agents=self.house_agents())
         house.run(self.params.shape.steps)
         house.place_center() # Center might have eroded
-        house_inner = CellSimulator(agents=[Waller()], map=self.upscale(house.map))
-        house_inner.run(1)
-        house_door = CellSimulator(agents=[DoorPlacer()], map=self.trim_map(house_inner.map))
-        house_door.run(1)
-        floor1 = self.add_windows(house_door)
-        floor1_foundation = CellSimulator(agents=None, map=self.trim_map(self.upscale(house.map)))
+        # house.agents = [WoolProtruder()]
+        # house.run(1)
+
+        foundation = copy.deepcopy(house.map)
+        small_scale_house = copy.deepcopy(house.map)
+
+        
+        house.map = self.upscale(house.map)
+        house = self.hollow_room(house)
+
+        house.agents = [DoorPlacer()]
+        house.map = self.trim_map(house.map)
+        house.run(1)
+
+        floor1 = self.add_windows(house)
+        # new sim needed
+        floor1_foundation = CellSimulator(agents=None, map=self.trim_map(self.upscale(foundation)))
         floor1_foundation.replace_all(Cell.WOOL, 0)
-        return house,floor1,floor1_foundation
+        return small_scale_house,floor1,floor1_foundation
