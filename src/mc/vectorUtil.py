@@ -1,4 +1,4 @@
-from typing import List, Union, overload
+from typing import Any, List, Union, overload
 from dataclasses import dataclass, field
 import numpy as np
 from scipy import ndimage
@@ -250,6 +250,9 @@ class Rect:
         dy = max(self.begin.y - other.y, 0, other.y - (self.end.y - 1))
         return dx*dx + dy*dy
 
+    def translated(self, translation: Union[ivec2, int]):
+        return Rect(self.offset + translation, self.size)
+
     def dilate(self, dilation: int = 1):
         self.offset -= dilation
         self.size   += dilation*2
@@ -320,6 +323,9 @@ class Area:
             self.begin.z <= other.end  .z and
             self.end  .z >= other.begin.z
         )
+
+    def translated(self, translation: Union[ivec3, int]):
+        return Area(self.offset + translation, self.size)
 
     def dilate(self, dilation: int = 1):
         self.offset -= dilation
@@ -459,12 +465,16 @@ def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     return [ivec2(*pixel) for pixel in pixel_array]
 
 
-def slice_rect(array: np.ndarray, rect: Rect):
+def rect_slice(array: np.ndarray, rect: Rect):
     return array[rect.begin.x:rect.end.x, rect.begin.y:rect.end.y]
 
 
+def set_rect_slice(array: np.ndarray, rect: Rect, value: Any):
+    array[rect.begin.x:rect.end.x, rect.begin.y:rect.end.y] = value
+
+
 def sum_of_rect(rect: Rect, array):
-    return np.sum(slice_rect(array, rect))
+    return np.sum(rect_slice(array, rect))
 
 
 def point_dist_to_non_zero(point: ivec2, array):
