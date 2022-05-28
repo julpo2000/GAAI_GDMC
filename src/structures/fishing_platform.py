@@ -25,7 +25,7 @@ def build_fishing_platform(itf: Interface, world, plot: Plot):
     sign = Block(
         "oak_wall_sign",
         facing='north',
-        nbt=sign_nbt(line1="I sure hope", line2="there aren't", line3="any sea slugs", line4="here")
+        nbt=sign_nbt(line1="I sure hope", line2="there arent", line3="any sea slugs", line4="here")
     )
     itf.placeBlock(UP*19 + LEFT * 6 + FORWARD * 18, sign)
 
@@ -35,6 +35,7 @@ def build_fishing_platform(itf: Interface, world, plot: Plot):
 
 
 def substitution(world: World):
+    # TODO: use build area wood, (also replace fences and logs possibly probably should use stripped logs)
     slab = random.choice(["oak_slab", "dark_oak_slab", "birch_slab"])
     planks = random.choice(["oak_planks", "birch_planks", "dark_oak_planks", "acacia_planks"])
     substitutions = {"minecraft:oak_slab": slab, "minecraft:oak_planks": planks,
