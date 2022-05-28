@@ -165,13 +165,10 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_decorative_tree(itf, world_data, world, plot)
 
         if plot.name == "wheat_farm":
-            build_wheat_farm(itf, world_data, plot)
+            build_wheat_farm(itf, world_data, world, plot)
 
         if plot.name == "big_farm":
-            build_wheat_farm(itf, world_data, plot)
+            build_wheat_farm(itf, world_data, world, plot)
 
         if plot.name == "animal_farm":
-            build_wheat_farm(itf, world_data, plot)
-
-
-
+            build_wheat_farm(itf, world_data, world, plot)
