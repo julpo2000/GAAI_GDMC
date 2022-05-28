@@ -2,14 +2,13 @@
 import numpy as np
 from scipy import ndimage
 from glm import ivec3
-from mc.static_block_lists import BANNNER_BLOCKS
 
 from util.util import eprint
 
 from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRectOutline
+from mc.static_block_lists import BANNNER_BLOCKS
 from mc.worldData import WorldData
 
 from agents.world import World
