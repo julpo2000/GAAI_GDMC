@@ -231,6 +231,10 @@ class Rect:
     def area(self):
         return self.size.x*self.size.y
 
+    @property
+    def corners(self):
+        return [self.offset, self.offset + ivec2(self.size.x, 0),  self.end, self.offset + ivec2(0, self.size.y)]
+
     def contains(self, vec: ivec2):
         return (
             self.begin.x <= vec.x < self.end.x and
