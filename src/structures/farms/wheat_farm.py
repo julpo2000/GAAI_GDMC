@@ -30,6 +30,8 @@ PREFERRED_SCARECROW_MARGIN = 3    # Preferred amount of blocks between the scare
 
 HYDRATION_RANGE         = 4 # Range from water at which farmland blocks are hydrated. Don't change.
 
+CROP_MAX_GROWTH_AGE = {"wheat": 7, "potatoes": 7, "beetroots": 3}
+
 BITMASK_WATER     = 1
 BITMASK_SCARECROW = 2
 
@@ -39,13 +41,13 @@ BITMASK_SCARECROW = 2
 # ==================================================================================================
 
 
-def build_wheat_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot):
+def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot, farm_type: str = "wheat"):
     #placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
     farm_points_t = _expand_farm(plot, world_data, world)
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
         return
-    _build_farm(itf, farm_points_t, world_data)
+    _build_farm(itf, farm_points_t, world_data, farm_type)
 
 
 def _expand_farm(plot: Plot, world_data: WorldData, world: World):
@@ -143,7 +145,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     return final_rows
 
 
-def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData):
+def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, farm_type):
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
 
@@ -152,24 +154,27 @@ def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData
         bitmask: int = np_point[3]
 
         if bitmask & BITMASK_WATER:
-            _place_water_stack(itf, point, world_data)
+            _place_water_stack(itf, point, world_data, farm_type)
         else:
-            _place_farm_stack(itf, point)
+            _place_farm_stack(itf, point, farm_type)
 
         if bitmask & BITMASK_SCARECROW:
             _place_scarecrow(itf, point)
 
 
-def _place_farm_stack(itf: Interface, point: ivec3):
-    wheat = Block(["wheat[age=7]", "wheat[age=6]", "wheat[age=5]"])
+def _place_farm_stack(itf: Interface, point: ivec3, farm_type):
+    max_age = CROP_MAX_GROWTH_AGE[farm_type]
+    crop_names = [farm_type + "[age=" + str(max_age - i) + "]" for i in range(0, 3)]
+
+    plant_type = Block(crop_names)
     farmland = Block("farmland", otherData="moisture=7")
 
     itf.placeBlock(Transform(point        ), farmland     )
-    itf.placeBlock(Transform(point +    UP), wheat        )
+    itf.placeBlock(Transform(point +    UP), plant_type        )
     itf.placeBlock(Transform(point +  2*UP), Block("air") )
 
 
-def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData):
+def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, farm_type):
     water = Block("minecraft:oak_slab", otherData="type=top, waterlogged=true")
 
     itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
@@ -183,7 +188,7 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData):
         for dz in [-1, 0, 1]:
             if dx == 0 and dz == 0: continue
             if world_data.heightmap[point.x + dx, point.z + dz] - 1 >= point.y: continue
-            _place_farm_stack(itf, point + ivec3(dx, 0, dz))
+            _place_farm_stack(itf, point + ivec3(dx, 0, dz), farm_type)
 
 
 def _place_scarecrow(itf: Interface, point: ivec3):

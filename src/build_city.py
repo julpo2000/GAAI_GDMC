@@ -20,7 +20,7 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
 from structures.farms.vinyard import build_vinyard
-from structures.farms.wheat_farm import build_wheat_farm
+from structures.farms.wheat_farm import build_agriculture_farm
 from structures.fishing_platform import build_fishing_platform
 from structures.fountain.fountain import build_fountain
 from structures.sawmill.sawmill import Sawmill
@@ -156,18 +156,20 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_decorative_tree(itf, world_data, world, plot)
 
         if plot.name == "wheat_farm":
-            build_wheat_farm(itf, world_data, world, plot)
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="wheat")
 
-        # Currently set to a vinyard
-        # Change this when new farms are added
-        if plot.name == "big_farm":
-            if np.random.uniform(0.0, 1.0) < 0.5:
-                build_vinyard(itf, world_data, plot)
-            else:
-                build_wheat_farm(itf, world_data, world, plot)
+        if plot.name == "potato_farm":
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="potatoes")
+
+        if plot.name == "beetroot_farm":
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="beetroots")
+
+        if plot.name == "vineyard":
+            build_vinyard(itf, world_data, plot)
+
 
         if plot.name == "animal_farm":
-            build_wheat_farm(itf, world_data, world, plot)
+            build_agriculture_farm(itf, world_data, world, plot)
 
         if plot.name == "fishing_platform":
             build_fishing_platform(itf, world, plot)

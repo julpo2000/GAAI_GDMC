@@ -45,7 +45,7 @@ def church_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     return -self.slope_eval_location(rect)
 
 
-def wheat_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name in ["wheat_farm", "big_farm"]])
+def place_close_to_own_kind_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+    min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.plot_name])
 
     return -min_dist
