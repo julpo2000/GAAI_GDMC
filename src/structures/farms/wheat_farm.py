@@ -111,12 +111,13 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
                 water_candidates_t = np.argwhere((1 - hydrated_map) & allowed_water_map)
             if water_candidates_t.shape[0] == 0: # We're gonna have even more hydration overlap (this happens if we cannot otherwise place water due to allowed_water_map)
                 water_candidates_t = np.argwhere(ndimage.binary_dilation(1 - hydrated_map, structure=np.ones((3,3))) & allowed_water_map)
-            if water_candidates_t.shape[0] == 0: # I'm 95% sure this is impossible, but let's check just in case.
-                return None
+            if water_candidates_t.shape[0] == 0: # There's a thin bit of farm somewhere that we cannot hydrate while staying away from the edge
+                break
             water_point = water_candidates_t[np.random.choice(np.arange(water_candidates_t.shape[0]))]
             partial_water_map[tuple(water_point)] = 1
             hydrated_map |= ndimage.binary_dilation(partial_water_map, structure=np.ones((3,3)), iterations=HYDRATION_RANGE)
         water_map |= partial_water_map
+        farm_map  &= hydrated_map.astype(farm_map.dtype) # Remove farm points that we could not hydrate
 
     # Select a point to place a scarecrow
     scarecrow_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
