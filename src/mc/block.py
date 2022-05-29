@@ -46,7 +46,7 @@ class Block:
 
 
     def __str__(self):
-        data_string = self.blockStateString() + self.nbt
+        data_string = self.blockStateString() + (self.nbt if self.nbt else "")
         if isinstance(self.name, str):
             return "" if self.name == "" else self.name + data_string
         return ",".join([(name if name == "" else name + data_string) for name in self.name])
@@ -100,10 +100,10 @@ class Block:
 
 
 def mix_blocks_into_palette(*args) -> Block:
-        block_list = []
+    block_list = []
 
-        for i in range(1, len(args)+1, 2):
-            for _ in range(args[i]):
-                block_list.append(args[i-1])
+    for i in range(1, len(args)+1, 2):
+        for _ in range(args[i]):
+            block_list.append(args[i-1])
 
-        return Block(block_list)
+    return Block(block_list)
