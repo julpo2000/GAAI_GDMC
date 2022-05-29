@@ -28,6 +28,10 @@ WALL_STEP              = 5  # Step at which the wall is created
 WALL_INSIDE_MARGIN     = 2  # Minimum distance between the wall and plots (on wall creation)
 WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
+# The margin that plots need to keep from the world rect edge such that the wall has enough space
+# to surround them.
+WALL_REQUIRED_PLOT_MARGIN = 2*WALL_THICCNESS + 1 + WALL_INSIDE_MARGIN + WALL_BUILD_AREA_MARGIN
+
 
 # ==================================================================================================
 # Implementation
@@ -79,12 +83,12 @@ class WallAgent(Agent):
 
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
-        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS+WALL_INSIDE_MARGIN-1)
-        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS + 2)
+        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS+WALL_INSIDE_MARGIN-1) # Not sure why the -1 is needed
+        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS+2)
         dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1) # Not sure why the +1 is needed
         water_edge_map    = dilated_water_map - self.world.world_data.water_map
 
-        valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_THICCNESS + WALL_BUILD_AREA_MARGIN)
+        valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_THICCNESS + WALL_BUILD_AREA_MARGIN - 1) # Not sure why the -1 is needed
 
         if (not valid_wall_rect.contains(first) or not valid_wall_rect.contains(last)):
             eprint("Failed to connect two wall nodes! Nothing will be walled-in.")

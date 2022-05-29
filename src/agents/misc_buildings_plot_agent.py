@@ -6,11 +6,12 @@ from glm import ivec2
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-from agents.wall_agent import WALL_STEP
+from agents.wall_agent import WALL_STEP, WALL_REQUIRED_PLOT_MARGIN
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
 from .agent import Agent
 from .plot import Plot
+
 
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int = WALL_STEP, every_n_steps: int = 5,
@@ -75,9 +76,10 @@ class MiscBuildingsPlotAgent(Agent):
         if self.outside_wall_only:
             buildable_area *= (1 - self.world.walled_in_map.map)
 
-        # stay 6 squares of the edge with everything
+        # stay enough squares away from the edge with everything
+        edge_margin = 6 if self.outside_wall_only else WALL_REQUIRED_PLOT_MARGIN
         edge_guard = np.zeros_like(buildable_area)
-        edge_guard[6:-6, 6:-6] = 1
+        edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
         buildable_area *= edge_guard
 
         # don't allow any slope greater than 0.15 in the plot, even if the rest is flat
@@ -156,6 +158,3 @@ class MiscBuildingsPlotAgent(Agent):
         # preference to be on flat terrain
         flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
         return flatness_score
-
-
-
