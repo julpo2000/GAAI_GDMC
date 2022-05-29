@@ -146,9 +146,16 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
 
 
 def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, farm_type):
+    # Remove grass
+    for np_point in farm_points_t:
+        point = ivec3(np_point[0], np_point[1], np_point[2])
+        itf.placeBlock(Transform(point +   UP), Block("air"))
+        itf.placeBlock(Transform(point + 2*UP), Block("air"))
+
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
 
+    # Place farm
     for np_point in farm_points_t:
         point        = ivec3(np_point[0], np_point[1], np_point[2])
         bitmask: int = np_point[3]
@@ -169,9 +176,9 @@ def _place_farm_stack(itf: Interface, point: ivec3, farm_type):
     plant_type = Block(crop_names)
     farmland = Block("farmland", otherData="moisture=7")
 
+    itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
     itf.placeBlock(Transform(point        ), farmland     )
-    itf.placeBlock(Transform(point +    UP), plant_type        )
-    itf.placeBlock(Transform(point +  2*UP), Block("air") )
+    itf.placeBlock(Transform(point +    UP), plant_type   )
 
 
 def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, farm_type):
@@ -179,8 +186,6 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, farm
 
     itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
     itf.placeBlock(Transform(point        ), water        )
-    itf.placeBlock(Transform(point +    UP), Block("air") )
-    itf.placeBlock(Transform(point +  2*UP), Block("air") )
 
     # Surround with farm stacks to avoid spillage. We can safely extend one block, since it is
     # guaranteed that there is no water at the edge of the farm area.
