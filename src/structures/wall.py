@@ -32,7 +32,7 @@ WALL_PALETTE_OUTER = (
      # 4 * ["dead_horn_coral_block", "dead_fire_coral_block", "dead_bubble_coral_block"] +
      1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
      1 * ["chiseled_stone_bricks"] +
-     1 * ["air"] # This GREATLY influences how strong the wall looks
+     1 * [""] # This GREATLY influences how strong the wall looks
 )
 
 WALL_PALETTE_INNER = (

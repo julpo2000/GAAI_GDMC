@@ -32,29 +32,24 @@ class Block:
         )
 
 
-    def toString(self, rotation: int = 0, flip: bvec2 = bvec2()):
-        """
-        Returns a string that identifies the block for the GDMC interface.
-        If [self.name] is a list of strings, a corresponding list of strings is returned.
-        Note that nbt data is not printed here.
-        """
+    def blockStateString(self, rotation: int = 0, flip: bvec2 = bvec2()):
+        """ Returns a string containing the block state of this block """
 
         if self.axis is None and self.facing is None and self.otherData is None:
-            data = ""
-        else:
-            dataItems = []
-            if not self.axis       is None: dataItems.append("axis="   + transformXZaxisString  (self.axis,   rotation))
-            if not self.facing     is None: dataItems.append("facing=" + transformXZfacingString(self.facing, rotation, flip))
-            if not self.otherData  is None: dataItems.append(self.otherData)
-            data = "[" + ",".join(dataItems) + "]"
+            return ""
 
-        if isinstance(self.name, list):
-            return [name + data for name in self.name]
-        return self.name + data
+        dataItems = []
+        if not self.axis       is None: dataItems.append("axis="   + transformXZaxisString  (self.axis,   rotation))
+        if not self.facing     is None: dataItems.append("facing=" + transformXZfacingString(self.facing, rotation, flip))
+        if not self.otherData  is None: dataItems.append(self.otherData)
+        return "[" + ",".join(dataItems) + "]"
 
 
     def __str__(self):
-        return self.toString(0)
+        data_string = self.blockStateString() + self.nbt
+        if isinstance(self.name, str):
+            return "" if self.name == "" else self.name + data_string
+        return ",".join([(name if name == "" else name + data_string) for name in self.name])
 
 
     def __repr__(self):
