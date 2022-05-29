@@ -7,7 +7,7 @@ import numpy as np
 from mc.block import Block
 from mc.geometry import placeArea, placeLine, placeRect
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, to_basis_vector, sum_of_rect
+from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_basis_vector, sum_of_rect
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -88,7 +88,10 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif build.type is Building.Type.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            used_ground_rect = house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            # Redefine the plot used by the house, to allow farms to get closer when expanding.
+            set_rect_slice(world.plot_map.map, build.plot.rect,  0)
+            set_rect_slice(world.plot_map.map, used_ground_rect, 1)
 
         if not structure:
             continue

@@ -4,7 +4,7 @@ from glm import ivec2, ivec3
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rotateSize2D
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRect, placeRectOutline
@@ -41,6 +41,8 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 
 
 def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2):
+    """ Returns a rect representing the floor surface that was actually used. """
+
     bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
     transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
 
@@ -53,7 +55,7 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
 
     if size_in_blocks_2D.x <= 0 or size_in_blocks_2D.y <= 0:
         eprint("house: plot too small!")
-        return
+        return Rect()
 
     # Try to center the house in the plot on the x-axis, rather than placing at the far left
     x_offset = ((size.x - 2*WALL_PROTRUSION - 1) % (BLOCK_LENGTH-1)) // 2
@@ -71,6 +73,11 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
         transform @ Transform(ivec3(x_offset, 0, 0)),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
+    )
+
+    return Rect(
+        dropY(transform * ivec3(x_offset + 1, 0, 1)),
+        rotateSize2D(size_in_blocks_2D * (BLOCK_LENGTH-1) + 3, transform.rotation)
     )
 
 
