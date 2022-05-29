@@ -47,6 +47,7 @@ def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, 
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
         return
+    world.farm_map.map[tuple(np.transpose(farm_points_t[:,[0,2]]))] = 1
     _build_farm(itf, farm_points_t, world_data, farm_type)
 
 
@@ -66,7 +67,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Determine forbidden points
     other_plot_map = np.copy(world.plot_map.map)
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
-    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map
+    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map | world.farm_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
     forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
     allowed_map = 1 - forbidden_map

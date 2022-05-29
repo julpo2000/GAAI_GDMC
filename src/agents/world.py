@@ -54,6 +54,7 @@ class World:
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
+        self.farm_map = NormalMappedMatrix(build_rect)
 
         self.road_agents = []
 
