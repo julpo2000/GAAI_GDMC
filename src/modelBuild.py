@@ -57,7 +57,7 @@ def main():
     eprint(f"Building model at {vecString(buildArea.offset)}")
 
     itf = Interface(Transform(buildArea.offset), buffering=True)
-    model.build(itf, rotatedAreaTransform(Area(size=model.size), args.rotation) @ Transform(scale=ivec3(1,-1,1)))
+    model.build(itf, rotatedAreaTransform(Area(size=model.size), args.rotation))
 
 
 if __name__ == '__main__':
