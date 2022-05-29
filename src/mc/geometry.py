@@ -4,7 +4,7 @@ Wrappers around gdpc v5.0 that work with vectors
 
 from typing import Optional, Union, List
 from dataclasses import dataclass
-from glm import ivec3
+from glm import ivec3, bvec2
 from gdpc import geometry
 
 from .vectorUtil import FORWARD, LEFT, Rect, Area, addY, areaBetween, Transform
@@ -42,7 +42,7 @@ class __HackedGDPCInterface():
     interface: Interface
 
     def placeBlock(self, x, y, z, block, replace=None, doBlockUpdates=-1, customFlags=-1):
-        self.interface.placeStringGlobal(ivec3(x, y, z), block[0], block[1], replace)
+        self.interface.placeStringGlobal(ivec3(x, y, z), block[0], block[1], block[2], replace)
         return "0" # Indicates "no error" to gdpc.
 
     def setBuffering(self, value, notify):
@@ -55,12 +55,12 @@ class __HackedGDPCInterface():
 def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None):
     globalFirst = itf.transform * first
     globalLast  = itf.transform * last
-    # We cannot interpolate rotations, so we take only one
-    globalRotation = (rotation + itf.transform.rotation) % 4
+    globalRotation = (rotation + itf.transform.rotation) % 4 # We cannot interpolate rotations, so we take only one
+    globalScale    = itf.transform.scale # We could take a local scale parameter, but would we really ever use it?
     geometry.placeLine(
         globalFirst.x, globalFirst.y, globalFirst.z,
         globalLast .x, globalLast .y, globalLast .z,
-        (block.toString(globalRotation), block.nbt),
+        (globalScale, block.toString(globalRotation, bvec2(globalScale.x < 0, globalScale.z < 0)), block.nbt),
         replace,
         interface = __HackedGDPCInterface(itf)
     )
@@ -69,12 +69,12 @@ def placeLine(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation:
 def placeCuboid(itf: Interface, first: ivec3, last: ivec3, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
     globalFirst = itf.transform * first
     globalLast  = itf.transform * last
-    # We cannot interpolate rotations, so we take only one
-    globalRotation = (rotation + itf.transform.rotation) % 4
+    globalRotation = (rotation + itf.transform.rotation) % 4 # We cannot interpolate rotations, so we take only one
+    globalScale    = itf.transform.scale # We could take a local scale parameter, but would we really ever use it?
     geometry.placeCuboid(
         globalFirst.x, globalFirst.y, globalFirst.z,
         globalLast .x, globalLast .y, globalLast .z,
-        (block.toString(globalRotation), block.nbt),
+        (globalScale, block.toString(globalRotation, bvec2(globalScale.x < 0, globalScale.z < 0)), block.nbt),
         replace, hollow,
         interface = __HackedGDPCInterface(itf)
     )

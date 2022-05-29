@@ -32,7 +32,7 @@ class BasicRoof(Roof):
         The tips at the ends of the roof extend one block further.
         Works for both even and odd roofs! """
 
-    # The "main" blocks will be rotated appropriately
+    # The "main" blocks will be flipped appropriately
     block_main_outer:     Block = Block("stone_brick_stairs", facing="south")
     block_main_outer_rim: Block = Block("stone_brick_stairs", facing="south")
     block_main_inner:     Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
@@ -44,10 +44,10 @@ class BasicRoof(Roof):
 
 
     def build_local(self, itf: Interface, size: ivec2):
-        block_main_outer_flipped     = self.block_main_outer    .rotated(2)
-        block_main_outer_rim_flipped = self.block_main_outer_rim.rotated(2)
-        block_main_inner_flipped     = self.block_main_inner    .rotated(2)
-        block_main_inner_rim_flipped = self.block_main_inner_rim.rotated(2)
+        block_main_outer_flipped     = self.block_main_outer    .transformed(2)
+        block_main_outer_rim_flipped = self.block_main_outer_rim.transformed(2)
+        block_main_inner_flipped     = self.block_main_inner    .transformed(2)
+        block_main_inner_rim_flipped = self.block_main_inner_rim.transformed(2)
 
         rect = Rect(size=size).dilated(1)
         size = rect.size

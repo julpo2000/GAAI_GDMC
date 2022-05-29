@@ -1,8 +1,9 @@
 from typing import Any, Union, Optional, List
 from copy import deepcopy
 from dataclasses import dataclass
+from glm import bvec2
 
-from .util import rotateXZaxisString, rotateXZfacingString
+from .util import transformXZaxisString, transformXZfacingString
 
 
 @dataclass
@@ -15,23 +16,23 @@ class Block:
     needs_late_placement: bool       = False # Whether the block needs to be placed after its neighbors
 
 
-    def rotate(self, rotation: int):
-        if not self.axis   is None: self.axis   = rotateXZaxisString  (self.axis,   rotation)
-        if not self.facing is None: self.facing = rotateXZfacingString(self.facing, rotation)
+    def transform(self, rotation: int = 0, flip: bvec2 = bvec2()):
+        if not self.axis   is None: self.axis   = transformXZaxisString  (self.axis,   rotation)
+        if not self.facing is None: self.facing = transformXZfacingString(self.facing, rotation, flip)
 
 
-    def rotated(self, rotation: int):
+    def transformed(self, rotation: int = 0, flip: bvec2 = bvec2()):
         return Block(
             name      = self.name,
-            axis      = None if self.axis   is None else rotateXZaxisString  (self.axis,   rotation),
-            facing    = None if self.facing is None else rotateXZfacingString(self.facing, rotation),
+            axis      = None if self.axis   is None else transformXZaxisString  (self.axis,   rotation),
+            facing    = None if self.facing is None else transformXZfacingString(self.facing, rotation, flip),
             otherData = self.otherData,
             nbt       = self.nbt,
             needs_late_placement = self.needs_late_placement
         )
 
 
-    def toString(self, rotation: int = 0):
+    def toString(self, rotation: int = 0, flip: bvec2 = bvec2()):
         """
         Returns a string that identifies the block for the GDMC interface.
         If [self.name] is a list of strings, a corresponding list of strings is returned.
@@ -42,8 +43,8 @@ class Block:
             data = ""
         else:
             dataItems = []
-            if not self.axis       is None: dataItems.append("axis="   + rotateXZaxisString  (self.axis,   rotation))
-            if not self.facing     is None: dataItems.append("facing=" + rotateXZfacingString(self.facing, rotation))
+            if not self.axis       is None: dataItems.append("axis="   + transformXZaxisString  (self.axis,   rotation))
+            if not self.facing     is None: dataItems.append("facing=" + transformXZfacingString(self.facing, rotation, flip))
             if not self.otherData  is None: dataItems.append(self.otherData)
             data = "[" + ",".join(dataItems) + "]"
 
@@ -98,7 +99,7 @@ class Block:
                 block.otherData = ",".join(dataItems)
 
         inverseRotation = (-rotation + 4) % 4
-        block.rotate(inverseRotation)
+        block.transform(inverseRotation)
 
         return block
 

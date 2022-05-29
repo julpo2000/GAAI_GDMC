@@ -118,73 +118,92 @@ def vecString(vec: Union[ivec2, ivec3]):
 
 @dataclass
 class Transform:
+    """ Represents a transformation of space.
+        When applied to a vector, [scaling] and [rotation] are applied first (they are independent),
+        and [translation] is applied second.
+        Note that only integer scaling is supported. This has some notable side-effects, such as
+        t1.compose(t2.inverted()) not always being equivalent to t1.composeInv(t2).
+        """
+
     translation: ivec3 = field(default_factory=ivec3)
     rotation:    int   = 0 # XZ-rotation; 0, 1, 2 or 3
+    scale:       ivec3 = field(default_factory=lambda: ivec3(1,1,1)) # Only integer scaling!
 
     def apply(self, vec: ivec3):
-        """ Equivalent to [self] * [vec] """
-        return rotateXZ(vec, self.rotation) + self.translation
+        """ Applies this transform to [vec]
+            Equivalent to [self] * [vec] """
+        return rotateXZ(vec * self.scale, self.rotation) + self.translation
 
     def invApply(self, vec: ivec3):
-        """ Faster equivalent of ~[self] * [vec] """
-        return rotateXZ(vec - self.translation, (-self.rotation + 4) % 4)
+        """ Applies the inverse of this transform to [vec]
+            Faster version of ~[self] * [vec] that is safer when using non-unit scalings """
+        return rotateXZ(vec - self.translation, (-self.rotation + 4) % 4) / self.scale
 
     def compose(self, other: 'Transform'):
         """ Returns a transform that applies [self] after [other]
             Equivalent to [self] @ [other] """
         return Transform(
-            translation = self.translation + rotateXZ(other.translation, self.rotation),
-            rotation    = (self.rotation + other.rotation) % 4
+            translation = self.apply(other.translation),
+            rotation    = (self.rotation + other.rotation) % 4,
+            scale       = self.scale * other.scale
         )
 
     def invCompose(self, other: 'Transform'):
         """ Returns a transform that applies [self]^-1 after [other]
-            Faster equivalent of ~[self] @ other """
+            Faster version of ~[self] @ other that is safer when using non-unit scalings """
         return Transform(
-            translation = rotateXZ(other.translation - self.translation, (-self.rotation + 4) % 4),
-            rotation    = (other.rotation - self.rotation + 4) % 4
+            translation = self.invApply(other.translation),
+            rotation    = (other.rotation - self.rotation + 4) % 4,
+            scale       = other.scale / self.scale # Safer than (1/self.scaling) * other.scaling
         )
 
     def composeInv(self, other: 'Transform'):
         """ Returns a transform that applies [self] after [other]^-1
-            Faster equivalent of [self] @ ~[other] """
+            Faster version of [self] @ ~[other] that is safer when using non-unit scalings """
+        scaling  = self.scale / other.scale
         rotation = (self.rotation - other.rotation + 4) % 4
         return Transform(
-            translation = self.translation - rotateXZ(other.translation, rotation),
-            rotation    = rotation
+            translation = self.translation - rotateXZ(other.translation * scaling, rotation),
+            rotation    = rotation,
+            scale       = scaling
         )
 
     def push(self, other: 'Transform'):
         """ Adds the effect of [other] to this transform
             Equivalent to [self] @= [other] """
-        self.translation += rotateXZ(other.translation, self.rotation)
-        self.rotation = (self.rotation + other.rotation) % 4
+        self.translation += rotateXZ(other.translation * self.scale, self.rotation)
+        self.rotation     = (self.rotation + other.rotation) % 4
+        self.scale       *= other.scale
 
     def pop(self, other: 'Transform'):
         """ The inverse of push. Removes the effect of [other] from this transform
-            Faster equivalent of [self] @= ~[other] """
-        self.rotation = (self.rotation - other.rotation + 4) % 4
-        self.translation -= rotateXZ(other.translation, self.rotation)
+            Faster version of [self] @= ~[other] that is safer when using non-unit scalings """
+        self.scale       /= other.scale
+        self.rotation     = (self.rotation - other.rotation + 4) % 4
+        self.translation -= rotateXZ(other.translation * self.scale, self.rotation)
 
     def inverted(self):
-        """ Equivalent to ~[self] """
+        """ Equivalent to ~[self].
+            Note that non-unit scalings cannot be inverted: any fractional part is dropped. """
+        scaling  = 1 / self.scale
         rotation = (-self.rotation + 4) % 4
         return Transform(
-            translation = rotateXZ(self.translation, rotation),
-            rotation    = rotation
+            translation = rotateXZ(self.translation, rotation) * scaling,
+            rotation    = rotation,
+            scale       = scaling
         )
 
     def invert(self):
-        """ Faster equivalent of [self] = ~[self] """
+        """ Faster equivalent of [self] = ~[self].
+            Note that non-unit scalings cannot be inverted: any fractional part is dropped. """
+        self.scale       = 1 / self.scale
         self.rotation    = (-self.rotation + 4) % 4
-        self.translation = rotateXZ(self.translation, self.rotation)
+        self.translation = rotateXZ(self.translation, self.rotation) * self.scale
 
     def __matmul__(self, other: 'Transform') -> 'Transform':
-        if not isinstance(other, Transform): return NotImplemented
         return self.compose(other)
 
     def __mul__(self, vec: ivec3) -> ivec3:
-        if not isinstance(vec, ivec3): return NotImplemented
         return self.apply(vec)
 
     def __imatmul__(self, other: 'Transform'):

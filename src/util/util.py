@@ -1,11 +1,17 @@
 from typing import TypeVar
 from contextlib import contextmanager
-import sys
 from copy import deepcopy
+from math import copysign
+import sys
 import numpy as np
 
 
 T = TypeVar("T")
+
+
+def isign(x: int):
+    """ Note that isign(0) == 1 """
+    return 1 if x >= 0 else -1
 
 
 def filledList(n: int, element):
