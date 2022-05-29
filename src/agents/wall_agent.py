@@ -6,6 +6,7 @@ import glm
 from glm import ivec2, vec2
 import astar
 
+from util.util import eprint
 from util.range import Range
 from util.a_star import neighbors
 
@@ -34,9 +35,6 @@ WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world re
 
 
 class WallAgent(Agent):
-    # def __init__(self, world: World):
-    #     super().__init__(world)
-
     def step(self, n: int):
         if n != WALL_STEP: # Build a wall only once, at WALL_STEP
             return
@@ -55,15 +53,18 @@ class WallAgent(Agent):
         wall_nodes_t = wall_nodes_t + np.sign(wall_nodes_t - plot_point_mean) * (WALL_THICCNESS + WALL_INSIDE_MARGIN)
         wall_nodes_t: np.ndarray = wall_nodes_t.astype(int)
 
-        print(f"Wall nodes:\n{wall_nodes_t}")
+        eprint(f"Wall nodes:\n{wall_nodes_t}")
 
         # Set wall points in world
 
+        wall_succesful: bool = True
+
         for i in range(-1, len(wall_nodes_t)-1):
-            print(f"Pathfinding between wall node pair {i+2}/{len(wall_nodes_t)}")
+            eprint(f"Pathfinding between wall node pair {i+2}/{len(wall_nodes_t)}")
             nodes = (ivec2(*wall_nodes_t[i]), ivec2(*wall_nodes_t[i+1]))
             wall_points = self.get_wall_between(*nodes)
             if not wall_points:
+                wall_succesful = False
                 continue
             wall_point_indices = tuple(np.transpose(np.array(wall_points)))
             wall_segment_map = np.zeros(self.world.wall_map.map.shape)
@@ -72,8 +73,9 @@ class WallAgent(Agent):
             self.world.walls.append(Wall(nodes, wall_point_indices, np.nonzero(wall_segment_map)))
             self.world.wall_map.map |= wall_segment_map
 
-        self.world.walled_in_map.map |= self.world.wall_map.map
-        self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
+        if wall_succesful:
+            self.world.walled_in_map.map |= self.world.wall_map.map
+            self.world.walled_in_map.map = flood_fill(self.world.walled_in_map.map, tuple(plot_point_mean.astype(int)), 1)
 
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
@@ -85,6 +87,7 @@ class WallAgent(Agent):
         valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_THICCNESS + WALL_BUILD_AREA_MARGIN)
 
         if (not valid_wall_rect.contains(first) or not valid_wall_rect.contains(last)):
+            eprint("Failed to connect two wall nodes! Nothing will be walled-in.")
             return []
 
         straight_line_points_t = line_to_pixels_numpy(Range(first, last))
@@ -142,8 +145,12 @@ class WallAgent(Agent):
         )
 
         # Fall back to the straight path if pathfinding failed for some reason
-        return list(path) if path is not None else [ivec2(*point) for point in straight_line_points_t]
+        if path is None:
+            eprint("Pathfinding between two wall nodes failed! Falling back to a straight line.")
+            return [ivec2(*point) for point in straight_line_points_t]
+
+        return list(path)
 
 
-    def evaluate_location(self, building: Building, height) -> float:
+    def evaluate_location(self, building: Building):
         raise NotImplementedError()
