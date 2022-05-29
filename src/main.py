@@ -91,10 +91,12 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
                                critical_importance=True),
 
-        # general plots on road used for residential
+        # general plots on road used for residential, commercial and industry
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
+
+        # wall agent places wall around all the plots build before WALL STEP
         WallAgent(world),
 
         # little boats
