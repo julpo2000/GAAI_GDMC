@@ -9,7 +9,7 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, wheat_eval
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -101,9 +101,11 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree", start_step=WALL_STEP + 20,
                                every_n_steps=1, custom_eval_func=decorative_tree_eval),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 20), plot_name="big_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=1, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
+                               every_n_steps=1, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05,
+                               custom_eval_func=wheat_eval),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
+                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05,
+                               custom_eval_func=wheat_eval),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
                                every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1),
         MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP,
