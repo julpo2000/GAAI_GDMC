@@ -1,4 +1,5 @@
 from typing import List
+import math
 import numpy as np
 from scipy import spatial, ndimage
 from skimage.morphology import flood_fill
@@ -12,6 +13,7 @@ from util.a_star import neighbors
 
 from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
 
+from agents.world import World
 from agents.agent import Agent
 from agents.wall import Wall
 from agents.building import Building
@@ -24,7 +26,6 @@ from structures.wall import WALL_THICCNESS
 # ==================================================================================================
 
 
-WALL_STEP              = 5  # Step at which the wall is created
 WALL_INSIDE_MARGIN     = 2  # Minimum distance between the wall and plots (on wall creation)
 WALL_BUILD_AREA_MARGIN = 1  # Minimum distance between the wall and the world rect edge
 
@@ -38,9 +39,22 @@ WALL_REQUIRED_PLOT_MARGIN = 2*WALL_THICCNESS - 1 + WALL_INSIDE_MARGIN + WALL_BUI
 # ==================================================================================================
 
 
+def best_wall_step(world_rect: Rect):
+    """ Returns the step at which the wall should be built, given [world_rect]. """
+    # Scale linearly with the sum of the world rect dimensions. Not sure if that makes sense tbh.
+    size_sum = world_rect.size.x + world_rect.size.y
+    # Line through the (size_sum, wall_step) points (256+256, 5) and (500+500, 15)
+    return max(4, int(math.ceil(0.0204917*size_sum - 5.4918)))
+
+
 class WallAgent(Agent):
+    def __init__(self, world: World, wall_step: int):
+        super().__init__(world)
+        self.wall_step = wall_step
+
+
     def step(self, n: int):
-        if n != WALL_STEP: # Build a wall only once, at WALL_STEP
+        if n != self.wall_step: # Build a wall only once, at self.wall_step
             return
 
         if not self.world.plots: # No need to build a wall if there's nothing to protect

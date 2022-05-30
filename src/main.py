@@ -10,6 +10,7 @@ import pstats
 from glm import ivec2
 
 from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, place_close_to_own_kind_eval
+from agents.wall_agent import WallAgent, best_wall_step
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -21,7 +22,6 @@ from mc.worldData import WorldData
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
-from agents.wall_agent import WallAgent, WALL_STEP
 from agents.water_plot_agent import WaterPlotAgent
 from agents.world import World
 from agents.agent import Agent
@@ -77,17 +77,19 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     road_length = Range(20, 30)
     min_road_eval = -1
+    wall_step = best_wall_step(build_rect)
+
     agents: List[Agent] = [
         # road agents
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
+        RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=WALL_STEP,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=wall_step,
                                every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
                                critical_importance=True),
 
@@ -96,44 +98,44 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
 
-        # wall agent places wall around all the plots build before WALL STEP
-        WallAgent(world),
+        # wall agent places wall around all the plots built before wall_step
+        WallAgent(world, wall_step),
 
         # little boats
-        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
+        WaterPlotAgent(world, wall_step, exact_plot_size=ivec2(5, 8)),
 
-        # big mostly pre-build structures placed just after WALL STEP
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=WALL_STEP + 1,
+        # big mostly pre-build structures placed just after wall_step
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=wall_step + 1,
                                every_n_steps=1, inside_wall_only=False, outside_wall_only=True, max_buildings=4,
                                min_slope_eval=-0.2, custom_eval_func=watchtower_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=wall_step,
                                every_n_steps=5, water_only=True, max_buildings=1),
 
         # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="vineyard", start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="vineyard", start_step=wall_step + 20,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 20), plot_name="wheat_farm", start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 20), plot_name="wheat_farm", start_step=wall_step + 20,
                                every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=wall_step + 20,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="potato_farm", start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="potato_farm", start_step=wall_step + 20,
                                every_n_steps=2, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(10, 10), plot_name="beetroot_farm", start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(10, 10), plot_name="beetroot_farm", start_step=wall_step + 20,
                                every_n_steps=2, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
 
         # smaller decorative pieces
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=WALL_STEP,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step,
                                every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=WALL_STEP + 1,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=wall_step + 1,
                                every_n_steps=5, inside_wall_only=True, outside_wall_only=False, flat_only=True,
                                max_buildings=3),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
-                               start_step=WALL_STEP + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
+                               start_step=wall_step + 20,
                                every_n_steps=1, custom_eval_func=decorative_tree_eval),
     ]
     blueprint_simulation = AgentSimulator(agents)

@@ -6,7 +6,7 @@ from glm import ivec2
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-from agents.wall_agent import WALL_STEP, WALL_REQUIRED_PLOT_MARGIN
+from agents.wall_agent import WALL_REQUIRED_PLOT_MARGIN
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
 from .agent import Agent
@@ -14,7 +14,7 @@ from .plot import Plot
 
 
 class MiscBuildingsPlotAgent(Agent):
-    def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int = WALL_STEP, every_n_steps: int = 5,
+    def __init__(self, world, wall_step: int, exact_plot_size: ivec2, plot_name: str, start_step: int, every_n_steps: int = 5,
                  inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False,
                  max_buildings: int = math.inf, flat_only: bool = False, min_slope_eval: float = -math.inf,
                  custom_eval_func=None, critical_importance=False):
@@ -25,6 +25,7 @@ class MiscBuildingsPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
         self.plot_name = plot_name
 
+        self.wall_step  = wall_step
         self.start_step = start_step
         self.every_n_steps = every_n_steps
         self.max_buildings = max_buildings
@@ -77,7 +78,7 @@ class MiscBuildingsPlotAgent(Agent):
             buildable_area *= (1 - self.world.walled_in_map.map)
 
         # stay enough squares away from the edge with everything
-        edge_margin = 6 if self.start_step > WALL_STEP else WALL_REQUIRED_PLOT_MARGIN
+        edge_margin = 6 if self.start_step > self.wall_step else WALL_REQUIRED_PLOT_MARGIN
         edge_guard = np.zeros_like(buildable_area)
         edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
         buildable_area *= edge_guard
