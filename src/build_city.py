@@ -20,7 +20,7 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
 from structures.farms.vinyard import build_vinyard
-from structures.farms.wheat_farm import build_agriculture_farm
+from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
 from structures.fishing_platform import build_fishing_platform
 from structures.fountain.fountain import build_fountain
 from structures.sawmill.sawmill import Sawmill
@@ -170,7 +170,6 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "vineyard":
             build_vinyard(itf, world_data, plot)
 
-
         if plot.name == "animal_farm":
             build_agriculture_farm(itf, world_data, world, plot)
 
@@ -182,3 +181,5 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "church":
             placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
+
+    build_farm_borders(itf, world_data, world)

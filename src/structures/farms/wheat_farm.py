@@ -48,7 +48,7 @@ def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, 
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
         return
     world.farm_map.map[tuple(np.transpose(farm_points_t[:,[0,2]]))] = 1
-    _build_farm(itf, farm_points_t, world_data, farm_type)
+    _build_farm(itf, farm_points_t, world_data, world, farm_type)
 
 
 def _expand_farm(plot: Plot, world_data: WorldData, world: World):
@@ -89,9 +89,9 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Get the heightmap slice for the max rect
     heightmap = np.pad(world_data.heightmap, pad_width=expansion_distance_total, mode="edge")
     heightmap = rect_slice(heightmap, max_rect.translated(expansion_distance_total))
-    unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
 
     # Expand over flat terrain
+    unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
     for height in unique_heights:
         mask = (heightmap == height) & allowed_map
         partial_farm_map = farm_map & mask
@@ -99,9 +99,13 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
         partial_farm_map = ndimage.binary_dilation(partial_farm_map, mask=mask, structure=np.ones((3,3))) # Smoothen
         farm_map |= partial_farm_map
 
+    # Fill in tiny missed spots
+    farm_map = ndimage.binary_closing(farm_map) & allowed_map
+
     # Select points to place water
     allowed_water_map = ndimage.binary_erosion(farm_map) # No water on the very edge!
     water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
+    unique_heights = np.unique(heightmap[np.nonzero(farm_map)]) # We may have gained an additional height after the binary closing
     for height in unique_heights:
         mask = (heightmap == height)
         partial_water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
@@ -146,7 +150,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     return final_rows
 
 
-def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, farm_type):
+def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, world: World, farm_type: str):
     # Remove grass
     for np_point in farm_points_t:
         point = ivec3(np_point[0], np_point[1], np_point[2])
@@ -162,7 +166,7 @@ def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData
         bitmask: int = np_point[3]
 
         if bitmask & BITMASK_WATER:
-            _place_water_stack(itf, point, world_data, farm_type)
+            _place_water_stack(itf, point, world_data, world, farm_type)
         else:
             _place_farm_stack(itf, point, farm_type)
 
@@ -170,7 +174,7 @@ def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData
             _place_scarecrow(itf, point)
 
 
-def _place_farm_stack(itf: Interface, point: ivec3, farm_type):
+def _place_farm_stack(itf: Interface, point: ivec3, farm_type: str):
     max_age = CROP_MAX_GROWTH_AGE[farm_type]
     crop_names = [farm_type + "[age=" + str(max_age - i) + "]" for i in range(0, 3)]
 
@@ -182,7 +186,7 @@ def _place_farm_stack(itf: Interface, point: ivec3, farm_type):
     itf.placeBlock(Transform(point +    UP), plant_type   )
 
 
-def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, farm_type):
+def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, world: World, farm_type: str):
     water = Block("minecraft:oak_slab", otherData="type=top, waterlogged=true")
 
     itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
@@ -193,8 +197,11 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, farm
     for dx in [-1, 0, 1]:
         for dz in [-1, 0, 1]:
             if dx == 0 and dz == 0: continue
-            if world_data.heightmap[point.x + dx, point.z + dz] - 1 >= point.y: continue
-            _place_farm_stack(itf, point + ivec3(dx, 0, dz), farm_type)
+            neighbor = point + ivec3(dx, 0, dz)
+            if world_data.heightmap[neighbor.x, neighbor.z] - 1 >= point.y: continue
+            _place_farm_stack(itf, neighbor, farm_type)
+            world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y
+            world.farm_map.map[neighbor.x, neighbor.z] = 1
 
 
 def _place_scarecrow(itf: Interface, point: ivec3):
@@ -207,3 +214,39 @@ def _place_scarecrow(itf: Interface, point: ivec3):
     itf.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), facing="north"))
 
     itf.transform.pop(transform)
+
+
+def build_farm_borders(itf: Interface, world_data: WorldData, world: World):
+    # Find the border points
+
+    farm_edge_map: np.ndarray = world.farm_map.map - ndimage.binary_erosion(world.farm_map.map).astype(int)
+
+    # I'm not fully sure if this natural border system is really an improvement. For walls it's kinda nice I think.
+    natural_border_map = world.wall_map.map #| world_data.water_map
+    forbidden_map      = ndimage.binary_dilation(natural_border_map).astype(int)
+    allowed_map        = 1 - forbidden_map
+
+    border_map  = farm_edge_map & allowed_map
+    border_map |= (ndimage.binary_dilation(border_map).astype(int) & forbidden_map) # Fix gaps
+    # border_map = ndimage.binary_opening(border_map, structure=np.ones(3,3)) # Remove tiny border segments
+
+    # Place the border
+
+    heights = world_data.heightmap[np.nonzero(border_map)]
+
+    for np_point, height in zip(np.argwhere(border_map), heights):
+        point = ivec3(np_point[0], height - 1, np_point[1])
+
+        # Restore original surface block
+        itf.placeBlock(point, Block(world_data.surface_blocks[point.x][point.z]))
+
+        # Place border blocks
+        # NOTE: stone might be better, but I do like wood as well.
+        border_height = np.random.choice([1,2,3]) # Height in half-slabs
+        if   border_height == 1:
+            itf.placeBlock(point +   UP, Block("oak_slab"))
+        elif border_height == 2:
+            itf.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
+        elif border_height == 3:
+            itf.placeBlock(point +   UP, Block("stripped_oak_log"))
+            itf.placeBlock(point + 2*UP, Block("oak_slab"))
