@@ -5,6 +5,7 @@ Wrappers around gdpc v5.0 that work with vectors
 from typing import Union, Optional, List
 from copy import copy
 import random
+import time
 from concurrent import futures
 from glm import ivec3, bvec2
 
@@ -25,7 +26,21 @@ def getBuildArea():
 
 def getWorldSlice(rect: Rect):
     assert isinstance(rect, Rect) # To protect from calling this with an Area
-    return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
+    attempts = 0
+    while True:
+        try:
+            attempts += 1
+            return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
+        except Exception as e: # pylint: disable=broad-except
+            if attempts < 3:
+                print("Could not get the world slice. Maybe Minecraft hasn't loaded something yet? I'll retry in a bit.")
+                time.sleep(2)
+            else:
+                print("OK, that's enough retries. You deal with the exception.")
+                raise
+
+
+
 
 
 def run_command(command: str):
