@@ -1,3 +1,4 @@
+import random
 from typing import Any, List, Union, overload
 from dataclasses import dataclass, field
 import numpy as np
@@ -511,5 +512,10 @@ def find_rectangles_in_array(array: np.array, exact_size: ivec2):
     offset = [math.ceil(exact_size.x / 2) - 1, math.ceil(exact_size.y / 2) - 1]
     output = ndimage.convolve(array, kernel, mode="constant", cval=0, origin=offset)
     rect_locations = np.where(output == exact_size.x*exact_size.y)
-    rect_offsets = [ivec2(coord[0], coord[1]) for coord in list(zip(rect_locations[0], rect_locations[1]))]
+
+    listed_locations = list(zip(rect_locations[0], rect_locations[1]))
+    if len(listed_locations) > 5000:
+        listed_locations = random.sample(listed_locations, 5000)
+
+    rect_offsets = [ivec2(coord[0], coord[1]) for coord in listed_locations]
     return [Rect(offset=offset, size=exact_size) for offset in rect_offsets]
