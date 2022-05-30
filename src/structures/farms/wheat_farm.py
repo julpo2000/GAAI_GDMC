@@ -23,7 +23,7 @@ import models
 
 
 EXPANSION_DISTANCE_FREE    = 2
-EXPANSION_DISTANCE_FLAT    = 6    # Must be at least 2
+EXPANSION_DISTANCE_FLAT    = 8    # Must be at least 2
 INITIAL_SEED_RADIUS        = 4    # Must be at least 2
 INITIAL_SEED_DENSITY       = 0.02
 PREFERRED_SCARECROW_MARGIN = 3    # Preferred amount of blocks between the scarecrow and the edges.
