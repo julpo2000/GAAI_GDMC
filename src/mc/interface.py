@@ -32,15 +32,12 @@ def getWorldSlice(rect: Rect):
             attempts += 1
             return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
         except Exception as e: # pylint: disable=broad-except
-            if attempts < 3:
+            if attempts < 5:
                 print("Could not get the world slice. Maybe Minecraft hasn't loaded something yet? I'll retry in a bit.")
                 time.sleep(2)
             else:
                 print("OK, that's enough retries. You deal with the exception.")
                 raise
-
-
-
 
 
 def run_command(command: str):
