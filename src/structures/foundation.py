@@ -75,13 +75,13 @@ class IndentedFoundation(Foundation):
         for rotation in [0,1,2,3]:
             transform = rotatedAreaTransform(Area(size=addY(rect.size)), rotation)
             itf.transform.push(transform)
-            # Build pillar
-            pillar_foundation.build_column(itf, world_data, ivec3(0, y, 0))
             # Build stairs line
-            for x in range(1, rotateSize2D(rect.size, rotation).x - 1):
+            for x in range(rotateSize2D(rect.size, rotation).x):
                 if get_height(itf, world_data, ivec2(x, 0)) <= y:
                     itf.placeBlock(
                         ivec3(x, y, 0),
                         Block(self.block_name_stairs, facing="south", otherData="half=top")
                     )
+            # Build pillar
+            pillar_foundation.build_column(itf, world_data, ivec3(0, y, 0))
             itf.transform.pop(transform)

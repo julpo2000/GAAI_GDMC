@@ -25,7 +25,7 @@ class PlotFiller:
 
         area = rect.toArea(-1, 1)
         placeArea(self.itf, area, palette)
-        foundation = IndentedFoundation(Block("stone"), Block("stone_bricks"), "stone_brick_stairs")
+        foundation = IndentedFoundation(Block("stone"), Block(""), "stone_brick_stairs")
         foundation.build(self.itf, world_data, rect, -2)
 
         self.generate_structures()

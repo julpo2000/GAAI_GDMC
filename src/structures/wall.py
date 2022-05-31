@@ -197,7 +197,7 @@ def build_wall(
         tower = models.simple_wall_tower
         foundation = IndentedFoundation(
             Block("stone_bricks"),
-            Block("mossy_stone_bricks"),
+            Block(""),
             "stone_brick_stairs"
         )
 
