@@ -222,7 +222,7 @@ def main(build_rect):
 def split_build_area(build_rect):
     if max(build_rect.size) > 600:
         size = build_rect.size / 2
-        margin = max(build_rect.size) // 10
+        margin = max(build_rect.size) // 15
         all_four_quadrants = [Rect(offset=build_rect.offset, size=size - margin),
                 Rect(offset=build_rect.offset+size + margin - 1, size=size - margin),
                 Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
