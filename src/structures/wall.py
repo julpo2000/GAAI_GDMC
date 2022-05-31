@@ -4,13 +4,17 @@ from scipy import ndimage, signal
 from glm import ivec2
 
 from mc.util import facingVectorToString
-from mc.vectorUtil import addY, perpendicular, to_basis_vector
+from mc.vectorUtil import Area, Rect, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeCuboid
 from mc.worldData import WorldData
 
 from agents.wall import Wall
+
+import models
+from structures.foundation import IndentedFoundation
+from structures.util import toRotationTransform
 
 
 # ==================================================================================================
@@ -24,7 +28,7 @@ WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
 WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
-WALL_LADDER_SPACING        = 30 # Approximate number of blocks between wall ladders
+WALL_LADDER_TOWER_SPACING  = 25 # Approximate number of blocks between wall ladders and towers
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
@@ -47,6 +51,7 @@ WALL_PALETTE_INNER = (
 WALL_PALETTE_WALKWAY = "spruce_planks"
 
 WALL_PALETTE_LADDER_COLUMN = [name for name in WALL_PALETTE_OUTER if name != "" and not name.endswith("_slab")]
+
 
 # ==================================================================================================
 # Implementation
@@ -145,7 +150,7 @@ def build_wall(
             )
 
     # Place ladders
-    for i in range(0, len(core_points[0])-WALL_LADDER_SPACING, WALL_LADDER_SPACING):
+    for i in range(0, len(core_points[0])-2*WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
 
@@ -169,3 +174,33 @@ def build_wall(
             addY(ladder_point, top_height),
             Block("ladder", facing=facingVectorToString(addY(inner_direction)))
         )
+
+    # Place towers
+    for i in range(WALL_LADDER_TOWER_SPACING, len(core_points[0])-WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
+        point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
+        point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        outside_door_point = point_a + inner_direction * WALL_THICCNESS
+
+        if top_height_map[outside_door_point.x, outside_door_point.y]: continue # The door should actually be outside the wall
+
+        if   inner_direction.x > 0: rotation = 1
+        elif inner_direction.y > 0: rotation = 2
+        elif inner_direction.x < 0: rotation = 3
+        else                      : rotation = 0
+
+        tower = models.simple_wall_tower
+        foundation = IndentedFoundation(
+            Block("stone_bricks"),
+            Block("mossy_stone_bricks"),
+            "stone_brick_stairs"
+        )
+
+        transform, size = toRotationTransform(Rect(point_a - (dropY(tower.size)-1)/2, dropY(tower.size)), rotation, heightmap[point_a.x, point_a.y])
+        itf.transform.push(transform)
+
+        tower.build(itf)
+        foundation.build(itf, world_data, Rect(size=size), -1)
+
+        itf.transform.pop(transform)
