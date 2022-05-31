@@ -174,17 +174,10 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData)
     itf.sendBufferedBlocks()
 
 
-def main():
+def main(build_rect):
     args = get_arguments()
 
-    # start cProfiler
-    profiler = cProfile.Profile()
-    profiler.enable()
-
-    # get build area and start build interface
-    build_rect = getBuildArea().toRect()
-    print(f"Build area: {build_rect}")
-    itf = Interface(buffering = True, multithreading = not args.no_multithreading)
+    itf = Interface(buffering = True, multithreading = not args.no_multithreading, transform=Transform())
 
     # The world rect is one block smaller than the build rect, to avoid the build area indication
     # (it messes up some calculations)
@@ -222,16 +215,32 @@ def main():
 
     print("Total time: " + str(time.time() - start) + " seconds")
 
+
+def split_build_area(build_rect):
+    if max(build_rect.size) > 800:
+        size = build_rect.size / 2
+        return [Rect(offset=build_rect.offset, size=size), Rect(offset=build_rect.offset+size-1, size=size)]
+    return [build_rect]
+
+
+if __name__ == '__main__':
+    # start cProfiler
+    profiler = cProfile.Profile()
+    profiler.enable()
+
+    # get build area
+    build_rect = getBuildArea().toRect()
+    print(f"Build area: {build_rect}")
+
+    rects = split_build_area(build_rect)
+    for rect in rects:
+        main(rect)
+
     # close and safe profiler data
     profiler.disable()
     os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     profiler.dump_stats(PROFILE_PATH)
 
 
-if __name__ == '__main__':
-    # async_vs_normal()
-    main()
-
-
-# /setbuildarea ~ 1 ~ ~300 ~60 ~300
+# /setbuildarea ~ 1 ~ ~420 ~60 ~451
 # snakeviz cprofile/runtime_analysis.prof
