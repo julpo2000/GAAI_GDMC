@@ -8,6 +8,7 @@ from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
 from mc.worldData import WorldData
 from structures.boat import Boat
 from structures.cell_house.cell_house import CellHouse
+from structures.church import Church
 from structures.farms.vinyard import build_vinyard
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
@@ -34,8 +35,12 @@ def main():
     print(f"Build area: {build_rect}")
     itf = Interface()
     floorY = 4 # For superflat
-    # itf.transform.push(Transform(addY(build_rect.begin, floorY)))
-    test_vinyard(world_data, itf)
+    itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    test_church(world_data, itf)
+
+def test_church(world_data, itf):
+    struct = Church(world_data)
+    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(40,40)), ivec2(), 0, 0, ivec2(), ""))
 
 def test_vinyard(world_data, itf):
     itf.transform.push(Transform(addY(world_data.build_rect.begin, 0)))
