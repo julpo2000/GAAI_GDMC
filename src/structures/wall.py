@@ -28,7 +28,7 @@ WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
 WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
-WALL_LADDER_TOWER_SPACING  = 25 # Approximate number of blocks between wall ladders and towers
+WALL_LADDER_TOWER_SPACING  = 30 # Approximate number of blocks between wall ladders and towers
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
