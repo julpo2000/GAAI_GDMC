@@ -18,6 +18,7 @@ from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
+from structures.extra_lantern import build_extra_lantern
 from structures.farm import Farm
 from structures.farms.vinyard import build_vinyard
 from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
@@ -193,5 +194,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "city_park2":
             build_city_park(itf, world_data, world, plot)
 
+        if plot.name == "extra_lantern":
+            build_extra_lantern(itf, plot)
 
     build_farm_borders(itf, world_data, world)
