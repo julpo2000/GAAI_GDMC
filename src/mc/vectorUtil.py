@@ -455,6 +455,12 @@ def rotatedAreaTransform(area: Area, rotation: int):
         rotation = rotation
     )
 
+def flipXAreaTransform(area: Area):
+    return Transform(
+        translation = ivec3((area.size.x-1),0,0),
+        scale = ivec3(-1,1,1)
+    )
+
 
 def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
     delta = vec2(line.max - line.min)
