@@ -200,7 +200,7 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, worl
             neighbor = point + ivec3(dx, 0, dz)
             if world_data.heightmap[neighbor.x, neighbor.z] - 1 >= point.y: continue
             _place_farm_stack(itf, neighbor, farm_type)
-            world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y
+            world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y + 1
             world.farm_map.map[neighbor.x, neighbor.z] = 1
 
 
