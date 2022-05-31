@@ -81,7 +81,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     agents: List[Agent] = [
         # road agents
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=50, split_angle=0.2, service_distance=20,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
@@ -141,6 +141,12 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
                                start_step=wall_step + 10, every_n_steps=1, custom_eval_func=decorative_tree_eval,
                                max_distance_from_road=10),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 10), plot_name="city_park",
+                               start_step=wall_step + 1, every_n_steps=2, inside_wall_only=True, min_slope_eval=-0.1,
+                               max_buildings=3, max_distance_from_road=10),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 15), plot_name="city_park2",
+                               start_step=wall_step + 20, every_n_steps=4, outside_wall_only=True, min_slope_eval=-0.1,
+                               max_buildings=4, max_distance_from_road=3),
     ]
     blueprint_simulation = AgentSimulator(agents)
 
