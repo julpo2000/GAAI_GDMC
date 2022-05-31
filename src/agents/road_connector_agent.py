@@ -23,7 +23,7 @@ class RoadConnectorAgent(RoadAgent):
         self.min_improvement_factor = min_improvement_factor
 
     def step(self, n: int):
-        if n % 5 != 0:
+        if n % 3 != 0:
             return
 
         connector_options = self.get_connector_possibilities()
