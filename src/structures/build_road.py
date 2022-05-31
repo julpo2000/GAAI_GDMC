@@ -1,5 +1,6 @@
 from operator import itemgetter, attrgetter
 
+from gdpc.lookup import VINES
 from glm import ivec2, ivec3
 import numpy as np
 from scipy import ndimage
@@ -41,7 +42,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         # very simple tunnel mechanic
         roof_area = Area(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(roof_area)
-        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + ("minecraft:snow",), inverse=True)
+        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + ("minecraft:snow",) + VINES, inverse=True)
         placeList(itf, blocks_to_replace2, Block("stone_bricks"))
 
     # Place lamp posts. TODO: perhaps this should be done at the planning stage.
