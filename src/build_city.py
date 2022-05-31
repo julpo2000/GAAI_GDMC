@@ -23,6 +23,7 @@ from structures.farms.vinyard import build_vinyard
 from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
 from structures.fishing_platform import build_fishing_platform
 from structures.fountain.fountain import build_fountain
+from structures.mine_entrance import build_mine_entrance
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
@@ -181,5 +182,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "church":
             placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
+
+        if plot.name =="mine_entrance":
+            build_mine_entrance(itf, plot)
 
     build_farm_borders(itf, world_data, world)

@@ -129,6 +129,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                custom_eval_func=place_close_to_own_kind_eval),
 
         # smaller decorative pieces
+        # todo change to normal numbers
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step,
+                               every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step,
                                every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=wall_step + 1,
