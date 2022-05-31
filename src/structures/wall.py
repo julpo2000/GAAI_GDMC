@@ -1,12 +1,13 @@
 from typing import List
 import numpy as np
 from scipy import ndimage, signal
-from glm import ivec2, ivec3
+from glm import ivec2
 
-from mc.vectorUtil import addY, Area, rect_slice
+from mc.util import facingVectorToString
+from mc.vectorUtil import addY, perpendicular, to_basis_vector
 from mc.interface import Interface
 from mc.block import Block
-from mc.geometry import placeArea, placeCuboid, placeList
+from mc.geometry import placeCuboid
 from mc.worldData import WorldData
 
 from agents.wall import Wall
@@ -23,6 +24,7 @@ WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
 WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
+WALL_LADDER_SPACING        = 30 # Approximate number of blocks between wall ladders
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
@@ -44,6 +46,7 @@ WALL_PALETTE_INNER = (
 
 WALL_PALETTE_WALKWAY = "spruce_planks"
 
+WALL_PALETTE_LADDER_COLUMN = [name for name in WALL_PALETTE_OUTER if name != "" and not name.endswith("_slab")]
 
 # ==================================================================================================
 # Implementation
@@ -140,3 +143,29 @@ def build_wall(
                 addY(point, full_height),
                 Block(WALL_PALETTE_OUTER)
             )
+
+    # Place ladders
+    for i in range(0, len(core_points[0])-WALL_LADDER_SPACING, WALL_LADDER_SPACING):
+        point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
+        point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        column_point = point_a + inner_direction * (WALL_THICCNESS-1)
+        ladder_point = column_point + inner_direction
+
+        if top_height_map      [ladder_point.x, ladder_point.y]: continue # No ladders inside the wall!
+        if world_data.water_map[ladder_point.x, ladder_point.y]: continue # No ladders above water!
+
+        top_height = top_height_map[column_point.x, column_point.y] + WALL_PARAPET_HEIGHT
+        placeCuboid(
+            itf,
+            addY(column_point, heightmap[column_point.x, column_point.y]),
+            addY(column_point, top_height),
+            Block(WALL_PALETTE_OUTER)
+        )
+        placeCuboid(
+            itf,
+            addY(ladder_point, heightmap[ladder_point.x, ladder_point.y]),
+            addY(ladder_point, top_height),
+            Block("ladder", facing=facingVectorToString(addY(inner_direction)))
+        )
