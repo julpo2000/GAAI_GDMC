@@ -89,7 +89,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                            minimum_eval=min_road_eval),
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=wall_step,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(23, 44), plot_name="church", start_step=wall_step,
                                every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
                                critical_importance=True, max_distance_from_road=20),
 

@@ -16,6 +16,7 @@ from agents.building import Building
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
+from structures.church import Church
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
@@ -182,6 +183,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "church":
             placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
+            church = Church()
+            church.build(itf, plot)
 
         if plot.name =="mine_entrance":
             build_mine_entrance(itf, plot)
