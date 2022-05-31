@@ -1,8 +1,10 @@
+import random
 from typing import List
 import numpy as np
 from scipy import ndimage, signal
 from glm import ivec2
 
+from agents.world import World
 from mc.util import facingVectorToString
 from mc.vectorUtil import Area, Rect, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
 from mc.interface import Interface
@@ -14,8 +16,7 @@ from agents.wall import Wall
 
 import models
 from structures.foundation import IndentedFoundation
-from structures.util import toRotationTransform
-
+from structures.util import toRotationTransform, get_random_wood_type
 
 # ==================================================================================================
 # Constants
@@ -62,7 +63,8 @@ def build_wall(
     itf: Interface,
     walls: List[Wall],
     world_data: WorldData,
-    road_map: np.ndarray
+    road_map: np.ndarray,
+    world: World
 ):
     if not walls:
         return
@@ -178,6 +180,7 @@ def build_wall(
         )
 
     # Place towers
+    tower_substitutions = tower_substitution(world)
     for i in range(WALL_LADDER_TOWER_SPACING, len(core_points[0])-WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
@@ -204,7 +207,22 @@ def build_wall(
         transform, size = toRotationTransform(Rect(point_a - (dropY(tower.size)-1)/2, dropY(tower.size)), rotation, heightmap[point_a.x, point_a.y])
         itf.transform.push(transform)
 
-        tower.build(itf)
+        tower.build(itf, substitutions=tower_substitutions)
         foundation.build(itf, world_data, Rect(size=size), -1)
 
         itf.transform.pop(transform)
+
+
+def tower_substitution(world: World):
+    planks = get_random_wood_type(world.world_data) + "_planks"
+    log = get_random_wood_type(world.world_data) + "_log"
+    stone = 4 * ["stone_bricks"] + 2 * ["mossy_stone_bricks"] + ["cracked_stone_bricks"]
+    stone2 = "chiseled_stone_brick" if random.getrandbits(1) else "chiseled_polished_blackstone"
+    substitutions = {"minecraft:oak_planks": planks,
+                     "minecraft:oak_log": log,
+                     "minecraft:stone_bricks": stone,
+                     "minecraft:mossy_stone_bricks": stone,
+                     "minecraft:chiseled_stone_brick": stone2,
+                     "minecraft:blue_wall_banner": world.city_color + "_wall_banner"}
+
+    return substitutions
