@@ -42,7 +42,7 @@ def church_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     if distance > 15:
         return -math.inf
 
-    return -self.slope_eval_location(rect)
+    return self.slope_eval_location(rect)
 
 
 def place_close_to_own_kind_eval(self: MiscBuildingsPlotAgent, rect: Rect):

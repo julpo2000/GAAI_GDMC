@@ -104,7 +104,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
-    build_wall(itf, world.walls, world_data, world.road_map.map)
+    build_wall(itf, world.walls, world_data, world.road_map.map, world)
 
 
 def build_boats(itf: Interface, world_data: WorldData, world: World):

@@ -93,7 +93,7 @@ def remove_surface_lava(itf, world_data):
     for position in build_rect.inner:
         surface_height = world_data.heightmap[position.x - build_rect.offset.x, position.y - build_rect.offset.y]
 
-        for height in range(surface_height - 20, surface_height + 20):
+        for height in range(surface_height - 5, surface_height + 5):
             block = world_data.world_slice.getBlockAt(position.x, height, position.y)
             if block in LAVA_BLOCKS:
                 lava_blocks.append(ivec3(position.x, height, position.y))
