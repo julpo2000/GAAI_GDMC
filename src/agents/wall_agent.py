@@ -97,9 +97,10 @@ class WallAgent(Agent):
 
 
     def get_wall_between(self, first: ivec2, last: ivec2) -> List[ivec2]:
-        dilated_plot_map  = ndimage.binary_dilation(self.world.plot_map.map,         iterations=WALL_THICCNESS-1+WALL_INSIDE_MARGIN)
-        dilated_road_map  = ndimage.binary_dilation(self.world.road_map.map,         iterations=WALL_THICCNESS+2)
-        dilated_water_map = ndimage.binary_dilation(self.world.world_data.water_map, iterations=WALL_THICCNESS+1)
+        dilated_plot_map      = ndimage.binary_dilation(self.world.plot_map.map,             iterations=WALL_THICCNESS-1+WALL_INSIDE_MARGIN)
+        dilated_road_map      = ndimage.binary_dilation(self.world.road_map.map,             iterations=WALL_THICCNESS+2)
+        dilated_water_map     = ndimage.binary_dilation(self.world.world_data.water_map,     iterations=WALL_THICCNESS+1)
+        dilated_structure_map = ndimage.binary_dilation(self.world.world_data.structure_map, iterations=WALL_THICCNESS+1)
         water_edge_map    = dilated_water_map - self.world.world_data.water_map
 
         valid_wall_rect = Rect(size=self.world.build_rect.size).eroded(WALL_THICCNESS - 1 + WALL_BUILD_AREA_MARGIN)
@@ -139,7 +140,7 @@ class WallAgent(Agent):
             cost_not_next_to_water = .25 if not water_edge_map[point_b.x, point_b.y] else 0
 
             # Try to not obliterate the natives
-            cost_structure = 15 if self.world.world_data.structure_map[point_b.x, point_b.y] else 0
+            cost_structure = 15 if dilated_structure_map[point_b.x, point_b.y] else 0
 
             # Never go back!
             direction = vec2(point_b - point_a)
