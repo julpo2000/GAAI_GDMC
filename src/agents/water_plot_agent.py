@@ -82,10 +82,10 @@ class WaterPlotAgent(Agent):
             if self.world.world_data.surface_blocks[block.x][block.y] in FROZEN_WATER:
                 return -math.inf
 
-        # don't build on small pools (at least > 100 blocks of water)
+        # don't build on small pools (at least > 250 blocks of water)
         filled = flood_fill(self.world.world_data.water_map, seed_point=tuple(rect.middle), new_value=69)
         rect_locations = np.where(filled == 69)
-        if len(rect_locations[0]) < 100:
+        if len(rect_locations[0]) < 250:
             return -math.inf
 
         # preference for rivers
