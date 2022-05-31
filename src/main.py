@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-
+import random
 from typing import List
 import os
 import time
@@ -81,7 +81,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     agents: List[Agent] = [
         # road agents
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=20,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=50, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
@@ -161,13 +161,16 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     return world
 
 
-def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData):
+def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData = None, block="red_wool"):
     # places red outline in air around build area for debugging
     transform = Transform(addY(build_rect.offset, y=0))
     itf.transform.push(transform)
-    height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
+    if world_data:
+        height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
+    else:
+        height = 115
     print("indicating, build area, height: ", height)
-    block = Block("red_wool")
+    block = Block(block)
     placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
     itf.transform.pop(transform)
@@ -213,13 +216,18 @@ def main(build_rect):
     itf.sendBufferedBlocks()
     itf.awaitBufferFlushes()
 
-    print("Total time: " + str(time.time() - start) + " seconds")
+    print("City Generation Total time: " + str(time.time() - start) + " seconds")
 
 
 def split_build_area(build_rect):
-    if max(build_rect.size) > 800:
+    if max(build_rect.size) > 600:
         size = build_rect.size / 2
-        return [Rect(offset=build_rect.offset, size=size), Rect(offset=build_rect.offset+size-1, size=size)]
+        margin = max(build_rect.size) // 10
+        all_four_quadrants = [Rect(offset=build_rect.offset, size=size - margin),
+                Rect(offset=build_rect.offset+size + margin - 1, size=size - margin),
+                Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
+                Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)]
+        return random.sample(all_four_quadrants, 3)
     return [build_rect]
 
 
@@ -228,13 +236,25 @@ if __name__ == '__main__':
     profiler = cProfile.Profile()
     profiler.enable()
 
+    start = time.time()
+
     # get build area
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
 
     rects = split_build_area(build_rect)
+
+    if len(rects) > 1:
+        # just for indicating complete build area when building multiple towns
+        itf = Interface(buffering=True, multithreading=True, transform=Transform())
+        indicate_build_area(itf, build_rect, block="yellow_wool")
+        print("Building ", len(rects), " town(s).")
+
     for rect in rects:
         main(rect)
+
+    if len(rects) > 1:
+        print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data
     profiler.disable()
@@ -242,5 +262,5 @@ if __name__ == '__main__':
     profiler.dump_stats(PROFILE_PATH)
 
 
-# /setbuildarea ~ 1 ~ ~420 ~60 ~451
+# /setbuildarea ~ 1 ~ ~300 ~60 ~300
 # snakeviz cprofile/runtime_analysis.prof
