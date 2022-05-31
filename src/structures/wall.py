@@ -154,6 +154,8 @@ def build_wall(
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
 
+        if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
+
         inner_direction = perpendicular(to_basis_vector(point_a - point_b))
         column_point = point_a + inner_direction * (WALL_THICCNESS-1)
         ladder_point = column_point + inner_direction
@@ -179,6 +181,8 @@ def build_wall(
     for i in range(WALL_LADDER_TOWER_SPACING, len(core_points[0])-WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
 
         inner_direction = perpendicular(to_basis_vector(point_a - point_b))
         outside_door_point = point_a + inner_direction * WALL_THICCNESS
