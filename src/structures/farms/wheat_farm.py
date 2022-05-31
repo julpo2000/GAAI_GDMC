@@ -2,14 +2,13 @@
 import numpy as np
 from scipy import ndimage
 from glm import ivec3
-from mc.static_block_lists import BANNNER_BLOCKS
 
 from util.util import eprint
 
 from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRectOutline
+from mc.static_block_lists import BANNNER_BLOCKS
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -23,13 +22,15 @@ import models
 # ==================================================================================================
 
 
-EXPANSION_DISTANCE_FREE    = 3
-EXPANSION_DISTANCE_FLAT    = 5    # Must be at least 2
+EXPANSION_DISTANCE_FREE    = 2
+EXPANSION_DISTANCE_FLAT    = 8    # Must be at least 2
 INITIAL_SEED_RADIUS        = 4    # Must be at least 2
 INITIAL_SEED_DENSITY       = 0.02
 PREFERRED_SCARECROW_MARGIN = 3    # Preferred amount of blocks between the scarecrow and the edges.
 
 HYDRATION_RANGE         = 4 # Range from water at which farmland blocks are hydrated. Don't change.
+
+CROP_MAX_GROWTH_AGE = {"wheat": 7, "potatoes": 7, "beetroots": 3}
 
 BITMASK_WATER     = 1
 BITMASK_SCARECROW = 2
@@ -40,13 +41,14 @@ BITMASK_SCARECROW = 2
 # ==================================================================================================
 
 
-def build_wheat_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot):
+def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot, farm_type: str = "wheat"):
     #placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
     farm_points_t = _expand_farm(plot, world_data, world)
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
         return
-    _build_farm(itf, farm_points_t, world_data)
+    world.farm_map.map[tuple(np.transpose(farm_points_t[:,[0,2]]))] = 1
+    _build_farm(itf, farm_points_t, world_data, world, farm_type)
 
 
 def _expand_farm(plot: Plot, world_data: WorldData, world: World):
@@ -65,7 +67,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Determine forbidden points
     other_plot_map = np.copy(world.plot_map.map)
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
-    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map
+    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map | world.farm_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
     forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
     allowed_map = 1 - forbidden_map
@@ -87,21 +89,25 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Get the heightmap slice for the max rect
     heightmap = np.pad(world_data.heightmap, pad_width=expansion_distance_total, mode="edge")
     heightmap = rect_slice(heightmap, max_rect.translated(expansion_distance_total))
-    unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
 
     # Expand over flat terrain
-    for water_height in unique_heights:
-        mask = (heightmap == water_height) & allowed_map
+    unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
+    for height in unique_heights:
+        mask = (heightmap == height) & allowed_map
         partial_farm_map = farm_map & mask
         partial_farm_map = ndimage.binary_dilation(partial_farm_map, mask=mask, iterations=EXPANSION_DISTANCE_FLAT-1)
         partial_farm_map = ndimage.binary_dilation(partial_farm_map, mask=mask, structure=np.ones((3,3))) # Smoothen
         farm_map |= partial_farm_map
 
+    # Fill in tiny missed spots
+    farm_map = ndimage.binary_closing(farm_map) & allowed_map
+
     # Select points to place water
     allowed_water_map = ndimage.binary_erosion(farm_map) # No water on the very edge!
     water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
-    for water_height in unique_heights:
-        mask = (heightmap == water_height)
+    unique_heights = np.unique(heightmap[np.nonzero(farm_map)]) # We may have gained an additional height after the binary closing
+    for height in unique_heights:
+        mask = (heightmap == height)
         partial_water_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
         hydrated_map      = np.ones ((max_rect.size.x, max_rect.size.y), dtype=int)
         hydrated_map[np.nonzero(farm_map & mask)] = 0 # Points not in the farm (at this height) are marked as hydrated
@@ -112,12 +118,13 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
                 water_candidates_t = np.argwhere((1 - hydrated_map) & allowed_water_map)
             if water_candidates_t.shape[0] == 0: # We're gonna have even more hydration overlap (this happens if we cannot otherwise place water due to allowed_water_map)
                 water_candidates_t = np.argwhere(ndimage.binary_dilation(1 - hydrated_map, structure=np.ones((3,3))) & allowed_water_map)
-            if water_candidates_t.shape[0] == 0: # I'm 95% sure this is impossible, but let's check just in case.
-                return None
+            if water_candidates_t.shape[0] == 0: # There's a thin bit of farm somewhere that we cannot hydrate while staying away from the edge
+                break
             water_point = water_candidates_t[np.random.choice(np.arange(water_candidates_t.shape[0]))]
             partial_water_map[tuple(water_point)] = 1
             hydrated_map |= ndimage.binary_dilation(partial_water_map, structure=np.ones((3,3)), iterations=HYDRATION_RANGE)
         water_map |= partial_water_map
+        farm_map  &= hydrated_map.astype(farm_map.dtype) # Remove farm points that we could not hydrate
 
     # Select a point to place a scarecrow
     scarecrow_map = np.zeros((max_rect.size.x, max_rect.size.y), dtype=int)
@@ -136,54 +143,65 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Compute final bitmask map
     bitmask_map = BITMASK_WATER * water_map + BITMASK_SCARECROW * scarecrow_map
 
-    # Return final [x, y, z, add_water_here] rows
+    # Return final [x, y, z, bitmask] rows
     points_2D_t = np.argwhere(farm_map)
     points_3D_t = np.insert(points_2D_t + np.array([max_rect.offset.x, max_rect.offset.y]), 1, heightmap[tuple(np.transpose(points_2D_t))] - 1, axis=1)
     final_rows  = np.insert(points_3D_t, 3, bitmask_map[tuple(np.transpose(points_2D_t))], axis=1)
     return final_rows
 
 
-def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData):
+def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, world: World, farm_type: str):
+    # Remove grass
+    for np_point in farm_points_t:
+        point = ivec3(np_point[0], np_point[1], np_point[2])
+        itf.placeBlock(Transform(point +   UP), Block("air"))
+        itf.placeBlock(Transform(point + 2*UP), Block("air"))
+
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
 
+    # Place farm
     for np_point in farm_points_t:
         point        = ivec3(np_point[0], np_point[1], np_point[2])
         bitmask: int = np_point[3]
 
         if bitmask & BITMASK_WATER:
-            _place_water_stack(itf, point, world_data)
+            _place_water_stack(itf, point, world_data, world, farm_type)
         else:
-            _place_farm_stack(itf, point)
+            _place_farm_stack(itf, point, farm_type)
 
         if bitmask & BITMASK_SCARECROW:
             _place_scarecrow(itf, point)
 
 
-def _place_farm_stack(itf: Interface, point: ivec3):
-    wheat = Block(["wheat[age=7]", "wheat[age=6]", "wheat[age=5]"])
+def _place_farm_stack(itf: Interface, point: ivec3, farm_type: str):
+    max_age = CROP_MAX_GROWTH_AGE[farm_type]
+    crop_names = [farm_type + "[age=" + str(max_age - i) + "]" for i in range(0, 3)]
+
+    plant_type = Block(crop_names)
     farmland = Block("farmland", otherData="moisture=7")
 
+    itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
     itf.placeBlock(Transform(point        ), farmland     )
-    itf.placeBlock(Transform(point +    UP), wheat        )
-    itf.placeBlock(Transform(point +  2*UP), Block("air") )
+    itf.placeBlock(Transform(point +    UP), plant_type   )
 
 
-def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData):
+def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, world: World, farm_type: str):
     water = Block("minecraft:oak_slab", otherData="type=top, waterlogged=true")
 
     itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
     itf.placeBlock(Transform(point        ), water        )
-    itf.placeBlock(Transform(point +    UP), Block("air") )
-    itf.placeBlock(Transform(point +  2*UP), Block("air") )
 
     # Surround with farm stacks to avoid spillage. We can safely extend one block, since it is
     # guaranteed that there is no water at the edge of the farm area.
     for dx in [-1, 0, 1]:
         for dz in [-1, 0, 1]:
             if dx == 0 and dz == 0: continue
-            if world_data.heightmap[point.x + dx, point.z + dz] - 1 >= point.y: continue
-            _place_farm_stack(itf, point + ivec3(dx, 0, dz))
+            neighbor = point + ivec3(dx, 0, dz)
+            if world_data.heightmap[neighbor.x, neighbor.z] - 1 >= point.y: continue
+            _place_farm_stack(itf, neighbor, farm_type)
+            world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y + 1
+            world.farm_map.map[neighbor.x, neighbor.z] = 1
 
 
 def _place_scarecrow(itf: Interface, point: ivec3):
@@ -196,3 +214,39 @@ def _place_scarecrow(itf: Interface, point: ivec3):
     itf.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), facing="north"))
 
     itf.transform.pop(transform)
+
+
+def build_farm_borders(itf: Interface, world_data: WorldData, world: World):
+    # Find the border points
+
+    farm_edge_map: np.ndarray = world.farm_map.map - ndimage.binary_erosion(world.farm_map.map).astype(int)
+
+    # I'm not fully sure if this natural border system is really an improvement. For walls it's kinda nice I think.
+    natural_border_map = world.wall_map.map #| world_data.water_map
+    forbidden_map      = ndimage.binary_dilation(natural_border_map).astype(int)
+    allowed_map        = 1 - forbidden_map
+
+    border_map  = farm_edge_map & allowed_map
+    border_map |= (ndimage.binary_dilation(border_map).astype(int) & forbidden_map) # Fix gaps
+    # border_map = ndimage.binary_opening(border_map, structure=np.ones(3,3)) # Remove tiny border segments
+
+    # Place the border
+
+    heights = world_data.heightmap[np.nonzero(border_map)]
+
+    for np_point, height in zip(np.argwhere(border_map), heights):
+        point = ivec3(np_point[0], height - 1, np_point[1])
+
+        # Restore original surface block
+        itf.placeBlock(point, Block(world_data.surface_blocks[point.x][point.z]))
+
+        # Place border blocks
+        # NOTE: stone might be better, but I do like wood as well.
+        border_height = np.random.choice([1,2,3]) # Height in half-slabs
+        if   border_height == 1:
+            itf.placeBlock(point +   UP, Block("oak_slab"))
+        elif border_height == 2:
+            itf.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
+        elif border_height == 3:
+            itf.placeBlock(point +   UP, Block("stripped_oak_log"))
+            itf.placeBlock(point + 2*UP, Block("oak_slab"))

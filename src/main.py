@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-
+import random
 from typing import List
 import os
 import time
@@ -9,7 +9,8 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, place_close_to_own_kind_eval
+from agents.wall_agent import WallAgent, best_wall_step
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -21,7 +22,6 @@ from mc.worldData import WorldData
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
-from agents.wall_agent import WallAgent, WALL_STEP
 from agents.water_plot_agent import WaterPlotAgent
 from agents.world import World
 from agents.agent import Agent
@@ -77,39 +77,70 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     road_length = Range(20, 30)
     min_road_eval = -1
+    wall_step = best_wall_step(build_rect)
+
     agents: List[Agent] = [
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=80, split_angle=0.2, service_distance=20,
+        # road agents
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=50, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        RoadSpecialAgent(world, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
+        RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=WALL_STEP,
+
+        # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=wall_step,
                                every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
-                               critical_importance=True),
+                               critical_importance=True, max_distance_from_road=20),
+
+        # general plots on road used for residential, commercial and industry
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
         PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
-        WallAgent(world),
-        WaterPlotAgent(world, exact_plot_size=ivec2(5, 8)),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=WALL_STEP + 1,
+
+        # wall agent places wall around all the plots built before wall_step
+        WallAgent(world, wall_step),
+
+        # little boats
+        WaterPlotAgent(world, wall_step, exact_plot_size=ivec2(5, 8)),
+
+        # big mostly pre-build structures placed just after wall_step
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(9, 9), plot_name="watchtower", start_step=wall_step + 1,
                                every_n_steps=1, inside_wall_only=False, outside_wall_only=True, max_buildings=4,
-                               min_slope_eval=-0.2, custom_eval_func=watchtower_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=WALL_STEP + 1,
+                               min_slope_eval=-0.2, custom_eval_func=watchtower_eval, max_distance_from_road=200),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=wall_step,
+                               every_n_steps=5, water_only=True, max_buildings=1, max_distance_from_road=200),
+
+        # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="vineyard", start_step=wall_step + 20,
+                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
+                               custom_eval_func=place_close_to_own_kind_eval),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 20), plot_name="wheat_farm", start_step=wall_step + 20,
+                               every_n_steps=2, outside_wall_only=True, min_slope_eval=-0.1,
+                               custom_eval_func=place_close_to_own_kind_eval),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=wall_step + 20,
+                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
+                               custom_eval_func=place_close_to_own_kind_eval),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="potato_farm", start_step=wall_step + 20,
+                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
+                               custom_eval_func=place_close_to_own_kind_eval),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(10, 10), plot_name="beetroot_farm", start_step=wall_step + 20,
+                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
+                               custom_eval_func=place_close_to_own_kind_eval),
+
+        # smaller decorative pieces
+        # todo change to normal numbers
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step,
+                               every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step,
+                               every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True,
+                               max_distance_from_road=4),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=wall_step + 1,
                                every_n_steps=5, inside_wall_only=True, outside_wall_only=False, flat_only=True,
-                               max_buildings=3),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree", start_step=WALL_STEP + 20,
-                               every_n_steps=1, custom_eval_func=decorative_tree_eval),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 20), plot_name="big_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=1, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=WALL_STEP + 10,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.05),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(20, 10), plot_name="animal_farm", start_step=WALL_STEP + 20,
-                               every_n_steps=3, inside_wall_only=False, outside_wall_only=True, min_slope_eval=-0.1),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(50, 50), plot_name="fishing_platform", start_step=WALL_STEP,
-                               every_n_steps=5, water_only=True, max_buildings=1),
-        MiscBuildingsPlotAgent(world, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=WALL_STEP,
-                               every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True)
+                               max_buildings=3, max_distance_from_road=4),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
+                               start_step=wall_step + 10, every_n_steps=1, custom_eval_func=decorative_tree_eval,
+                               max_distance_from_road=10),
     ]
     blueprint_simulation = AgentSimulator(agents)
 
@@ -122,7 +153,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     ]
     structure_simulation = AgentSimulator(structure_agents)
 
+    print("Starting blueprint agent simulation..")
     blueprint_simulation.run(sim_steps_blueprint)
+
+    print("Starting structure agent simulation..")
     structure_simulation.run(SIMULATION_STEPS_STRUCTURE)
     time.sleep(0.1)
     print("agents are done simulating..")
@@ -130,30 +164,26 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     return world
 
 
-def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData):
+def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData = None, block="red_wool"):
     # places red outline in air around build area for debugging
     transform = Transform(addY(build_rect.offset, y=0))
     itf.transform.push(transform)
-    height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
+    if world_data:
+        height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
+    else:
+        height = 115
     print("indicating, build area, height: ", height)
-    block = Block("red_wool")
+    block = Block(block)
     placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
     itf.transform.pop(transform)
     itf.sendBufferedBlocks()
 
 
-def main():
+def main(build_rect):
     args = get_arguments()
 
-    # start cProfiler
-    profiler = cProfile.Profile()
-    profiler.enable()
-
-    # get build area and start build interface
-    build_rect = getBuildArea().toRect()
-    print(f"Build area: {build_rect}")
-    itf = Interface(buffering = True, multithreading = not args.no_multithreading)
+    itf = Interface(buffering = True, multithreading = not args.no_multithreading, transform=Transform())
 
     # The world rect is one block smaller than the build rect, to avoid the build area indication
     # (it messes up some calculations)
@@ -162,12 +192,14 @@ def main():
 
     # loading all the chunk data and analyzing world map
     start = time.time()
+    print("Gathering WorldData..")
     world_data = WorldData(build_rect=world_rect, debug_plot=False)
     print(world_data.biomes)
     print(world_data.wood_types)
     print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
 
     # make sure we remove lava ASAP to prevent fire from spreading
+    print("Removing surface lava and fire..")
     remove_surface_lava(itf, world_data)
 
     # make big red square around build area
@@ -183,20 +215,54 @@ def main():
         # build everything :)
         build_city(itf, world_data, world)
 
+    print("Awaiting Buffer Flushes..")
     itf.sendBufferedBlocks()
     itf.awaitBufferFlushes()
 
-    print("Total time: " + str(time.time() - start) + " seconds")
+    print("City Generation Total time: " + str(time.time() - start) + " seconds")
+
+
+def split_build_area(build_rect):
+    if max(build_rect.size) > 600:
+        size = build_rect.size / 2
+        margin = max(build_rect.size) // 15
+        all_four_quadrants = [Rect(offset=build_rect.offset, size=size - margin),
+                Rect(offset=build_rect.offset+size + margin - 1, size=size - margin),
+                Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
+                Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)]
+        return random.sample(all_four_quadrants, 3)
+    return [build_rect]
+
+
+if __name__ == '__main__':
+    # start cProfiler
+    profiler = cProfile.Profile()
+    profiler.enable()
+
+    start = time.time()
+
+    # get build area
+    build_rect = getBuildArea().toRect()
+    print(f"Build area: {build_rect}")
+
+    rects = split_build_area(build_rect)
+
+    if len(rects) > 1:
+        # just for indicating complete build area when building multiple towns
+        itf = Interface(buffering=True, multithreading=True, transform=Transform())
+        indicate_build_area(itf, build_rect, block="yellow_wool")
+        print("Building ", len(rects), " town(s).")
+
+    for rect in rects:
+        main(rect)
+
+    if len(rects) > 1:
+        print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data
     profiler.disable()
     os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     profiler.dump_stats(PROFILE_PATH)
-
-
-if __name__ == '__main__':
-    # async_vs_normal()
-    main()
 
 
 # /setbuildarea ~ 1 ~ ~300 ~60 ~300

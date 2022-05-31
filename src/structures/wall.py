@@ -1,16 +1,22 @@
+import random
 from typing import List
 import numpy as np
 from scipy import ndimage, signal
-from glm import ivec2, ivec3
+from glm import ivec2
 
-from mc.vectorUtil import addY, Area, rect_slice
+from agents.world import World
+from mc.util import facingVectorToString
+from mc.vectorUtil import Area, Rect, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
 from mc.interface import Interface
 from mc.block import Block
-from mc.geometry import placeArea, placeCuboid, placeList
+from mc.geometry import placeCuboid
 from mc.worldData import WorldData
 
 from agents.wall import Wall
 
+import models
+from structures.foundation import IndentedFoundation
+from structures.util import toRotationTransform, get_random_wood_type
 
 # ==================================================================================================
 # Constants
@@ -23,6 +29,7 @@ WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
 WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
+WALL_LADDER_TOWER_SPACING  = 30 # Approximate number of blocks between wall ladders and towers
 
 WALL_PALETTE_OUTER = (
     20 * ["cobblestone"] +
@@ -32,7 +39,7 @@ WALL_PALETTE_OUTER = (
      # 4 * ["dead_horn_coral_block", "dead_fire_coral_block", "dead_bubble_coral_block"] +
      1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
      1 * ["chiseled_stone_bricks"] +
-     1 * ["air"] # This GREATLY influences how strong the wall looks
+     1 * [""] # This GREATLY influences how strong the wall looks
 )
 
 WALL_PALETTE_INNER = (
@@ -44,6 +51,8 @@ WALL_PALETTE_INNER = (
 
 WALL_PALETTE_WALKWAY = "spruce_planks"
 
+WALL_PALETTE_LADDER_COLUMN = [name for name in WALL_PALETTE_OUTER if name != "" and not name.endswith("_slab")]
+
 
 # ==================================================================================================
 # Implementation
@@ -54,7 +63,8 @@ def build_wall(
     itf: Interface,
     walls: List[Wall],
     world_data: WorldData,
-    road_map: np.ndarray
+    road_map: np.ndarray,
+    world: World
 ):
     if not walls:
         return
@@ -140,3 +150,79 @@ def build_wall(
                 addY(point, full_height),
                 Block(WALL_PALETTE_OUTER)
             )
+
+    # Place ladders
+    for i in range(0, len(core_points[0])-2*WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
+        point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
+        point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
+
+        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        column_point = point_a + inner_direction * (WALL_THICCNESS-1)
+        ladder_point = column_point + inner_direction
+
+        if top_height_map      [ladder_point.x, ladder_point.y]: continue # No ladders inside the wall!
+        if world_data.water_map[ladder_point.x, ladder_point.y]: continue # No ladders above water!
+
+        top_height = top_height_map[column_point.x, column_point.y] + WALL_PARAPET_HEIGHT
+        placeCuboid(
+            itf,
+            addY(column_point, heightmap[column_point.x, column_point.y]),
+            addY(column_point, top_height),
+            Block(WALL_PALETTE_OUTER)
+        )
+        placeCuboid(
+            itf,
+            addY(ladder_point, heightmap[ladder_point.x, ladder_point.y]),
+            addY(ladder_point, top_height),
+            Block("ladder", facing=facingVectorToString(addY(inner_direction)))
+        )
+
+    # Place towers
+    tower_substitutions = tower_substitution(world)
+    for i in range(WALL_LADDER_TOWER_SPACING, len(core_points[0])-WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
+        point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
+        point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
+
+        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        outside_door_point = point_a + inner_direction * WALL_THICCNESS
+
+        if top_height_map[outside_door_point.x, outside_door_point.y]: continue # The door should actually be outside the wall
+
+        if   inner_direction.x > 0: rotation = 1
+        elif inner_direction.y > 0: rotation = 2
+        elif inner_direction.x < 0: rotation = 3
+        else                      : rotation = 0
+
+        tower = models.simple_wall_tower
+        foundation = IndentedFoundation(
+            Block("stone_bricks"),
+            Block(""),
+            "stone_brick_stairs"
+        )
+
+        transform, size = toRotationTransform(Rect(point_a - (dropY(tower.size)-1)/2, dropY(tower.size)), rotation, heightmap[point_a.x, point_a.y])
+        itf.transform.push(transform)
+
+        tower.build(itf, substitutions=tower_substitutions)
+        foundation.build(itf, world_data, Rect(size=size), -1)
+
+        itf.transform.pop(transform)
+
+
+def tower_substitution(world: World):
+    planks = get_random_wood_type(world.world_data) + "_planks"
+    log = get_random_wood_type(world.world_data) + "_log"
+    stone = 4 * ["stone_bricks"] + 2 * ["mossy_stone_bricks"] + ["cracked_stone_bricks"]
+    stone2 = "chiseled_stone_brick" if random.getrandbits(1) else "chiseled_polished_blackstone"
+    substitutions = {"minecraft:oak_planks": planks,
+                     "minecraft:oak_log": log,
+                     "minecraft:stone_bricks": stone,
+                     "minecraft:mossy_stone_bricks": stone,
+                     "minecraft:chiseled_stone_brick": stone2,
+                     "minecraft:blue_wall_banner": world.city_color + "_wall_banner"}
+
+    return substitutions

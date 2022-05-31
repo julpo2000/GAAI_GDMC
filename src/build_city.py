@@ -7,7 +7,7 @@ import numpy as np
 from mc.block import Block
 from mc.geometry import placeArea, placeLine, placeRect
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, to_basis_vector, sum_of_rect
+from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_basis_vector, sum_of_rect
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -20,9 +20,10 @@ from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.farm import Farm
 from structures.farms.vinyard import build_vinyard
-from structures.farms.wheat_farm import build_wheat_farm
+from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
 from structures.fishing_platform import build_fishing_platform
 from structures.fountain.fountain import build_fountain
+from structures.mine_entrance import build_mine_entrance
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
@@ -88,7 +89,10 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif build.type is Building.Type.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            used_ground_rect = house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            # Redefine the plot used by the house, to allow farms to get closer when expanding.
+            set_rect_slice(world.plot_map.map, build.plot.rect,  0)
+            set_rect_slice(world.plot_map.map, used_ground_rect, 1)
 
         if not structure:
             continue
@@ -100,7 +104,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
-    build_wall(itf, world.walls, world_data, world.road_map.map)
+    build_wall(itf, world.walls, world_data, world.road_map.map, world)
 
 
 def build_boats(itf: Interface, world_data: WorldData, world: World):
@@ -156,18 +160,19 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_decorative_tree(itf, world_data, world, plot)
 
         if plot.name == "wheat_farm":
-            build_wheat_farm(itf, world_data, world, plot)
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="wheat")
 
-        # Currently set to a vinyard
-        # Change this when new farms are added
-        if plot.name == "big_farm":
-            if np.random.uniform(0.0, 1.0) < 0.5:
-                build_vinyard(itf, world_data, plot)
-            else:
-                build_wheat_farm(itf, world_data, world, plot)
+        if plot.name == "potato_farm":
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="potatoes")
+
+        if plot.name == "beetroot_farm":
+            build_agriculture_farm(itf, world_data, world, plot, farm_type="beetroots")
+
+        if plot.name == "vineyard":
+            build_vinyard(itf, world_data, plot)
 
         if plot.name == "animal_farm":
-            build_wheat_farm(itf, world_data, world, plot)
+            build_agriculture_farm(itf, world_data, world, plot)
 
         if plot.name == "fishing_platform":
             build_fishing_platform(itf, world, plot)
@@ -178,3 +183,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "church":
             placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
 
+        if plot.name =="mine_entrance":
+            build_mine_entrance(itf, plot)
+
+    build_farm_borders(itf, world_data, world)

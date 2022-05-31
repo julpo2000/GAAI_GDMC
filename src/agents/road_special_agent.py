@@ -1,39 +1,25 @@
-import math
-from copy import deepcopy
-from dataclasses import dataclass, field
-from typing import List
-
-from glm import ivec2, vec2, ivec3
 import numpy as np
-from scipy import ndimage
 
-from agents.plot import RoadPiece, Road
+from util.range import Range
+from util.a_star import AStarRoadPath
+
+from agents.plot import Road
 from agents.road_extender_agent import RoadExtenderAgent
 from agents.road_util import find_closest_road_node, generate_road_pieces_from_path
-from mc.block import Block
-from mc.geometry import placeList
-from mc.interface import Interface
-from mc.vectorUtil import point_dist_to_non_zero, line_to_pixels, Transform, addY, Area, l1Distance
-from mc.worldData import WorldData
-from util.range import Range
-from util.util import eprint
-from .road_agent import RoadAgent
-
-import matplotlib.pyplot as plt
-from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
-from .wall_agent import WALL_STEP
+from agents.road_agent import RoadAgent
 
 
 class RoadSpecialAgent(RoadAgent):
-    def __init__(self, world, extension_range: Range, max_exploration_distance=200, min_exploration_distance=50, minimum_eval=0):
+    def __init__(self, world, wall_step: int, extension_range: Range, max_exploration_distance=200, min_exploration_distance=50, minimum_eval=0):
         super().__init__(world)
         self.max_exploration_distance = max_exploration_distance
         self.min_exploration_distance = min_exploration_distance
         self.minimum_eval = minimum_eval
         self.extension_range = extension_range
+        self.wall_step = wall_step
 
     def step(self, n):
-        if n % 5 != 0 or n < WALL_STEP + 1:
+        if n % 5 != 0 or n < self.wall_step + 1:
             return
 
         size = 20
@@ -85,4 +71,3 @@ class RoadSpecialAgent(RoadAgent):
                 else:
                     continue
                 return
-

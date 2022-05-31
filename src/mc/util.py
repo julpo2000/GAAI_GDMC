@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from glm import ivec3
+from glm import ivec3, bvec2
 
 
 def to_namespaced_id(block_name: str):
@@ -74,9 +74,28 @@ def rotateXZaxisString(axis: str, rotation: int):
         return axis # y
 
 
-def rotateXZfacingString(axis: str, rotation: int):
+def transformXZaxisString(axis: str, rotation: int = 0):
+    # Flipping is a no-op for axis strings
+    return rotateXZaxisString(axis, rotation)
+
+
+def rotateXZfacingString(facing: str, rotation: int):
     strings = ["north", "east", "south", "west"]
     try:
-        return strings[(strings.index(axis) + rotation) % 4]
+        return strings[(strings.index(facing) + rotation) % 4]
     except ValueError:
-        return axis # up, down
+        return facing # up, down
+
+
+def flipXZfacingString(facing: str, flip: bvec2):
+    if flip.x:
+        if facing == "east": return "west"
+        if facing == "west": return "east"
+    if flip.y: # "z"
+        if facing == "north": return "south"
+        if facing == "south": return "north"
+    return facing
+
+
+def transformXZfacingString(facing: str, rotation: int, flip: bvec2 = bvec2()):
+    return rotateXZfacingString(flipXZfacingString(facing, flip), rotation)

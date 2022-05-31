@@ -8,7 +8,6 @@ from glm import ivec2
 import numpy as np
 from scipy import ndimage
 
-from agents.wall_agent import WALL_STEP
 from mc.map_matrix import NormalMappedMatrix
 from mc.static_block_lists import FROZEN_WATER
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
@@ -23,15 +22,16 @@ import matplotlib.pyplot as plt
 
 
 class WaterPlotAgent(Agent):
-    def __init__(self, world, exact_plot_size: ivec2):
+    def __init__(self, world, wall_step: int, exact_plot_size: ivec2):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
 
         self.exact_plot_size = exact_plot_size
+        self.wall_step       = wall_step
 
     def step(self, n) -> None:
-        if n % 3 != 0 or n < WALL_STEP + 5:
+        if n % 3 != 0 or n < self.wall_step + 5:
             return
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map

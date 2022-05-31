@@ -18,15 +18,15 @@ def main():
     build_area = getBuildArea()
     build_rect = build_area.toRect()
 
-    # Create an interface relative to the build area
-    itf = Interface(Transform(addY(build_rect.offset, 0)), buffering=True)
-
     # Get the maximum height in the build area
     world_data = WorldData(build_rect, False)
     height = np.max(world_data.heightmap)
 
+    # Create an interface relative to the build area
+    itf = Interface(Transform(addY(build_rect.offset, height)), buffering=True)
+
     # Build a house
-    house.build_in_plot(itf, world_data, Rect(ivec2(0,0), ivec2(20,15)), height + 3, ivec2(15, 0), "")
+    house.build_in_plot(itf, world_data, Rect(ivec2(0,0), ivec2(20,15)), 0, ivec2(15, 0))
 
 
 if __name__ == '__main__':

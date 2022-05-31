@@ -6,17 +6,18 @@ from glm import ivec2
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-from agents.wall_agent import WALL_STEP
+from agents.wall_agent import WALL_REQUIRED_PLOT_MARGIN
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
 from .agent import Agent
 from .plot import Plot
 
+
 class MiscBuildingsPlotAgent(Agent):
-    def __init__(self, world, exact_plot_size: ivec2, plot_name: str, start_step: int = WALL_STEP, every_n_steps: int = 5,
+    def __init__(self, world, wall_step: int, exact_plot_size: ivec2, plot_name: str, start_step: int, every_n_steps: int = 5,
                  inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False,
                  max_buildings: int = math.inf, flat_only: bool = False, min_slope_eval: float = -math.inf,
-                 custom_eval_func=None, critical_importance=False):
+                 custom_eval_func=None, critical_importance=False, max_distance_from_road: int = 100):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
@@ -24,6 +25,7 @@ class MiscBuildingsPlotAgent(Agent):
         self.exact_plot_size = exact_plot_size
         self.plot_name = plot_name
 
+        self.wall_step  = wall_step
         self.start_step = start_step
         self.every_n_steps = every_n_steps
         self.max_buildings = max_buildings
@@ -32,6 +34,8 @@ class MiscBuildingsPlotAgent(Agent):
         self.outside_wall_only = outside_wall_only
         self.water_only = water_only
         self.flat_only = flat_only
+        self.max_distance_from_road = max_distance_from_road
+
         self.min_slope_eval = min_slope_eval
         self.custom_eval_func = custom_eval_func
 
@@ -58,22 +62,28 @@ class MiscBuildingsPlotAgent(Agent):
         if self.critical_importance:
             self.non_buildable_area.map -= self.world.plot_map.map
 
-        # for critical important building we only check widely around current roads
-        # saves minutes of runtime on large maps
-        area_to_check = 1 if not self.critical_importance else binary_dilation(self.world.road_map.map, iterations=70)
+        # only build around roads (also saves a lot of time on large maps)
+        area_to_check = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road + max(self.exact_plot_size))
 
         # either build on land only or on water only
         if not self.water_only:
             self.non_buildable_area.map += self.world.world_data.water_map
             buildable_area = np.clip(area_to_check - np.clip(self.non_buildable_area.map, 0, 1), 0, 1)
         else:
-            buildable_area = np.clip(self.world.world_data.water_map - self.non_buildable_area.map, 0, 1)
+            area_to_check = area_to_check.astype(int) * self.world.world_data.water_map
+            buildable_area = np.clip(area_to_check - self.non_buildable_area.map, 0, 1)
 
         # either build inside or outside walled-off area
         if self.inside_wall_only:
             buildable_area *= self.world.walled_in_map.map
         if self.outside_wall_only:
             buildable_area *= (1 - self.world.walled_in_map.map)
+
+        # stay enough squares away from the edge with everything
+        edge_margin = 6 if self.start_step > self.wall_step else WALL_REQUIRED_PLOT_MARGIN
+        edge_guard = np.zeros_like(buildable_area)
+        edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
+        buildable_area *= edge_guard
 
         # don't allow any slope greater than 0.15 in the plot, even if the rest is flat
         if self.flat_only:
@@ -102,7 +112,6 @@ class MiscBuildingsPlotAgent(Agent):
         else:
             # trying all rects...
             print("trying all ", len(self.possible_rects), " possible rects to build ", self.plot_name)
-            print("might take some time..")
             options = []
             i = 0
             for rect in self.possible_rects:
@@ -151,6 +160,3 @@ class MiscBuildingsPlotAgent(Agent):
         # preference to be on flat terrain
         flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
         return flatness_score
-
-
-

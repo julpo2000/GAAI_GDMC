@@ -30,7 +30,9 @@ class Agent:
     def evaluate_location(self, building: Building) -> float:
         raise NotImplementedError()
 
-    def is_in_build_area(self, point: ivec2, margin=12):
+    # [margin] must be at least wall_agent.REQUIRED_PLOT_MARGIN. Sadly, it cannot be imported due
+    # to circularity.
+    def is_in_build_area(self, point: ivec2, margin=10):
         if point.x + margin >= self.world.build_rect.size.x:
             return False
 

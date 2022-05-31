@@ -39,13 +39,6 @@ def get_block_type(buildingType: Building.Type):
 
 
 class World:
-    food = 0
-    population = 0
-    free_workers = 0
-    goods = 0
-    income = 0
-    buildings: List[Building] = []
-
     def __init__(self, build_rect: Rect, world_data: WorldData):
         self.build_rect = build_rect
         self.world_data = world_data
@@ -54,6 +47,7 @@ class World:
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
+        self.farm_map = NormalMappedMatrix(build_rect)
 
         self.road_agents = []
 
@@ -62,9 +56,16 @@ class World:
         self.walls: List[Wall] = []
         self.water_plots: List[Plot] = []
         self.misc_plots: List[Plot] = []
+        self.buildings: List[Building] = []
 
         self.city_color = random.choice(COLORS)
         print("city color: ", self.city_color)
+
+        self.food = 0
+        self.population = 0
+        self.free_workers = 0
+        self.goods = 0
+        self.income = 0
 
     def add_plot(self, plot: Plot):
         self.plots.append(plot)

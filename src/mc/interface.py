@@ -5,10 +5,11 @@ Wrappers around gdpc v5.0 that work with vectors
 from typing import Union, Optional, List
 from copy import copy
 import random
+import time
 from concurrent import futures
-from glm import ivec3
+from glm import ivec3, bvec2
 
-from util.util import stdoutToStderr, eprint
+from util.util import isign, stdoutToStderr, eprint
 
 with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
     from gdpc import interface, direct_interface, worldLoader
@@ -25,7 +26,18 @@ def getBuildArea():
 
 def getWorldSlice(rect: Rect):
     assert isinstance(rect, Rect) # To protect from calling this with an Area
-    return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
+    attempts = 0
+    while True:
+        try:
+            attempts += 1
+            return worldLoader.WorldSlice(rect.begin[0], rect.begin[1], rect.end[0], rect.end[1])
+        except Exception as e: # pylint: disable=broad-except
+            if attempts < 5:
+                print("Could not get the world slice. Maybe Minecraft hasn't loaded something yet? I'll retry in a bit.")
+                time.sleep(2)
+            else:
+                print("OK, that's enough retries. You deal with the exception.")
+                raise
 
 
 def run_command(command: str):
@@ -135,12 +147,28 @@ class Interface:
     def placeStringGlobal(
         self,
         position:     ivec3,
+        scale:        ivec3, # Note that any flipping must be pre-applied to [block_state]!
         block_string: Union[str, List[str]],
-        nbt:          Optional[str],
+        block_state:  str = "",
+        nbt:          Optional[str] = None,
         replace:      Optional[Union[str, List[str]]] = None,
     ):
         with stdoutToStderr():
-            self.gdpcInterface.placeBlock(position.x, position.y, position.z, block_string, replace)
+            for x in range(position.x, position.x + scale.x, isign(scale.x)):
+                for y in range(position.y, position.y + scale.y, isign(scale.y)):
+                    for z in range(position.z, position.z + scale.z, isign(scale.z)):
+                        # Select block from palette
+                        if isinstance(block_string, str):
+                            chosen_block_string = block_string
+                        else:
+                            chosen_block_string = random.choice(block_string)
+                        # Place the block
+                        if chosen_block_string != "": # Support for "nothing" in palettes
+                            self.gdpcInterface.placeBlock(
+                                x, y, z,
+                                chosen_block_string + block_state,
+                                replace
+                            )
 
         if nbt is not None:
             self.run_command(block_nbt_command(position, nbt))
@@ -155,10 +183,18 @@ class Interface:
         self,
         position: ivec3,
         rotation: int,
+        scale:    ivec3,
         block:    Block,
         replace:  Optional[Union[str, List[str]]] = None,
     ):
-        self.placeStringGlobal(position, block.toString(rotation), block.nbt, replace)
+        self.placeStringGlobal(
+            position,
+            scale,
+            block.name,
+            block.blockStateString(rotation, bvec2(scale.x < 0, scale.z < 0)),
+            block.nbt,
+            replace
+        )
 
 
     def placeBlock(
@@ -169,7 +205,7 @@ class Interface:
     ):
         if isinstance(t, ivec3): t = Transform(t)
         gt = self.localToGlobal(t)
-        self.placeBlockGlobal(gt.translation, gt.rotation, block, replace)
+        self.placeBlockGlobal(gt.translation, gt.rotation, gt.scale, block, replace)
 
 
     def sendBufferedBlocks(self, retries = 5):
