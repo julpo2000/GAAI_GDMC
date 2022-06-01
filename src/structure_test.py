@@ -36,6 +36,7 @@ def main():
     itf = Interface()
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
     test_church(world_data, itf)
 
 def test_church(world_data, itf):
