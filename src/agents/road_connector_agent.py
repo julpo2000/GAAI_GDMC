@@ -30,9 +30,11 @@ class RoadConnectorAgent(RoadAgent):
         if not connector_options:
             return
 
+        connector_options.sort(key=lambda x: x[1])
+
         for connection in connector_options:
-            node1 = connection[0]
-            node2 = connection[1]
+            node1 = connection[0][0]
+            node2 = connection[0][1]
 
             road1 = self.world.get_road_from_node(node1)
             road2 = self.world.get_road_from_node(node2)
@@ -106,7 +108,7 @@ class RoadConnectorAgent(RoadAgent):
                         continue
                     improvement_factor = self.road_distance(node1, node2) / direct_distance
                     if improvement_factor > self.min_improvement_factor:
-                        connector_options.append((node1, node2))
+                        connector_options.append(((node1, node2), direct_distance))
 
         return connector_options
 
