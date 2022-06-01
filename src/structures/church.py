@@ -1,4 +1,5 @@
 import copy
+import random
 from enum import IntEnum
 from re import T
 from typing import Dict
@@ -31,19 +32,50 @@ class Church:
     has_door = False
 
     def __init__(self):
-        self.map = np.pad(np.array([
+
+        # map_array = np.array([
+        #     [0,0,0,0,0,0,0,7,5,7,0,0,0,0,0],
+        #     [8,3,3,3,3,3,3,5,5,5,3,3,3,0,0],
+        #     [5,5,5,5,5,5,5,5,5,5,5,8,5,4,0],
+        #     [6,6,6,10,10,6,6,6,6,6,6,6,6,5,4],
+        #     [6,6,6,10,10,6,6,6,6,6,6,6,6,5,4],
+        #     [5,5,5,5,5,5,5,5,5,5,5,8,5,4,0],
+        #     [8,3,3,3,3,3,3,3,3,3,3,3,3,0,0],
+        #     [0,0,0,0,0,0,0,7,5,7,0,0,0,0,0],
+        # ])
+
+        map_array = np.array([
             [5,2,2,3,2,2],
             [3,3,3,3,3,3],
-            [5,2,2,3,2,2],
-            # [0,0,0,0,0,0,0,7,5,7,0,0,0,0,0],
-            # [8,3,3,3,3,3,3,5,5,5,3,3,3,0,0],
-            # [5,5,5,5,5,5,5,5,5,5,5,8,5,4,0],
-            # [6,6,6,10,10,6,6,6,6,6,6,6,6,5,4],
-            # [6,6,6,10,10,6,6,6,6,6,6,6,6,5,4],
-            # [5,5,5,5,5,5,5,5,5,5,5,8,5,4,0],
-            # [8,3,3,3,3,3,3,3,3,3,3,3,3,0,0],
-            # [0,0,0,0,0,0,0,7,5,7,0,0,0,0,0],
-        ]), pad_width=2)
+            [5,2,2,3,2,2]])
+
+        # make 2 biggest tower 1 bigger
+        if random.getrandbits(1):
+            map_array[0, 0] += 1
+            map_array[2, 0] += 1
+
+        # add some more meat around the middle
+        middle_bigger = random.getrandbits(1)
+        if middle_bigger:
+            map_array[1, 2] += 1
+            map_array[1, 3] += 1
+            map_array[0, 2] += 1
+            map_array[2, 2] += 1
+
+        # make a tower at other end
+        if random.getrandbits(1):
+            map_array[1, 5] += 2
+            if not middle_bigger:
+                map_array[0, 5] += 1
+                map_array[2, 5] += 1
+            else:
+                map_array[2, 4] += 1
+                map_array[0, 4] += 1
+                map_array[0, 3] -= 1
+                map_array[2, 3] -= 1
+
+        self.map = np.pad(map_array, pad_width=2)
+
         self.map_rect = Rect(size=ivec2(self.map.shape[0], self.map.shape[1]))
         self.model_size = 7
         self.center = int(self.map.shape[0]/2)
