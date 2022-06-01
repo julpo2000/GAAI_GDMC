@@ -1,4 +1,5 @@
 import copy
+import random
 from enum import IntEnum
 import random
 from re import T
@@ -129,6 +130,11 @@ class Church:
                     church_podium.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
 
 
+    def size(self):
+        # Arthur NOTE: idk why it's 3 blocks shorter in the Y-axis
+        return (ivec2(self.map.shape[0], self.map.shape[1]) - 4) * (self.model_size + 1) - 1 - ivec2(0,3)
+
+
     def build(self, itf: Interface, plot: Plot):
         self.itf = itf
         # TODO: This transform not perfect, ideally we'd rotate towards a road as well. But it does
@@ -152,7 +158,7 @@ class Church:
             self.next_floor()
 
         itf.transform = t
-        self.itf.transform.pop(transform)
+        itf.transform.pop(transform)
 
     def build_side_roof_walls(self, point, neighbor_info, neighbor_heights):
         model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
@@ -213,7 +219,7 @@ class Church:
                     t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
                     church_roof_top_wall.build(self.itf, t, self.substitute)
             return True
-    
+
 
     def build_top_roofs(self, point, neighbor_info, neighbor_heights):
         for cardinal in Cardinal:

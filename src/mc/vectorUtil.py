@@ -209,6 +209,7 @@ class Transform:
 
     def __imatmul__(self, other: 'Transform'):
         self.push(other)
+        return self
 
     def __invert__(self):
         return self.inverted()
