@@ -10,6 +10,7 @@ from mc.interface import Interface
 from mc.vectorUtil import UP, XYZ, LEFT, XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform
 from mc.worldData import WorldData
 from models import church_main, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
+from structures.util import toFittingRotationCenterTransform
 
 
 class Cardinal(IntEnum):
@@ -48,11 +49,18 @@ class Church:
         self.center = int(self.map.shape[0]/2)
 
 
+    def size(self):
+        # Arthur NOTE: idk why it's 3 blocks shorter in the Y-axis
+        return (ivec2(self.map.shape[0], self.map.shape[1]) - 4) * (self.model_size + 1) - 1 - ivec2(0,3)
+
+
     def build(self, itf: Interface, plot: Plot):
         self.itf = itf
-        rect_translation = Transform(addY(plot.rect.offset, plot.height))
-        self.itf.transform.push(rect_translation)
-        self.itf.transform.push(Transform(self.model_size * XZ * -2))
+        # TODO: This transform not perfect, ideally we'd rotate towards a road as well. But it does
+        # fit neatly into its plot now :)
+        transform = toFittingRotationCenterTransform(plot.rect, self.size(), plot.height)
+        transform @= Transform((self.model_size * -2 + 1) * XZ)
+        self.itf.transform.push(transform)
         t = copy.deepcopy(itf.transform)
         while np.sum(self.map) > 0:
             for point in self.map_rect.eroded().inner:
@@ -68,8 +76,7 @@ class Church:
             self.next_floor()
 
         itf.transform = t
-        self.itf.transform.pop(Transform(self.model_size * XZ * -2))
-        itf.transform.pop(rect_translation)
+        itf.transform.pop(transform)
 
     def build_side_roof_walls(self, point, neighbor_info, neighbor_heights):
         model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
@@ -130,7 +137,7 @@ class Church:
                     t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
                     church_roof_top_wall.build(self.itf, t)
             return True
-    
+
 
     def build_top_roofs(self, point, neighbor_info, neighbor_heights):
         for cardinal in Cardinal:
@@ -224,7 +231,7 @@ class Church:
                         scaled = flipXAreaTransform(model_area)
                         t = t @ scaled
                     church_roof_side_arch.build(self.itf, t)
-                    
+
 
 
     def next_floor(self):
