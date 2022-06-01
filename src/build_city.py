@@ -184,7 +184,6 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_fountain(itf, world, plot)
 
         if plot.name == "church":
-            placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
             church = Church()
             church.build(itf, plot)
 
