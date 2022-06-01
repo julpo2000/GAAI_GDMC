@@ -34,14 +34,14 @@ def main():
     world_data.wood_types.append("spruce")
     print(f"Build area: {build_rect}")
     itf = Interface()
-    floorY = 4 # For superflat
+    floorY = 40 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
     test_church(world_data, itf)
 
 def test_church(world_data, itf):
-    struct = Church(world_data)
-    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(40,40)), ivec2(), 0, 0, ivec2(), ""))
+    struct = Church()
+    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(40,40)), ivec2(), 0, 0, ivec2(), ""), world_data)
 
 def test_vinyard(world_data, itf):
     itf.transform.push(Transform(addY(world_data.build_rect.begin, 0)))

@@ -185,7 +185,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "church":
             church = Church()
-            church.build(itf, plot)
+            church.build(itf, plot, world_data)
 
         if plot.name == "mine_entrance":
             build_mine_entrance(itf, plot)

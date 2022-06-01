@@ -8,6 +8,8 @@ from glm import ivec2, ivec3
 import numpy as np
 from agents.plot import Plot
 from agents.world import World
+from mc.block import Block
+from mc.geometry import placeArea
 from mc.interface import Interface
 from mc.vectorUtil import UP, XYZ, LEFT, XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform
 from mc.worldData import WorldData
@@ -35,23 +37,7 @@ cardinal_vec = {
 class Church:
     has_door = False
 
-    def __init__(self, world_data):
-        self.colors = np.random.choice(COLORS, 2, False)
-        self.wood = get_random_wood_type(world_data)
-        self.substitute = {
-            "minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
-            "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
-            "minecraft:stone_brick_wall": ["stone_brick_wall", "mossy_stone_brick_wall", "andesite_wall"],
-            "minecraft:glass": [f"{self.colors[0]}_stained_glass"],
-            "minecraft:black_stained_glass": [f"{self.colors[1]}_stained_glass"],
-            "minecraft:spruce_planks": [f"{self.wood}_planks"],
-            "minecraft:spruce_stairs": [f"{self.wood}_stairs"],
-            "minecraft:spruce_door": [f"{self.wood}_door"],
-            "minecraft:spruce_slab": [f"{self.wood}_slab"],
-            "minecraft:spruce_trapdoor": [f"{self.wood}_trapdoor"],
-            "minecraft:stripped_spruce_log": [f"stripped_{self.wood}_log"],
-            "minecraft:lantern": ["lantern", "soul_lantern"],
-        }
+    def __init__(self):
         self.pad = 3
         # self.map = np.pad(np.array([
         #     # [0,0,0,0,0,0,0,7,5,7,0,0,0,0,0],
@@ -110,6 +96,24 @@ class Church:
         self.map_rect = Rect(size=ivec2(self.map.shape[0], self.map.shape[1]))
         self.model_size = 7
         self.center = int(self.map.shape[0]/2)
+
+    def generate_substitutions(self, world_data):
+        self.colors = np.random.choice(COLORS, 2, False)
+        self.wood = get_random_wood_type(world_data)
+        self.substitute = {
+            "minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
+            "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
+            "minecraft:stone_brick_wall": ["stone_brick_wall", "mossy_stone_brick_wall", "andesite_wall"],
+            "minecraft:glass": [f"{self.colors[0]}_stained_glass"],
+            "minecraft:black_stained_glass": [f"{self.colors[1]}_stained_glass"],
+            "minecraft:spruce_planks": [f"{self.wood}_planks"],
+            "minecraft:spruce_stairs": [f"{self.wood}_stairs"],
+            "minecraft:spruce_door": [f"{self.wood}_door"],
+            "minecraft:spruce_slab": [f"{self.wood}_slab"],
+            "minecraft:spruce_trapdoor": [f"{self.wood}_trapdoor"],
+            "minecraft:stripped_spruce_log": [f"stripped_{self.wood}_log"],
+            "minecraft:lantern": ["lantern", "soul_lantern"],
+        }
         
 
     def size(self):
@@ -122,7 +126,9 @@ class Church:
             height = self.get(point)
             if height > 0:
                 # always build floor
-                church_floor.build(self.itf, Transform(addY(point * self.model_size, -1)), self.substitute)
+                church_floor.build(self.itf, Transform(addY(point * self.model_size, -2)), self.substitute)
+                air_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size + XYZ + (UP * height * self.model_size))
+                placeArea(self.itf, air_area, Block("air"))
                 # build chairs everywhere but the front two points
                 if point.y < self.map.shape[1] - self.pad - 2 and self.get(point + ivec2(0,1)) != 0:
                     church_chairs.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
@@ -135,8 +141,9 @@ class Church:
         return (ivec2(self.map.shape[0], self.map.shape[1]) - 4) * (self.model_size + 1) - 1 - ivec2(0,3)
 
 
-    def build(self, itf: Interface, plot: Plot):
+    def build(self, itf: Interface, plot: Plot, world_data):
         self.itf = itf
+        self.generate_substitutions(world_data)
         # TODO: This transform not perfect, ideally we'd rotate towards a road as well. But it does
         # fit neatly into its plot now :)
         transform = toFittingRotationCenterTransform(plot.rect, self.size(), plot.height)
