@@ -16,14 +16,17 @@ from agents.building import Building
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
+from structures.church import Church
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
+from structures.extra_lantern import build_extra_lantern
 from structures.farm import Farm
 from structures.farms.vinyard import build_vinyard
 from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
 from structures.fishing_platform import build_fishing_platform
 from structures.fountain.fountain import build_fountain
 from structures.mine_entrance import build_mine_entrance
+from structures.park.city_park import build_city_park
 from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
@@ -181,7 +184,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_fountain(itf, world, plot)
 
         if plot.name == "church":
-            placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
+            church = Church()
+            church.build(itf, plot, world_data)
 
         if plot.name =="mine_entrance":
             wood_type = random.choice(world_data.wood_types)
@@ -189,5 +193,14 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             plot.height = plot.height-1
             
             build_mine_entrance(itf, plot, world, wood_type)
+
+        if plot.name == "city_park":
+            build_city_park(itf, world_data, world, plot)
+
+        if plot.name == "city_park2":
+            build_city_park(itf, world_data, world, plot)
+
+        if plot.name == "extra_lantern":
+            build_extra_lantern(itf, plot)
 
     build_farm_borders(itf, world_data, world)

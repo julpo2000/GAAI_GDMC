@@ -209,6 +209,7 @@ class Transform:
 
     def __imatmul__(self, other: 'Transform'):
         self.push(other)
+        return self
 
     def __invert__(self):
         return self.inverted()
@@ -453,6 +454,12 @@ def rotatedAreaTransform(area: Area, rotation: int):
             area.size.z - 1 if rotation in [2, 3] else 0,
         ),
         rotation = rotation
+    )
+
+def flipXAreaTransform(area: Area):
+    return Transform(
+        translation = ivec3((area.size.x-1),0,0),
+        scale = ivec3(-1,1,1)
     )
 
 

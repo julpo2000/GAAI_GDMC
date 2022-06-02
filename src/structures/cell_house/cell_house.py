@@ -43,6 +43,7 @@ class CellHouse:
         color = random.choice(COLORS[1:])
         self.block_dict = {
             1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
+            0 : Block(["air"]),
             4 : Block("glass"),
             5 : Block(f"{wood}_door"),
             6 : Block(f"{wood}_slab", otherData="type=bottom"),
@@ -59,7 +60,7 @@ class CellHouse:
         for point in rect.inner:
             block_int = map[point.x,point.y]
 
-            if block_int == 0 or block_int == 11 or block_int == 13 or block_int == 15:
+            if block_int == 11 or block_int == 13 or block_int == 15:
                 continue
 
             block = self.block_dict[block_int]

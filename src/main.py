@@ -9,8 +9,10 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, place_close_to_own_kind_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, place_close_to_own_kind_eval, \
+    extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
+from structures.church import Church
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -81,7 +83,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     agents: List[Agent] = [
         # road agents
-        RoadSplitterAgent(world, road_length_range=road_length, split_distance=50, split_angle=0.2, service_distance=20,
+        RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
         RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
@@ -89,7 +91,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                            minimum_eval=min_road_eval),
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 40), plot_name="church", start_step=wall_step,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Church().size(), plot_name="church", start_step=wall_step,
                                every_n_steps=1, max_buildings=1, min_slope_eval=-0.15, custom_eval_func=church_eval,
                                critical_importance=True, max_distance_from_road=20),
 
@@ -141,6 +143,15 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
                                start_step=wall_step + 10, every_n_steps=1, custom_eval_func=decorative_tree_eval,
                                max_distance_from_road=10),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 10), plot_name="city_park",
+                               start_step=wall_step + 1, every_n_steps=2, inside_wall_only=True, min_slope_eval=-0.1,
+                               max_buildings=3, max_distance_from_road=10),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 15), plot_name="city_park2",
+                               start_step=wall_step + 20, every_n_steps=4, outside_wall_only=True, min_slope_eval=-0.1,
+                               max_buildings=4, max_distance_from_road=3),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(3, 3), plot_name="extra_lantern",
+                               start_step=wall_step + 25, every_n_steps=1, custom_eval_func=extra_lantern_eval,
+                               max_distance_from_road=25),
     ]
     blueprint_simulation = AgentSimulator(agents)
 

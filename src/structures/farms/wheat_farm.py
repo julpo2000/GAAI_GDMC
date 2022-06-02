@@ -1,4 +1,4 @@
-
+import random
 import numpy as np
 from scipy import ndimage
 from glm import ivec3
@@ -247,6 +247,8 @@ def build_farm_borders(itf: Interface, world_data: WorldData, world: World):
             itf.placeBlock(point +   UP, Block("oak_slab"))
         elif border_height == 2:
             itf.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
+            if random.uniform(0, 1) < 0.15:
+                itf.placeBlock(point + 2*UP, Block(["lantern"]))
         elif border_height == 3:
             itf.placeBlock(point +   UP, Block("stripped_oak_log"))
             itf.placeBlock(point + 2*UP, Block("oak_slab"))

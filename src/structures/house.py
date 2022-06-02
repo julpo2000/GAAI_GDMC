@@ -4,7 +4,7 @@ from glm import ivec2, ivec3
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rotateSize2D
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rectBetween
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRect, placeRectOutline
@@ -75,10 +75,9 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
         door_block_x,
     )
 
-    return Rect(
-        dropY(transform * ivec3(x_offset + 1, 0, 1)),
-        rotateSize2D(size_in_blocks_2D * (BLOCK_LENGTH-1) + 3, transform.rotation)
-    )
+    corner1 = dropY(transform * addY(ivec2(x_offset + 1, 1)))
+    corner2 = dropY(transform * addY(ivec2(x_offset + 1, 1) + size_in_blocks_2D * (BLOCK_LENGTH-1) + 2))
+    return rectBetween(corner1, corner2)
 
 
 def build_default(

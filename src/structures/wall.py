@@ -2,21 +2,22 @@ import random
 from typing import List
 import numpy as np
 from scipy import ndimage, signal
-from glm import ivec2
+from glm import ivec2, ivec3
 
-from agents.world import World
 from mc.util import facingVectorToString
-from mc.vectorUtil import Area, Rect, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
+from mc.vectorUtil import UP, Rect, Transform, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeCuboid
 from mc.worldData import WorldData
 
+from agents.world import World
 from agents.wall import Wall
 
-import models
-from structures.foundation import IndentedFoundation
+from structures.foundation import SolidFoundation
 from structures.util import toRotationTransform, get_random_wood_type
+
+import models
 
 # ==================================================================================================
 # Constants
@@ -24,7 +25,7 @@ from structures.util import toRotationTransform, get_random_wood_type
 
 
 WALL_THICCNESS             = 3  # Half the thickness of the wall, including the center. Must be at least 2.
-WALL_HEIGHT                = 4  # Distance between the wall base and the top of the wall, excluding the parapet
+WALL_HEIGHT                = 5  # Distance between the wall base and the top of the wall, excluding the parapet
 WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
@@ -185,7 +186,8 @@ def build_wall(
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
 
-        if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
+        top_height = int(top_height_map[point_a.x, point_a.y])
+        if top_height < core_heights[i]: continue # There's no wall here.
 
         inner_direction = perpendicular(to_basis_vector(point_a - point_b))
         outside_door_point = point_a + inner_direction * WALL_THICCNESS
@@ -197,20 +199,34 @@ def build_wall(
         elif inner_direction.x < 0: rotation = 3
         else                      : rotation = 0
 
-        tower = models.simple_wall_tower
-        foundation = IndentedFoundation(
-            Block("stone_bricks"),
-            Block(""),
-            "stone_brick_stairs"
-        )
+        tower_size = models.simple_wall_tower_bottom.size
+        tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))
 
-        transform, size = toRotationTransform(Rect(point_a - (dropY(tower.size)-1)/2, dropY(tower.size)), rotation, heightmap[point_a.x, point_a.y])
+        transform, size = toRotationTransform(tower_rect, rotation)
         itf.transform.push(transform)
 
-        tower.build(itf, substitutions=tower_substitutions)
-        foundation.build(itf, world_data, Rect(size=size), -1)
+        base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1
+        top_height  = top_height + WALL_PARAPET_HEIGHT
+        models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
+        models.simple_wall_tower_top.build(itf, Transform(top_height * UP), substitutions=tower_substitutions)
+        # Build rings last, and twice, to get wall block shapes right
+        for _ in range(2):
+            for y in range(base_height + models.simple_wall_tower_bottom.size.y, top_height):
+                models.simple_wall_tower_ring.build(itf, Transform(y * UP), substitutions=tower_substitutions)
+        # Build bottom part a second time, also to get wall shapes right
+        models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
+
+        foundation = SolidFoundation(Block("stone_bricks"))
+        foundation.build(itf, world_data, Rect(size=size), base_height-1)
 
         itf.transform.pop(transform)
+
+        # Always build the flag in the same orientation
+        models.small_flag.build(
+            itf,
+            Transform(addY(tower_rect.offset, top_height + models.simple_wall_tower_top.size.y) + ivec3(2,-1,0,)),
+            {"minecraft:blue_wool": world.city_color + "_wool"}
+        )
 
 
 def tower_substitution(world: World):
