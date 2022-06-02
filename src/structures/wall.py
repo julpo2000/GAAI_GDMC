@@ -25,7 +25,7 @@ import models
 
 
 WALL_THICCNESS             = 3  # Half the thickness of the wall, including the center. Must be at least 2.
-WALL_HEIGHT                = 4  # Distance between the wall base and the top of the wall, excluding the parapet
+WALL_HEIGHT                = 5  # Distance between the wall base and the top of the wall, excluding the parapet
 WALL_PARAPET_HEIGHT        = 1  # Height of the wall's parapet
 WALL_GROUND_PENETRATION    = 2  # Number of blocks the wall penetrates into the ground
 WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the wall height
