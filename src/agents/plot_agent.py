@@ -6,16 +6,14 @@ from operator import itemgetter
 from glm import ivec2
 import numpy as np
 
+from mc.vectorUtil import to_basis_vector, perpendicular
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect
 
-from util.polar_coords import PolarCoords
-from .agent import Agent
-from util.range import Range
-from mc.vectorUtil import to_basis_vector, perpendicular
+import structures.house as house
 
+from .agent import Agent
 from .plot import Plot
-import matplotlib.pyplot as plt
 
 
 class PlotAgent(Agent):
@@ -105,11 +103,18 @@ class PlotAgent(Agent):
                 door_location += i * build_direction
                 break
 
-        if up_space + down_space < self.minimal_house_width or up_space < 1 or down_space < 1:
+        if up_space + down_space < self.minimal_house_width or up_space < 2 or down_space < 2:
             return None, 0
 
         road_direction_length = up_space + down_space + 1
         corner1 = door_location - down_space * road_direction
+
+        # Limit the plot shape to be just right for our standard house, to improve density.
+        # This size is also 1 block away from perfect for the cellular commerce buildings.
+        # Explicitly depending on a specific build here is absolutely terrible, I know.
+        road_direction_crop = (road_direction_length - 2*house.WALL_PROTRUSION - 1) % (house.BLOCK_LENGTH-1)
+        road_direction_length -= road_direction_crop
+        corner1 += road_direction_crop//2 * road_direction
 
         # check how "deep" the house can be in the direction away from the road
         max_build_depth = self.check_availible_plot_size(corner1, road_direction, build_direction,
@@ -122,17 +127,17 @@ class PlotAgent(Agent):
         best_rect = None
         best_evaluation = -math.inf
 
-        for i in range(self.minimal_house_depth, max_build_depth):
+        for build_depth in range(self.minimal_house_depth, max_build_depth):
             # total plot size
-            plot_size = road_direction_length * abs(road_direction) + max_build_depth * abs(build_direction)
+            plot_size = road_direction_length * abs(road_direction) + build_depth * abs(build_direction)
 
             # finding corner with smallest coords so we can define the rect.
             corner_offset = ivec2(0, 0)
 
             if min(build_direction) < 0:
-                corner_offset += (plot_size - 1)*build_direction
+                corner_offset += (plot_size - 1) * build_direction
             if min(road_direction) < 0:
-                corner_offset += up_space*road_direction + down_space * road_direction
+                corner_offset += (plot_size - 1) * road_direction
 
             plot_rect = Rect(corner1 + corner_offset, plot_size)
 
@@ -187,7 +192,7 @@ class PlotAgent(Agent):
 
         slope_score = -sum_of_rect(rect, self.world.world_data.slope_map) * 5 / plot_size
         water_score = -sum_of_rect(rect, self.world.world_data.water_map) * 10 / plot_size
-        size_score = plot_size * 0.001
+        size_score = plot_size * 0.002
         height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(rect) - height)
         # if water_blocks > 0:
         #     # print("plot hit water :( - ", water_blocks)

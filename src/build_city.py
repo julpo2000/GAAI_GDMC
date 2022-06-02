@@ -192,8 +192,11 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             maze = Maze()
             maze.build(itf, plot, world_data)
 
-        if plot.name == "mine_entrance":
-            build_mine_entrance(itf, plot)
+        if plot.name =="mine_entrance":
+            wood_type = random.choice(world_data.wood_types)
+            # make sure the plot gets build into the ground instead of on it
+            plot.height = plot.height-1
+            build_mine_entrance(itf, plot, world, wood_type)
 
         if plot.name == "city_park":
             build_city_park(itf, world_data, world, plot)

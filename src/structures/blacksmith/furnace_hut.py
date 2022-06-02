@@ -23,7 +23,7 @@ class FurnaceHut:
         self.build_roof()
         self.build_furnace()
 
-    
+
     def build_foundation(self):
         area = self.foundation.toArea(0,1)
         placeArea(self.itf, area, self.random_palette())
@@ -46,9 +46,10 @@ class FurnaceHut:
         left_pillar = area.begin + LEFT * (area.size.x-1)
         # Walls
         wall = Block("stone_brick_wall")
-        placeLine(self.itf, begin_pillar, left_pillar, wall)
-        placeLine(self.itf, end_pillar, left_pillar, wall)
-        placeLine(self.itf, end_pillar, forward_pillar, wall)
+        for _ in range(2): # Place twice to get the wall shapes correct
+            placeLine(self.itf, begin_pillar, left_pillar, wall)
+            placeLine(self.itf, end_pillar, left_pillar, wall)
+            placeLine(self.itf, end_pillar, forward_pillar, wall)
         # Pillars
         placeLine(self.itf, begin_pillar, begin_pillar + UP * 2, log)
         placeLine(self.itf, left_pillar, left_pillar + UP * 2, log)

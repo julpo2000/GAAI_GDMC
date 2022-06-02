@@ -12,10 +12,9 @@ class PlotFiller:
 
     def build(self, itf: Interface, rect: Rect, world_data: WorldData):
         self.structures = []
-        # self.floorY = floorY
         self.rect = rect
         self.itf = itf
-        # self.itf.transform.push(Transform(UP * self.floorY))
+        self.world_data = world_data
         palette = self.random_palette()
 
         # change the blocks above to air if they are not already air

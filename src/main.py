@@ -96,9 +96,11 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                critical_importance=True, max_distance_from_road=20),
 
         # general plots on road used for residential, commercial and industry
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-1),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
-        PlotAgent(world, minimal_plot_size=ivec2(10, 10), minimum_eval=-2),
+        # NOTE: 13x13 is the minimum size for a house with interior dimensions greater than 1 in
+        # each axis. To allow houses with interior dimensions of 1, set this to (at least) 9x9.
+        PlotAgent(world, minimal_plot_size=ivec2(13, 13), minimum_eval=-1),
+        PlotAgent(world, minimal_plot_size=ivec2(13, 13), minimum_eval=-2),
+        PlotAgent(world, minimal_plot_size=ivec2(13, 13), minimum_eval=-2),
 
         # wall agent places wall around all the plots built before wall_step
         WallAgent(world, wall_step),
@@ -280,5 +282,5 @@ if __name__ == '__main__':
     profiler.dump_stats(PROFILE_PATH)
 
 
-# /setbuildarea ~ 1 ~ ~300 ~60 ~300
+# /setbuildarea ~ 0 ~ ~300 ~60 ~300
 # snakeviz cprofile/runtime_analysis.prof
