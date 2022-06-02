@@ -103,11 +103,18 @@ class PlotAgent(Agent):
                 door_location += i * build_direction
                 break
 
-        if up_space + down_space < self.minimal_house_width or up_space < 1 or down_space < 1:
+        if up_space + down_space < self.minimal_house_width or up_space < 2 or down_space < 2:
             return None, 0
 
         road_direction_length = up_space + down_space + 1
         corner1 = door_location - down_space * road_direction
+
+        # Limit the plot shape to be just right for our standard house, to improve density.
+        # This size is also 1 block away from perfect for the cellular commerce buildings.
+        # Explicitly depending on a specific build here is absolutely terrible, I know.
+        road_direction_crop = (road_direction_length - 2*house.WALL_PROTRUSION - 1) % (house.BLOCK_LENGTH-1)
+        road_direction_length -= road_direction_crop
+        corner1 += road_direction_crop//2 * road_direction
 
         # check how "deep" the house can be in the direction away from the road
         max_build_depth = self.check_availible_plot_size(corner1, road_direction, build_direction,
