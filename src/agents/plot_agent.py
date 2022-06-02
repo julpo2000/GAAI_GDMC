@@ -6,16 +6,14 @@ from operator import itemgetter
 from glm import ivec2
 import numpy as np
 
+from mc.vectorUtil import to_basis_vector, perpendicular
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect
 
-from util.polar_coords import PolarCoords
-from .agent import Agent
-from util.range import Range
-from mc.vectorUtil import to_basis_vector, perpendicular
+import structures.house as house
 
+from .agent import Agent
 from .plot import Plot
-import matplotlib.pyplot as plt
 
 
 class PlotAgent(Agent):
@@ -130,9 +128,9 @@ class PlotAgent(Agent):
             corner_offset = ivec2(0, 0)
 
             if min(build_direction) < 0:
-                corner_offset += (plot_size - 1)*build_direction
+                corner_offset += (plot_size - 1) * build_direction
             if min(road_direction) < 0:
-                corner_offset += up_space*road_direction + down_space * road_direction
+                corner_offset += (plot_size - 1) * road_direction
 
             plot_rect = Rect(corner1 + corner_offset, plot_size)
 
