@@ -47,12 +47,19 @@ class Model:
                 else:
                     itf.placeBlock(vec, blockToPlace, replace)
 
-        # Place the late blocks, twice
+        # Place the late blocks, thrice.
+        # Yes, placing them three time is really necessary. Wall-type blocks require it.
         for late_block_info in late_blocks:
             itf.placeBlock(
                 late_block_info.position,
                 late_block_info.block,
                 replace
+            )
+        for late_block_info in late_blocks[::-1]:
+            itf.placeBlock(
+                late_block_info.position,
+                late_block_info.block,
+                (None if replace is None else to_namespaced_id(late_block_info.block.name))
             )
         for late_block_info in late_blocks:
             itf.placeBlock(
