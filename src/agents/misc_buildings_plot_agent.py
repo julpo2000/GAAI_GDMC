@@ -1,3 +1,4 @@
+from typing import Optional
 import math
 import random
 from copy import deepcopy
@@ -6,9 +7,11 @@ from glm import ivec2
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-from agents.wall_agent import WALL_REQUIRED_PLOT_MARGIN
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
+from mc.vectorUtil import Rect, sum_of_rect, find_rectangles_in_array
+
+from agents.wall_agent import WALL_REQUIRED_PLOT_MARGIN
+
 from .agent import Agent
 from .plot import Plot
 
@@ -99,7 +102,7 @@ class MiscBuildingsPlotAgent(Agent):
 
         # no possible placements for this rect size with these requirements
         if len(self.possible_rects) < 1:
-            print("no spots for ", self.plot_name, " left")
+            print(f"no spots for {self.plot_name} left")
             return
 
         # try 100 times to find a good plot
@@ -111,7 +114,7 @@ class MiscBuildingsPlotAgent(Agent):
                     options.append((new_plot, evaluation))
         else:
             # trying all rects...
-            print("trying all ", len(self.possible_rects), " possible rects to build ", self.plot_name)
+            print(f"trying all {len(self.possible_rects)} possible rects to build {self.plot_name}")
             options = []
             i = 0
             for rect in self.possible_rects:
@@ -124,14 +127,14 @@ class MiscBuildingsPlotAgent(Agent):
 
         # no plot was found
         if len(options) == 0:
-            print("was unable to find new", self.plot_name, "plot")
+            print(f"was unable to find new {self.plot_name} plot")
             return
 
         # only use the best found plot, eval is done based on slope_score or with custom_eval_func
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         self.commit_plot(best_plot)
 
-    def find_plot(self, rect=None):
+    def find_plot(self, rect: Optional[Rect] = None):
         # evaluate random plot
         if rect is None:
             rect = random.choice(self.possible_rects)
@@ -151,12 +154,12 @@ class MiscBuildingsPlotAgent(Agent):
         height = self.world.world_data.get_average_height_in_rect(rect)
         return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name=self.plot_name, critical=self.critical_importance), evaluation
 
-    def commit_plot(self, new_plot):
+    def commit_plot(self, new_plot: Plot):
         # adds plot to the World plot list and map, basically adding it to the current blueprint
         # this can still be removed later
         self.world.add_misc_plot(new_plot, bulldoze=self.critical_importance)
 
-    def slope_eval_location(self, rect):
+    def slope_eval_location(self, rect: Rect):
         # preference to be on flat terrain
         flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
         return flatness_score
