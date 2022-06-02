@@ -127,9 +127,9 @@ class PlotAgent(Agent):
         best_rect = None
         best_evaluation = -math.inf
 
-        for i in range(self.minimal_house_depth, max_build_depth):
+        for build_depth in range(self.minimal_house_depth, max_build_depth):
             # total plot size
-            plot_size = road_direction_length * abs(road_direction) + max_build_depth * abs(build_direction)
+            plot_size = road_direction_length * abs(road_direction) + build_depth * abs(build_direction)
 
             # finding corner with smallest coords so we can define the rect.
             corner_offset = ivec2(0, 0)
@@ -192,7 +192,7 @@ class PlotAgent(Agent):
 
         slope_score = -sum_of_rect(rect, self.world.world_data.slope_map) * 5 / plot_size
         water_score = -sum_of_rect(rect, self.world.world_data.water_map) * 10 / plot_size
-        size_score = plot_size * 0.001
+        size_score = plot_size * 0.002
         height_score = - 0.5 * abs(self.world.world_data.get_average_height_in_rect(rect) - height)
         # if water_blocks > 0:
         #     # print("plot hit water :( - ", water_blocks)
