@@ -14,7 +14,7 @@ from mc.worldData import WorldData
 from agents.world import World
 from agents.wall import Wall
 
-from structures.foundation import IndentedFoundation
+from structures.foundation import SolidFoundation
 from structures.util import toRotationTransform, get_random_wood_type
 
 import models
@@ -212,11 +212,7 @@ def build_wall(
             models.simple_wall_tower_ring.build(itf, Transform(y * UP), substitutions=tower_substitutions)
         models.simple_wall_tower_top.build(itf, Transform(top_height * UP), substitutions=tower_substitutions)
 
-        foundation = IndentedFoundation(
-            Block("stone_bricks"),
-            Block(""),
-            "stone_brick_stairs"
-        )
+        foundation = SolidFoundation(Block("stone_bricks"))
         foundation.build(itf, world_data, Rect(size=size), base_height-1)
 
         itf.transform.pop(transform)
