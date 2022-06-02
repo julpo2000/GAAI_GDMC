@@ -184,6 +184,10 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             placeRect(itf, plot.rect, y=plot.height + 3, block=Block("purple_wool"))
 
         if plot.name =="mine_entrance":
-            build_mine_entrance(itf, plot)
+            wood_type = random.choice(world_data.wood_types)
+            # make sure the plot gets build into the ground instead of on it
+            plot.height = plot.height-1
+            
+            build_mine_entrance(itf, plot, world, wood_type)
 
     build_farm_borders(itf, world_data, world)
