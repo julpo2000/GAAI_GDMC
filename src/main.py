@@ -9,10 +9,6 @@ import pstats
 
 from glm import ivec2
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, church_eval, place_close_to_own_kind_eval, \
-    extra_lantern_eval
-from agents.wall_agent import WallAgent, best_wall_step
-from structures.church import Church
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -21,6 +17,8 @@ from mc.interface import Interface, getBuildArea
 from mc.geometry import placeRectOutline
 from mc.worldData import WorldData
 
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
+from agents.wall_agent import WallAgent, best_wall_step
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot_agent import PlotAgent
 from agents.road_special_agent import RoadSpecialAgent
@@ -35,6 +33,8 @@ from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
 from agents.road_connector_agent import RoadConnectorAgent
+
+from structures.church import Church
 
 from build_city import build_city
 from prepare_build_area import remove_surface_lava
@@ -92,8 +92,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Church().size(), plot_name="church", start_step=wall_step,
-                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15, custom_eval_func=church_eval,
-                               critical_importance=True, max_distance_from_road=8),
+                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15,
+                               critical_importance=True, max_distance_from_road=5),
 
         # general plots on road used for residential, commercial and industry
         # NOTE: 13x13 is the minimum size for a house with interior dimensions greater than 1 in

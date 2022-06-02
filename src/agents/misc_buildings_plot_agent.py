@@ -8,7 +8,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation
 
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect, sum_of_rect, find_rectangles_in_array
+from mc.vectorUtil import Rect, rect_slice, sum_of_rect, find_rectangles_in_array
 
 from agents.wall_agent import WALL_REQUIRED_PLOT_MARGIN
 
@@ -65,7 +65,8 @@ class MiscBuildingsPlotAgent(Agent):
         if self.critical_importance:
             self.non_buildable_area.map -= self.world.plot_map.map
 
-        # only build around roads (also saves a lot of time on large maps)
+        # Only build around roads (also saves a lot of time on large maps)
+        # This check is rather coarse for non-square plots. We do a finer-grained test later on.
         area_to_check = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road + max(self.exact_plot_size))
 
         # either build on land only or on water only
@@ -105,11 +106,14 @@ class MiscBuildingsPlotAgent(Agent):
             print(f"no spots for {self.plot_name} left")
             return
 
+        # Create map used for the fine-grained road closeness test
+        close_to_road_map = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road)
+
         # try 100 times to find a good plot
         if not self.critical_importance:
             options = []
             for i in range(100):
-                new_plot, evaluation = self.find_plot()
+                new_plot, evaluation = self.find_plot(close_to_road_map)
                 if new_plot:
                     options.append((new_plot, evaluation))
         else:
@@ -121,7 +125,7 @@ class MiscBuildingsPlotAgent(Agent):
                 i += 1
                 if i % 2500 == 0:
                     print(i)
-                new_plot, evaluation = self.find_plot(rect=rect)
+                new_plot, evaluation = self.find_plot(close_to_road_map, rect=rect)
                 if new_plot:
                     options.append((new_plot, evaluation))
 
@@ -134,10 +138,14 @@ class MiscBuildingsPlotAgent(Agent):
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         self.commit_plot(best_plot)
 
-    def find_plot(self, rect: Optional[Rect] = None):
+    def find_plot(self, close_to_road_map: np.ndarray, rect: Optional[Rect] = None):
         # evaluate random plot
         if rect is None:
             rect = random.choice(self.possible_rects)
+
+        # Fine-grained test for closeness to a road
+        if np.sum(rect_slice(close_to_road_map, rect)) == 0:
+            return None, None
 
         evaluation = self.slope_eval_location(rect)
         if evaluation < self.min_slope_eval:
