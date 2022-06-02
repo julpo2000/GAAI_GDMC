@@ -66,6 +66,8 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
     )
 
     height_in_blocks = random.randrange(1, min(size_in_blocks_2D.x, size_in_blocks_2D.y)+1)
+    if height_in_blocks == 3 and random.getrandbits(1):
+        height_in_blocks = 2 # Reduce the chance of a 3-high house
 
     build_default(
         itf,
