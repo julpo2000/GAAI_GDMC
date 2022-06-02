@@ -265,5 +265,5 @@ if __name__ == '__main__':
     profiler.dump_stats(PROFILE_PATH)
 
 
-# /setbuildarea ~ 1 ~ ~300 ~60 ~300
+# /setbuildarea ~ 0 ~ ~300 ~60 ~300
 # snakeviz cprofile/runtime_analysis.prof
