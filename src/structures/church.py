@@ -136,11 +136,6 @@ class Church:
                     church_podium.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
 
 
-    def size(self):
-        # Arthur NOTE: idk why it's 3 blocks shorter in the Y-axis
-        return (ivec2(self.map.shape[0], self.map.shape[1]) - 4) * (self.model_size + 1) - 1 - ivec2(0,3)
-
-
     def build(self, itf: Interface, plot: Plot, world_data):
         self.itf = itf
         self.generate_substitutions(world_data)

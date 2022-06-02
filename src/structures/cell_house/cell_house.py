@@ -12,6 +12,15 @@ import cv2
 from mc.block import Block
 import numpy as np
 from gdpc.lookup import COLORS
+from math import ceil
+from structures.cell_house.cell_kernels import *
+from structures.cell_house.cell_simulator import *
+import os
+from glm import ivec2, ivec3
+from mc.interface import Interface, getBuildArea
+from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+import cv2
+from mc.block import Block
 
 
 class CellHouse:
@@ -43,7 +52,7 @@ class CellHouse:
         color = random.choice(COLORS[1:])
         self.block_dict = {
             1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
-            0 : Block(["air"]),
+            # 0 : Block(["air"]),
             4 : Block("glass"),
             5 : Block(f"{wood}_door"),
             6 : Block(f"{wood}_slab", otherData="type=bottom"),
@@ -60,10 +69,12 @@ class CellHouse:
         for point in rect.inner:
             block_int = map[point.x,point.y]
 
-            if block_int == 11 or block_int == 13 or block_int == 15:
+            if block_int == 0 or block_int == 11 or block_int == 13 or block_int == 15:
                 continue
 
             block = self.block_dict[block_int]
+            for y in range(height):
+                itf.placeBlock(ivec3(point.x,y,point.y), Block("air"))
 
             if block_int == 4:
                 stone = self.block_dict[1]
