@@ -37,9 +37,8 @@ def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
 
 
 def church_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    road_point = self.world.find_closest_road_point(rect.middle)
-    distance1 = min([l1Distance(road_point, point) for point in rect.corners])
-    if distance1 > 15:
+    distance1 = min([l1Distance(self.world.find_closest_road_point(corner), corner) for corner in rect.corners])
+    if distance1 > 8:
         return -math.inf
 
     return self.slope_eval_location(rect)
