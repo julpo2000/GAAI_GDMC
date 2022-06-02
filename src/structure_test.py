@@ -19,6 +19,7 @@ from structures.furniture.random_generators import random_wood_type
 from structures.furniture.shelf import Shelf
 from structures.furniture.table import Table
 from structures.furniture.workbench import Workbench
+from structures.maze import Maze
 from structures.sawmill.binded_logs import BindedLogs
 from structures.sawmill.saw import Saw
 from structures.sawmill.sawmill import Sawmill
@@ -34,10 +35,14 @@ def main():
     world_data.wood_types.append("spruce")
     print(f"Build area: {build_rect}")
     itf = Interface()
-    floorY = 40 # For superflat
+    floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_church(world_data, itf)
+    test_maze(world_data, itf)
+
+def test_maze(world_data, itf):
+    struct = Maze()
+    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""), world_data)
 
 def test_church(world_data, itf):
     struct = Church()

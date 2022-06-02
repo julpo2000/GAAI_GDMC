@@ -130,6 +130,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
 
+        # maze
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 15), plot_name="maze", start_step=wall_step,
+                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=20),
+
         # smaller decorative pieces
         # todo change to normal numbers
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step,

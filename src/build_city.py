@@ -17,6 +17,7 @@ from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
 from structures.church import Church
+from structures.maze import Maze
 from structures.build_road import build_road_piece, build_bridge
 from structures.cell_house.cell_house import CellHouse
 from structures.extra_lantern import build_extra_lantern
@@ -186,6 +187,10 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "church":
             church = Church()
             church.build(itf, plot, world_data)
+
+        if plot.name == "maze":
+            maze = Maze()
+            maze.build(itf, plot, world_data)
 
         if plot.name == "mine_entrance":
             build_mine_entrance(itf, plot)

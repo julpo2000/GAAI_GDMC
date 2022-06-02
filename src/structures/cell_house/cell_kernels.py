@@ -83,6 +83,32 @@ class CellKernel:
             return self.placement
         return None
 
+class MazeCarver1(CellKernel):
+    kernel: np.ndarray = np.array([
+        [9,1,9],
+        [0,0,0],
+        [9,0,9],
+    ])
+    placement: int = 4
+    places_once: bool = True
+
+class MazeCarver2(CellKernel):
+    kernel: np.ndarray = np.array([
+        [0,4,0],
+        [0,0,0],
+        [9,9,9],
+    ])
+    placement: int = 1
+    places_once: bool = False
+
+class MazeEntry(CellKernel):
+    kernel: np.ndarray = np.array([
+        [9,1,9],
+        [0,0,0],
+        [0,0,0],
+    ])
+    placement: int = 1
+    places_once: bool = True
 
 class ShapeExtender(CellKernel):
     kernel: np.ndarray = np.array([
