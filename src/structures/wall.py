@@ -208,9 +208,13 @@ def build_wall(
         base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1
         top_height  = top_height + WALL_PARAPET_HEIGHT
         models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
-        for y in range(base_height + models.simple_wall_tower_bottom.size.y, top_height):
-            models.simple_wall_tower_ring.build(itf, Transform(y * UP), substitutions=tower_substitutions)
         models.simple_wall_tower_top.build(itf, Transform(top_height * UP), substitutions=tower_substitutions)
+        # Build rings last, and twice, to get wall block shapes right
+        for _ in range(2):
+            for y in range(base_height + models.simple_wall_tower_bottom.size.y, top_height):
+                models.simple_wall_tower_ring.build(itf, Transform(y * UP), substitutions=tower_substitutions)
+        # Build bottom part a second time, also to get wall shapes right
+        models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
 
         foundation = SolidFoundation(Block("stone_bricks"))
         foundation.build(itf, world_data, Rect(size=size), base_height-1)
