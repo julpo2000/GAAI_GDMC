@@ -140,11 +140,19 @@ class Church:
     def build(self, itf: Interface, plot: Plot, world_data):
         self.itf = itf
         self.generate_substitutions(world_data)
+
+        # Build foundation
+        # TODO: it could look better at points where hills were removed
+        foundation = SolidFoundation(Block(self.substitute["minecraft:stone_bricks"]), always_penetrate=True)
+        foundation.build(itf, world_data, plot.rect, plot.height-1)
+
+        # Build church
         transform, size, _ = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
         assert size == self.size(), f"The church got assigned a plot of size {size} while it should be {self.size()}"
         transform @= Transform((self.model_size * -self.pad + 1) * XZ)
         self.itf.transform.push(transform)
         t = copy.deepcopy(itf.transform)
+
         self.build_floor()
         while np.sum(self.map) > 0:
             for point in self.map_rect.eroded().inner:
@@ -161,11 +169,6 @@ class Church:
 
         itf.transform = t
         itf.transform.pop(transform)
-
-        # Build foundation
-        # TODO: it could look better at points where hills were removed
-        foundation = SolidFoundation(Block(self.substitute["minecraft:stone_bricks"]), always_penetrate=True)
-        foundation.build(itf, world_data, plot.rect, plot.height-1)
 
 
     def build_side_roof_walls(self, point, neighbor_info, neighbor_heights):
