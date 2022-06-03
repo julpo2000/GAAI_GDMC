@@ -15,7 +15,7 @@ from mc.vectorUtil import UP, XYZ, LEFT, XZ, Area, Rect, Transform, addY, flipXA
 from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
 from gdpc.lookup import COLORS
-from structures.util import get_random_wood_type
+from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.util import toFittingRotationCenterTransform
 
 
@@ -139,9 +139,8 @@ class Church:
     def build(self, itf: Interface, plot: Plot, world_data):
         self.itf = itf
         self.generate_substitutions(world_data)
-        # TODO: This transform not perfect, ideally we'd rotate towards a road as well. But it does
-        # fit neatly into its plot now :)
-        transform = toFittingRotationCenterTransform(plot.rect, self.size(), plot.height)
+        transform, size, _ = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
+        assert size == self.size(), f"The church got assigned a plot of size {size} while it should be {self.size()}"
         transform @= Transform((self.model_size * -self.pad + 1) * XZ)
         self.itf.transform.push(transform)
         t = copy.deepcopy(itf.transform)

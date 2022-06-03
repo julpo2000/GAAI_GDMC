@@ -21,12 +21,17 @@ class MiscBuildingsPlotAgent(Agent):
                  inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False,
                  max_buildings: int = math.inf, road_horizontal_only: bool = False, road_vertical_only: bool = False,
                  flat_only: bool = False, min_slope_eval: float = -math.inf,
-                 custom_eval_func=None, critical_importance=False, max_distance_from_road: int = 100):
+                 custom_eval_func=None, critical_importance=False, max_distance_from_road: int = 100,
+                 doorX: Optional[int] = None, doorY: Optional[int] = None):
+        assert doorX is None or doorY is None, "Cannot specify both doorX and doorY"
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
         self.possible_rects = []
 
         self.exact_plot_size = exact_plot_size
+        self.doorX = doorX
+        self.doorY = doorY
+
         self.plot_name = plot_name
 
         self.wall_step  = wall_step
@@ -112,25 +117,31 @@ class MiscBuildingsPlotAgent(Agent):
         # Create map used for the fine-grained road closeness test
         close_to_road_map = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road).astype(int)
 
-        # try 100 times to find a good plot
-        if not self.critical_importance:
-            options = []
-            for i in range(100):
-                new_plot, evaluation = self.find_plot(close_to_road_map)
-                if new_plot:
-                    options.append((new_plot, evaluation))
-        else:
-            # trying all rects...
-            print(f"trying all {len(self.possible_rects)} possible rects to build {self.plot_name}")
-            options = []
-            i = 0
-            for rect in self.possible_rects:
-                i += 1
-                if i % 2500 == 0:
-                    print(i)
-                new_plot, evaluation = self.find_plot(close_to_road_map, rect=rect)
-                if new_plot:
-                    options.append((new_plot, evaluation))
+        # Try to find a good plot
+        options = []
+        door_offsets = [None]
+        if self.doorX is not None:
+            door_offsets = [ivec2(self.doorX, 0), ivec2(self.doorX, self.exact_plot_size.y-1)]
+        elif self.doorY is not None:
+            door_offsets = [ivec2(0, self.doorY), ivec2(self.exact_plot_size.x-1, self.doorY)]
+        for door_offset in door_offsets:
+            if not self.critical_importance:
+                # try 100 times
+                for i in range(100):
+                    new_plot, evaluation = self.find_plot(close_to_road_map, door_offset=door_offset)
+                    if new_plot:
+                        options.append((new_plot, evaluation))
+            else:
+                # trying all rects...
+                print(f"trying all {len(self.possible_rects)} possible rects to build {self.plot_name}")
+                i = 0
+                for rect in self.possible_rects:
+                    i += 1
+                    if i % 2500 == 0:
+                        print(i)
+                    new_plot, evaluation = self.find_plot(close_to_road_map, rect=rect, door_offset=door_offset)
+                    if new_plot:
+                        options.append((new_plot, evaluation))
 
         # no plot was found
         if len(options) == 0:
@@ -141,15 +152,23 @@ class MiscBuildingsPlotAgent(Agent):
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         self.commit_plot(best_plot)
 
-    def find_plot(self, close_to_road_map: np.ndarray, rect: Optional[Rect] = None):
+    def find_plot(self, close_to_road_map: np.ndarray, rect: Optional[Rect] = None, door_offset: Optional[ivec2] = None):
         # evaluate random plot
         if rect is None:
             rect = random.choice(self.possible_rects)
 
+        door_vec = None
+        if door_offset is not None:
+            # Account for transposed rects
+            real_door_offset: ivec2 = door_offset if rect.size.x == self.exact_plot_size.x else door_offset.yx
+            door_vec = rect.offset + real_door_offset
+
         # Fine-grained test for closeness to a road
-        if np.sum(rect_slice(close_to_road_map, rect)) == 0:
+        test_rect = Rect(door_vec, ivec2(1,1)) if door_vec is not None else rect
+        if np.sum(rect_slice(close_to_road_map, test_rect)) == 0:
             return None, None
 
+        # Horiontal/vertical to road test
         if self.horizontal_only and not self.world.is_rect_horizontal_to_road(rect): return None, None
         if self.vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
@@ -166,7 +185,7 @@ class MiscBuildingsPlotAgent(Agent):
                 return None, None
 
         height = self.world.world_data.get_average_height_in_rect(rect)
-        return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name=self.plot_name, critical=self.critical_importance), evaluation
+        return Plot(rect, door=door_vec, road_id=None, height=height, road_edge=None, name=self.plot_name, critical=self.critical_importance), evaluation
 
     def commit_plot(self, new_plot: Plot):
         # adds plot to the World plot list and map, basically adding it to the current blueprint
