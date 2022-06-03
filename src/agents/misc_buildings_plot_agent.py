@@ -172,6 +172,7 @@ class MiscBuildingsPlotAgent(Agent):
         if self.horizontal_only and not self.world.is_rect_horizontal_to_road(rect): return None, None
         if self.vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
+        # TODO: make eval consider closeness of height at door position to average height
         evaluation = self.slope_eval_location(rect)
         if evaluation < self.min_slope_eval:
             return None, None
@@ -184,7 +185,10 @@ class MiscBuildingsPlotAgent(Agent):
             if evaluation == -math.inf:
                 return None, None
 
-        height = self.world.world_data.get_average_height_in_rect(rect)
+        if door_vec is not None:
+            height = self.world.world_data.heightmap[door_vec.x, door_vec.y]
+        else:
+            height = self.world.world_data.get_average_height_in_rect(rect)
         return Plot(rect, door=door_vec, road_id=None, height=height, road_edge=None, name=self.plot_name, critical=self.critical_importance), evaluation
 
     def commit_plot(self, new_plot: Plot):
