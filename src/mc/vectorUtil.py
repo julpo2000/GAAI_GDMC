@@ -513,8 +513,42 @@ def point_dist_to_non_zero(point: ivec2, array):
     return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
 
 
-def find_rectangles_in_array(array: np.array, exact_size: ivec2):
-    # expects array of 0's and 1's. returns list of Rects for which the array contain all 1's
+def find_point_closest_to_rect(rect: Rect, point_array: np.ndarray):
+    """ Returns the point from [point_array] closest to [rect] and the point of [rect] it is
+        closest to, according to the L1 distance """
+
+    assert point_array.shape[1] == 2, "point_array should be a list of 2-dimensional points"
+
+    # This can surely be simplified
+    d1 = np.array([rect.begin.x, rect.begin.y]) - point_array
+    d2 = point_array - np.array([rect.end.x - 1, rect.end.y - 1])
+    d = np.maximum(0, np.maximum(d1, d2))
+    distances = np.sum(d, axis=1)
+    index = np.argmin(distances)
+    closest_road_point = point_array[index]
+    side_sign = 2 * (closest_road_point >= [rect.end.x, rect.end.y]) - 1
+    rect_point = closest_road_point - side_sign * d[index]
+    return ivec2(closest_road_point[0], closest_road_point[1]), ivec2(rect_point[0], rect_point[1])
+
+
+def is_rect_horizontal_to_points(rect: Rect, point_array: np.ndarray):
+    """ Returns whether [rect] is oriented horizontally with respect to the point from [point_array]
+        that is closest to it. Always returns True for square rects. """
+    if rect.size.x == rect.size.y: return True
+    closest_point, rect_point = find_point_closest_to_rect(rect, point_array)
+    direction = to_basis_vector(closest_point - rect_point)
+    return bool(direction[0]) ^ bool(rect.size.x > rect.size.y)
+
+
+def is_rect_vertical_to_points(rect: Rect, point_array: np.ndarray):
+    """ Returns whether [rect] is oriented vertically with respect to the point from [point_array]
+        that is closest to it. Always returns True for square rects. """
+    if rect.size.x == rect.size.y: return True
+    return not is_rect_horizontal_to_points(rect, point_array)
+
+
+def find_rectangles_in_array(array: np.ndarray, exact_size: ivec2):
+    """ Expects array of 0's and 1's. Returns list of Rects for which the array contain all 1's """
     kernel = np.ones(exact_size)
     offset = [math.ceil(exact_size.x / 2) - 1, math.ceil(exact_size.y / 2) - 1]
     output = ndimage.convolve(array, kernel, mode="constant", cval=0, origin=offset)

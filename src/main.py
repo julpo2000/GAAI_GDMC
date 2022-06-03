@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-import random
 from typing import List
-import os
+import random
 import time
+import os
 import argparse
 import cProfile
-import pstats
 
 from glm import ivec2
 
@@ -17,7 +16,7 @@ from mc.interface import Interface, getBuildArea
 from mc.geometry import placeRectOutline
 from mc.worldData import WorldData
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
+from agents.custom_plot_evals import ensure_vertical_eval, watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot_agent import PlotAgent
@@ -28,10 +27,9 @@ from agents.agent import Agent
 from agents.agent_simulator import AgentSimulator
 from agents.commerce_agent import CommerceAgent
 from agents.entertainment_agent import EntertainmentAgent
-from agents.farm_agent import FarmAgent
 from agents.industry_agent import IndustryAgent
 from agents.residential_agent import ResidentialAgent
-from agents.road_splitter_agent import RoadSplitterAgent, RoadExtenderAgent
+from agents.road_splitter_agent import RoadSplitterAgent
 from agents.road_connector_agent import RoadConnectorAgent
 
 from structures.church import Church
@@ -92,7 +90,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Church().size(), plot_name="church", start_step=wall_step,
-                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15,
+                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15, custom_eval_func=ensure_vertical_eval,
                                critical_importance=True, max_distance_from_road=2),
 
         # general plots on road used for residential, commercial and industry
