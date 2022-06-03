@@ -43,8 +43,14 @@ def best_wall_step(world_rect: Rect):
     """ Returns the step at which the wall should be built, given [world_rect]. """
     # Scale linearly with the sum of the world rect dimensions. Not sure if that makes sense tbh.
     size_sum = world_rect.size.x + world_rect.size.y
-    # Line through the (size_sum, wall_step) points (256+256, 5) and (500+500, 15)
-    return max(4, int(math.ceil(0.0204917*size_sum - 5.4918)))
+
+    # Straight line through two reference points
+    MIN         = 4
+    REF_POINT_1 = ivec2(256+256,  6)
+    REF_POINT_2 = ivec2(512+512, 20)
+
+    DIFFERENCE = REF_POINT_2 - REF_POINT_1
+    return max(MIN, int(round(REF_POINT_1.y + (size_sum - REF_POINT_1.x) * DIFFERENCE.y / DIFFERENCE.x)))
 
 
 class WallAgent(Agent):

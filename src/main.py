@@ -8,6 +8,7 @@ import cProfile
 
 from glm import ivec2
 
+from util.util import eprint
 from util.range import Range
 
 from mc.vectorUtil import Transform, addY, Rect
@@ -78,12 +79,13 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     road_length = Range(20, 30)
     min_road_eval = -1
     wall_step = best_wall_step(build_rect)
+    eprint(f"Will build wall at step {wall_step}")
 
     agents: List[Agent] = [
         # road agents
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        RoadSpecialAgent(world, wall_step, extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
+        RoadSpecialAgent(world, min(10, wall_step), extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
@@ -114,25 +116,25 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=5, water_only=True, max_buildings=1, max_distance_from_road=200),
 
         # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="vineyard", start_step=wall_step + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="vineyard", start_step=wall_step + 16,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 20), plot_name="wheat_farm", start_step=wall_step + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 20), plot_name="wheat_farm", start_step=wall_step + 16,
                                every_n_steps=2, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=wall_step + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="wheat_farm", start_step=wall_step + 16,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="potato_farm", start_step=wall_step + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(20, 10), plot_name="potato_farm", start_step=wall_step + 16,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(10, 10), plot_name="beetroot_farm", start_step=wall_step + 20,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(10, 10), plot_name="beetroot_farm", start_step=wall_step + 16,
                                every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1,
                                custom_eval_func=place_close_to_own_kind_eval),
 
         # maze
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 15), plot_name="maze", start_step=wall_step,
-                               every_n_steps=3, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=20),
+        MiscBuildingsPlotAgent(world, wall_step + 2, exact_plot_size=ivec2(15, 15), plot_name="maze", start_step=wall_step,
+                               every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=20),
 
         # smaller decorative pieces
         # todo change to normal numbers
@@ -145,7 +147,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=5, inside_wall_only=True, outside_wall_only=False, flat_only=True,
                                max_buildings=3, max_distance_from_road=4),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
-                               start_step=wall_step + 10, every_n_steps=1, custom_eval_func=decorative_tree_eval,
+                               start_step=wall_step + 5, every_n_steps=1, custom_eval_func=decorative_tree_eval,
                                max_distance_from_road=10),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 10), plot_name="city_park",
                                start_step=wall_step + 1, every_n_steps=2, inside_wall_only=True, min_slope_eval=-0.1,
