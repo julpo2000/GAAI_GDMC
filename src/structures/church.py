@@ -15,6 +15,7 @@ from mc.vectorUtil import UP, XYZ, LEFT, XZ, Area, Rect, Transform, addY, flipXA
 from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
 from gdpc.lookup import COLORS
+from structures.foundation import SolidFoundation
 from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.util import toFittingRotationCenterTransform
 
@@ -160,6 +161,12 @@ class Church:
 
         itf.transform = t
         itf.transform.pop(transform)
+
+        # Build foundation
+        # TODO: it could look better at points where hills were removed
+        foundation = SolidFoundation(Block(self.substitute["minecraft:stone_bricks"]), always_penetrate=True)
+        foundation.build(itf, world_data, plot.rect, plot.height-1)
+
 
     def build_side_roof_walls(self, point, neighbor_info, neighbor_heights):
         model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
