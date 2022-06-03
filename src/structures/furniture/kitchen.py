@@ -1,5 +1,3 @@
-# Vincent Prins, s1935763
-
 import numpy as np
 from mc.geometry import placeCheckeredArea
 from mc.vectorUtil import *

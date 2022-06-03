@@ -1,5 +1,3 @@
-# Vincent Prins, s1935763
-
 from mc.block import Block
 import numpy as np
 

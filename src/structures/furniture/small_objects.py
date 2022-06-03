@@ -1,5 +1,3 @@
-# Vincent Prins, s1935763
-
 from glm import ivec3
 from mc.interface import Interface, run_command
 from mc.vectorUtil import UP

@@ -1,5 +1,3 @@
-# Vincent Prins, s1935763
-
 import numpy as np
 from mc.geometry import placeArea
 from mc.vectorUtil import *
