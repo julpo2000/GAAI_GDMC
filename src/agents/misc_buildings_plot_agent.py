@@ -107,7 +107,7 @@ class MiscBuildingsPlotAgent(Agent):
             return
 
         # Create map used for the fine-grained road closeness test
-        close_to_road_map = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road)
+        close_to_road_map = binary_dilation(self.world.road_map.map, iterations=self.max_distance_from_road).astype(int)
 
         # try 100 times to find a good plot
         if not self.critical_importance:

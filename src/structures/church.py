@@ -51,10 +51,10 @@ class Church:
         #     # [14, 11, 14, 3 , 3 , 3 , 3 , 3 , 3 , 3 , 13, 9 , 13, 3 , 3 , 3 , 3 , 3 , 3 , 3 , 3 , 3 , 0 , 0 , 0],
         #     # [11, 17, 11, 5 , 5 , 5 , 5 , 5 , 5 , 5 , 9 , 9 , 9 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 3 , 0 , 0],
         #     # [14, 11, 14, 6 , 6 , 6 , 6 , 6 , 6 , 6 , 9 , 9 , 9 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 5 , 3 , 0],
-        #     # [9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 8 , 7 , 6 , 5 , 3], 
-        #     # [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 17, 10, 10, 10, 10, 10, 10, 10, 10, 9 , 8 , 6 , 5 , 3], 
-        #     # [11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 17, 23, 17, 11, 11, 11, 11, 11, 11, 11, 10, 9 , 6 , 5 , 3], 
-        #     # [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 17, 10, 10, 10, 10, 10, 10, 10, 10, 9 , 8 , 6 , 5 , 3], 
+        #     # [9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 8 , 7 , 6 , 5 , 3],
+        #     # [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 17, 10, 10, 10, 10, 10, 10, 10, 10, 9 , 8 , 6 , 5 , 3],
+        #     # [11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 17, 23, 17, 11, 11, 11, 11, 11, 11, 11, 10, 9 , 6 , 5 , 3],
+        #     # [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 17, 10, 10, 10, 10, 10, 10, 10, 10, 9 , 8 , 6 , 5 , 3],
         #     # [9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 9 , 9 , 9 , 9 , 10, 9 , 9 , 9 , 10, 9 , 8 , 7 , 6 , 5 , 3],
         #     # [14, 11, 14, 6 , 6 , 6 , 6 , 6 , 6 , 6 , 9 , 9 , 9 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 6 , 5 , 3 , 0],
         #     # [11, 17, 11, 5 , 5 , 5 , 5 , 5 , 5 , 5 , 9 , 9 , 9 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 5 , 3 , 0 , 0],
@@ -114,11 +114,11 @@ class Church:
             "minecraft:stripped_spruce_log": [f"stripped_{self.wood}_log"],
             "minecraft:lantern": ["lantern", "soul_lantern"],
         }
-        
+
 
     def size(self):
         # Arthur NOTE: idk why it's 3 blocks shorter in the Y-axis
-        return (ivec2(self.map.shape[0], self.map.shape[1]) - 4) * (self.model_size + 1) - 1 - ivec2(0,3)
+        return (ivec2(self.map.shape[0], self.map.shape[1]) - 2*self.pad) * (self.model_size + 1) - 1 - ivec2(0,3)
 
 
     def build_floor(self):
@@ -287,9 +287,9 @@ class Church:
         # Center roof with uneven size is a top roof
         if point.x == self.center and self.map.shape[0] % 2 == 1:
             return False
-        
+
         n = self.get_neighbors(point)
-        
+
         # special case of even numbered size churches with a side roof as top roof
         for cardinal in [Cardinal.NORTH, Cardinal.SOUTH]:
             n_of_n = self.get_neighbors(point + cardinal_vec[cardinal])[cardinal]
@@ -312,8 +312,8 @@ class Church:
                 return True
             # elif self.is_side_roof(point + cardinal_vec[Cardinal.WEST]):
             #     return True
-        
-        
+
+
         return False
 
         # return abs(n[Cardinal.NORTH] - n[Cardinal.SOUTH]) == 2
@@ -344,7 +344,7 @@ class Church:
                         scaled = flipXAreaTransform(model_area)
                         t = t @ scaled
                     church_roof_side_arch.build(self.itf, t, self.substitute)
-                    
+
 
 
     def next_floor(self):
