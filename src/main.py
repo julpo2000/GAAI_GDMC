@@ -46,8 +46,8 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 
 PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
 
-SIMULATION_STEPS_BLUEPRINT_DEFAULT = 50
-SIMULATION_STEPS_STRUCTURE         = 50
+SIMULATION_STEPS_BLUEPRINT_DEFAULT = 60
+SIMULATION_STEPS_STRUCTURE         = 60
 
 
 ####################################################################################################
