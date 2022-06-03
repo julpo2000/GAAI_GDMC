@@ -19,7 +19,8 @@ from .plot import Plot
 class MiscBuildingsPlotAgent(Agent):
     def __init__(self, world, wall_step: int, exact_plot_size: ivec2, plot_name: str, start_step: int, every_n_steps: int = 5,
                  inside_wall_only: bool = False, outside_wall_only: bool = False, water_only: bool = False,
-                 max_buildings: int = math.inf, flat_only: bool = False, min_slope_eval: float = -math.inf,
+                 max_buildings: int = math.inf, road_horizontal_only: bool = False, road_vertical_only: bool = False,
+                 flat_only: bool = False, min_slope_eval: float = -math.inf,
                  custom_eval_func=None, critical_importance=False, max_distance_from_road: int = 100):
         super().__init__(world)
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
@@ -36,6 +37,8 @@ class MiscBuildingsPlotAgent(Agent):
         self.inside_wall_only = inside_wall_only
         self.outside_wall_only = outside_wall_only
         self.water_only = water_only
+        self.horizontal_only = road_horizontal_only
+        self.vertical_only = road_vertical_only
         self.flat_only = flat_only
         self.max_distance_from_road = max_distance_from_road
 
@@ -146,6 +149,9 @@ class MiscBuildingsPlotAgent(Agent):
         # Fine-grained test for closeness to a road
         if np.sum(rect_slice(close_to_road_map, rect)) == 0:
             return None, None
+
+        if self.horizontal_only and not self.world.is_rect_horizontal_to_road(rect): return None, None
+        if self.vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
         evaluation = self.slope_eval_location(rect)
         if evaluation < self.min_slope_eval:

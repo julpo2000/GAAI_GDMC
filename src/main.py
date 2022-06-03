@@ -16,7 +16,7 @@ from mc.interface import Interface, getBuildArea
 from mc.geometry import placeRectOutline
 from mc.worldData import WorldData
 
-from agents.custom_plot_evals import ensure_vertical_eval, watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from agents.plot_agent import PlotAgent
@@ -90,7 +90,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Church().size(), plot_name="church", start_step=wall_step,
-                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15, custom_eval_func=ensure_vertical_eval,
+                               every_n_steps=1, max_buildings=1, min_slope_eval = -0.15, road_vertical_only=True,
                                critical_importance=True, max_distance_from_road=2),
 
         # general plots on road used for residential, commercial and industry

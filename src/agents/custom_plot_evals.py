@@ -9,18 +9,6 @@ from mc.vectorUtil import Rect, l1Distance, distance
 # you can deny a rect by returning -math.inf
 
 
-def ensure_horizontal_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    if not self.world.is_rect_horizontal_to_road(rect):
-        return -math.inf
-    return self.slope_eval_location(rect)
-
-
-def ensure_vertical_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    if not self.world.is_rect_vertical_to_road(rect):
-        return -math.inf
-    return self.slope_eval_location(rect)
-
-
 def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # try to build it far away from other towers
     score = 0
