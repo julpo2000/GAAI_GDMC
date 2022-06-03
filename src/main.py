@@ -7,6 +7,7 @@ import argparse
 import cProfile
 
 from glm import ivec2
+from structures.statue.statue import Statue
 
 from util.util import eprint
 from util.range import Range
@@ -34,6 +35,7 @@ from agents.road_splitter_agent import RoadSplitterAgent
 from agents.road_connector_agent import RoadConnectorAgent
 
 from structures.church import Church
+from structures.trees.cypres import Cypres
 
 from build_city import build_city
 from prepare_build_area import remove_surface_lava
@@ -134,21 +136,24 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # maze
         MiscBuildingsPlotAgent(world, wall_step + 2, exact_plot_size=ivec2(15, 15), plot_name="maze", start_step=wall_step,
-                               every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=20),
+                               every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=15),
 
         # smaller decorative pieces
         # todo change to normal numbers
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step,
                                every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step,
-                               every_n_steps=5, max_buildings=2, inside_wall_only=True, flat_only=True,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step + 1,
+                               every_n_steps=10, max_buildings=2, inside_wall_only=True, flat_only=True,
                                max_distance_from_road=4),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="statue", start_step=wall_step + 1,
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Statue.SIZE+1, plot_name="statue", start_step=wall_step,
                                every_n_steps=5, inside_wall_only=True, outside_wall_only=False, flat_only=True,
                                max_buildings=3, max_distance_from_road=4),
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(6, 6), plot_name="decorative_tree",
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Cypres.SIZE, plot_name="decorative_tree",
                                start_step=wall_step + 5, every_n_steps=1, custom_eval_func=decorative_tree_eval,
                                max_distance_from_road=10),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Cypres.SIZE, plot_name="decorative_tree",
+                               start_step=max(wall_step+5, sim_steps_blueprint-20), every_n_steps=1,
+                               max_distance_from_road=50, inside_wall_only=True),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 10), plot_name="city_park",
                                start_step=wall_step + 1, every_n_steps=2, inside_wall_only=True, min_slope_eval=-0.1,
                                max_buildings=3, max_distance_from_road=10),
