@@ -3,7 +3,7 @@ from mc.vectorUtil import *
 from structures.furniture.small_objects import *
 
 class Clock:
-    size = ivec3(3,4,3)
+    size = ivec3(1,4,3)
 
     def __init__(self, wood_type):
         self.wood_type = wood_type
@@ -12,7 +12,7 @@ class Clock:
 
     def build(self, itf: Interface):
         self.itf = itf
-        self.start = FORWARD + LEFT
+        self.start = FORWARD
         self.construct_clockworks()
         self.construct_casing()
 

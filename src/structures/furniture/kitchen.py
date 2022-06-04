@@ -9,7 +9,6 @@ class Kitchen:
     def build(self, itf: Interface):
         self.itf = itf
         self.start = ivec3()
-        end = (XZ * Kitchen.size) - XZ
         area = Area(size=Kitchen.size * XZ + UP)
         placeCheckeredArea(self.itf, area, Block("black_carpet"), Block("white_carpet"))
         self.construct_utensils()

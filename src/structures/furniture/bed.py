@@ -5,7 +5,7 @@ from gdpc.lookup import COLORS
 from structures.furniture.small_objects import *
 
 class Bed:
-    size = ivec3(4,3,4)
+    size = ivec3(4,3,3)
 
     def build(self, itf: Interface):
         self.itf = itf

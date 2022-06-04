@@ -4,7 +4,7 @@ from mc.vectorUtil import *
 from structures.furniture.small_objects import *
 
 class Table:
-    size = ivec3(5,3,5)
+    size = ivec3(3,3,3)
 
     def __init__(self, wood_type):
         self.wood_type = wood_type
@@ -17,7 +17,7 @@ class Table:
     
     def build(self, itf: Interface):
         self.itf = itf
-        self.start = LEFT + FORWARD
+        self.start = ivec3()
         self.construct_chairs()
         self.construct_table_top()
         self.construct_table_objects()
