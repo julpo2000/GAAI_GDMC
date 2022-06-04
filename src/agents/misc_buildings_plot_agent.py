@@ -92,7 +92,7 @@ class MiscBuildingsPlotAgent(Agent):
             buildable_area *= (1 - self.world.walled_in_map.map)
 
         # stay enough squares away from the edge with everything
-        edge_margin = 6 if self.start_step > self.wall_step else WALL_REQUIRED_PLOT_MARGIN
+        edge_margin = 5 if self.start_step > self.wall_step else WALL_REQUIRED_PLOT_MARGIN
         edge_guard = np.zeros_like(buildable_area)
         edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
         buildable_area *= edge_guard

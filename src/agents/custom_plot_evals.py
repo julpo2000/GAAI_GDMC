@@ -28,10 +28,10 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
 
 
 def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    # only allow decorative trees within 15 tiles of a house plot
+    # only allow decorative trees close to a house plot
     for plot in self.world.plots:
         distance1 = distance(rect.middle, plot.rect.middle)
-        if distance1 < 15:
+        if distance1 < 18:
             return -distance1
 
     return -math.inf

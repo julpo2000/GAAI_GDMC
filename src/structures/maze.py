@@ -1,23 +1,28 @@
 import random
-from glm import ivec3
-from agents.plot import Plot
-from mc.interface import Interface
-from mc.vectorUtil import Rect, rotatedAreaTransform
-from structures.cell_house.cell_kernels import *
-from structures.cell_house.cell_simulator import CellSimulator
-from mc.block import Block
 import numpy as np
+from glm import ivec3
+
+from mc.vectorUtil import Rect, rotatedAreaTransform
+from mc.block import Block
+from mc.interface import Interface
+
+from agents.plot import Plot
+
 from structures.util import get_random_wood_type
+from structures.cell_house.cell_kernels import MazeCarver1, MazeCarver2
+from structures.cell_house.cell_simulator import CellSimulator
+
 
 class Maze:
     height = 3
 
     def build(self, itf: Interface, plot: Plot, world_data):
-        self.size = plot.rect.size
+        maze_rect = plot.rect.eroded(1) # Leave some space to enter
+        self.size = maze_rect.size
         self.block = Block(f"{get_random_wood_type(world_data)}_leaves",otherData="persistent=true")
         map = self.build_map()
         random_rotation = random.randint(0,3)
-        t = rotatedAreaTransform(plot.rect.toArea(plot.height), random_rotation)
+        t = rotatedAreaTransform(maze_rect.toArea(plot.height), random_rotation)
         itf.transform.push(t)
         self.place_blocks_from_map(itf, map)
         itf.transform.pop(t)
@@ -37,7 +42,7 @@ class Maze:
         return sim.map
 
 
-    def place_blocks_from_map(self, itf, map):
+    def place_blocks_from_map(self, itf: Interface, map: np.ndarray):
         rect = Rect(size=self.size)
         for point in rect.inner:
             block_int = map[point.x,point.y]
@@ -50,4 +55,3 @@ class Maze:
                 for y in range(self.height):
                     itf.placeBlock(ivec3(point.x,y,point.y), self.block)
             itf.placeBlock(ivec3(point.x,-1,point.y), Block("cobblestone"))
-            

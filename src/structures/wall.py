@@ -37,8 +37,8 @@ WALL_PALETTE_OUTER = (
      8 * ["andesite", "stone"] +
      6 * ["cracked_stone_bricks"] +
      4 * ["stone_bricks"] +
-     # 4 * ["dead_horn_coral_block", "dead_fire_coral_block", "dead_bubble_coral_block"] +
-     1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab", "mossy_cobblestone", "mossy_stone_bricks"] +
+     2 * ["mossy_cobblestone", "mossy_stone_bricks"] +
+     1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab"] +
      1 * ["chiseled_stone_bricks"] +
      1 * [""] # This GREATLY influences how strong the wall looks
 )
@@ -46,7 +46,7 @@ WALL_PALETTE_OUTER = (
 WALL_PALETTE_INNER = (
     20 * ["cobblestone"] +
     15 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"] +
-     1 * ["mossy_stone_bricks"] +
+     2 * ["mossy_stone_bricks"] +
      0 * ["stone_brick_slab"]
 )
 
@@ -90,7 +90,7 @@ def build_wall(
     # Set a maximum for the height of the ground on which we are allowed to build a full wall.
     # The goal here is that natural hills are incorporated into the wall: we don't need to build on
     # top of them!
-    max_base_height = np.mean(core_heights) + .5*np.std(core_heights)
+    max_base_height = np.mean(core_heights) + .48*np.std(core_heights)
 
     core_top_heights = np.minimum(core_heights, max_base_height) + WALL_HEIGHT
     core_top_heights = signal.savgol_filter( # We can use a wrap filter, since the points are circular

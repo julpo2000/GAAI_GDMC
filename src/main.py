@@ -88,7 +88,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # road agents
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        RoadSpecialAgent(world, min(10, wall_step), extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
+        RoadSpecialAgent(world, min(10, wall_step-1), extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),
@@ -136,13 +136,14 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                custom_eval_func=place_close_to_own_kind_eval),
 
         # maze
-        MiscBuildingsPlotAgent(world, wall_step + 2, exact_plot_size=ivec2(15, 15), plot_name="maze", start_step=wall_step,
-                               every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=15),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(17, 17), plot_name="maze", start_step=wall_step + 2,
+                               every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=12),
 
         # smaller decorative pieces
         # todo change to normal numbers
-        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step,
-                               every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True),
+        MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step + 3,
+                               every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True,
+                               max_distance_from_road=20),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="fountain", start_step=wall_step + 1,
                                every_n_steps=10, max_buildings=2, inside_wall_only=True, flat_only=True,
                                max_distance_from_road=4),
@@ -153,7 +154,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                start_step=wall_step + 5, every_n_steps=1, custom_eval_func=decorative_tree_eval,
                                max_distance_from_road=10),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=Cypres.SIZE, plot_name="decorative_tree",
-                               start_step=max(wall_step+5, sim_steps_blueprint-20), every_n_steps=1,
+                               start_step=max(wall_step+5, sim_steps_blueprint-(3*wall_step+5)), every_n_steps=1,
                                max_distance_from_road=50, inside_wall_only=True),
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(15, 10), plot_name="city_park",
                                start_step=wall_step + 1, every_n_steps=2, inside_wall_only=True, min_slope_eval=-0.1,
@@ -296,5 +297,6 @@ if __name__ == '__main__':
 
 # /setbuildarea ~ 0 ~ ~300 ~60 ~300
 # /setbuildarea ~-128 0 ~-128 ~128 255 ~128
+# /setbuildarea ~-216 0 ~-216 ~216 255 ~216
 # /setbuildarea ~-500 0 ~-500 ~500 255 ~500
 # snakeviz cprofile/runtime_analysis.prof
