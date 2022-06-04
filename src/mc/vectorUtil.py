@@ -442,10 +442,10 @@ def rotateSize3D(size: ivec3, rotation: int):
 
 def rotatedAreaTransform(area: Area, rotation: int):
     """
-    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size)> to [area],
-    under [rotation].
-    Note that rotateSize3D([area].size) == [area].size iff [area] is square in the XZ-plane or
-    [rotation] is 0 or 2
+    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size, [rotation])>
+    to [area], under [rotation].
+    Note that rotateSize3D([area].size, [rotation]) == [area].size iff [area] is square in the
+    XZ-plane or [rotation] is 0 or 2
     """
     return Transform(
         translation = area.offset + ivec3(
