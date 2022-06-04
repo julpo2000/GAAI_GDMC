@@ -13,7 +13,7 @@ from util.range import Range
 
 class Cypres:
     SIZE = ivec2(5, 5)
-    
+
     def __init__(self, wood):
         self.wood = wood
         self.log = Block(f"{wood}_log")
@@ -38,9 +38,10 @@ class NarrowCypres(Cypres):
         # main leaves
         area = Area(size=ivec3(3,main_height,3))
         main_block =  mix_blocks_into_palette(str(self.leaf), random.randint(3,6), str(self.fence), 1)
-        placeArea(itf, area, main_block) 
+        placeArea(itf, area, main_block)
         # bee nest
-        self.build_bee_nest(itf, main_height)
+        if random.uniform(0.0, 1.0) < 0.35:
+            self.build_bee_nest(itf, main_height)
         # Corners
         leaf_air = mix_blocks_into_palette(str(self.leaf), 2, "air", 1)
         placeCornerPillars(itf, area, leaf_air)
@@ -113,4 +114,3 @@ class WideCypres(Cypres):
             placeCornerPillars(self.itf, area, Block("air"))
         self.itf.transform.push(Transform(UP * height))
         return height
-
