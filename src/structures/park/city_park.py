@@ -141,8 +141,9 @@ def _build_park(itf: Interface, farm_points_t: np.ndarray):
 
 
 def _place_park_stack(itf: Interface, point: ivec3):
-    flowers = SHORTFLOWERS + TALLFLOWERS + GRASSES
-    flowers += ("air",) * 40
+    flowers = list(SHORTFLOWERS + TALLFLOWERS + GRASSES)
+    flowers.remove("minecraft:wither_rose")
+    flowers += [""] * 40
     itf.placeBlock(Transform(point + -1*UP), Block("dirt"))
     itf.placeBlock(Transform(point        ), Block("grass_block")     )
     itf.placeBlock(Transform(point +    UP), Block(flowers)   )
