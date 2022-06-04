@@ -27,6 +27,7 @@ def prepare_build_area(itf, world_data: WorldData, world: World):
     itf.sendBufferedBlocks()
 
 
+# TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
 def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5):
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
@@ -123,7 +124,7 @@ def calculate_trees_to_remove(world_data, world, margin=3):
             if world_data.get_block_at(position + ivec3(0, y, 0)) in TREE_LOGS:
                 tree.logs.append(position + ivec3(0, y, 0))
 
-    leaves_area = ndimage.binary_dilation(tree_remove_area * world_data.tree_map, iterations=6) # 6 is the max distance from a log to a leave
+    leaves_area = ndimage.binary_dilation(tree_remove_area * world_data.tree_map, iterations=6) # 6 is the max distance from a log to a leaf
     leaves_area = np.clip(leaves_area - structures_map, 0, 1)
 
     possible_leaves = np.argwhere(leaves_area)
@@ -203,4 +204,3 @@ class Tree:
     position: ivec2
     logs: List[ivec3] = field(default_factory=list)
     leaves: List[ivec3] = field(default_factory=list)
-

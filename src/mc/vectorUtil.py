@@ -491,7 +491,8 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
         array[tuple(np.transpose(pixels - min_pixel + width))] = 1
 
         # dilate pixel array (make it THICC)
-        array = ndimage.binary_dilation(array, iterations = width - 1)
+        if width > 1:
+            array = ndimage.binary_dilation(array, iterations = width - 1)
 
         # rebuild pixel list from array
         pixels = np.argwhere(array) + min_pixel - width
@@ -514,11 +515,6 @@ def set_rect_slice(array: np.ndarray, rect: Rect, value: Any):
 
 def sum_of_rect(rect: Rect, array):
     return np.sum(rect_slice(array, rect))
-
-
-def point_dist_to_non_zero(point: ivec2, array):
-    idx = np.argwhere(array)
-    return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
 
 
 def find_point_closest_to_rect(rect: Rect, point_array: np.ndarray):

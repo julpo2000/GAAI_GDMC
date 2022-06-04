@@ -31,9 +31,7 @@ class NormalMappedMatrix:
             self.set(i, value)
 
     def point_dist_to_non_zero(self, point: ivec2):
-        idx = np.argwhere(self.map)
-        if len(idx) == 0:
+        idx = np.nonzero(self.map)
+        if len(idx[0]) == 0:
             return math.inf
-        return np.sqrt(min(((idx - [point.x, point.y])**2).sum(1)))
-
-
+        return np.sqrt(min((idx[0] - point.x)**2 + (idx[1] - point.y)**2))

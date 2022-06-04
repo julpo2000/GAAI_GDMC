@@ -36,15 +36,15 @@ class CellKernel:
 
     def rotate(self, rotation):
         rotated = copy.deepcopy(self.kernel)
-        for i in range(rotation):
-            rotated = np.rot90(rotated) 
+        rotated = np.rot90(rotated, k=rotation)
         return rotated
-        
+
     def get(self, point: ivec2, map: np.ndarray = None):
         if map is None:
             map = self.kernel
         return map[point.x,point.y]
 
+    # TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
     def is_match(self, neighbors: np.ndarray):
         for i in range(4):
             rotated = self.rotate(i)
@@ -58,7 +58,7 @@ class CellKernel:
             n = self.get(point, neighbors)
             if m == Cell.ALL:
                 continue
-            elif m == Cell.INNER:
+            if m == Cell.INNER:
                 if not(n == m or n == 1):
                     return False
             elif m == Cell.AIR:
@@ -196,7 +196,7 @@ class ShapeEroder(CellKernel):
     placement: int = int(Cell.AIR)
     places_once: bool = True
 
-    
+
 class Waller(CellKernel):
     kernel: np.ndarray = np.array([
         [2,2,2],
@@ -285,7 +285,7 @@ class RoofPlanker(CellKernel):
     ])
     placement: int = int(Cell.ROOF_PLANKS)
     places_once: bool = False
-    
+
 
 class RoofRemover(CellKernel):
     kernel: np.ndarray = np.array([
