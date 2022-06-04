@@ -1,27 +1,25 @@
-import copy
-import random
 from typing import List
+import random
+
 import numpy as np
+from scipy import ndimage
 from glm import ivec2, ivec3
-from agents.wall import Wall
-from mc.map_matrix import NormalMappedMatrix
-from mc.worldData import WorldData
-from structures.debugHouse import DebugHouse
-from structures import house
+from gdpc.lookup import COLORS
 
 from util.polar_coords import PolarCoords
 
-from mc.vectorUtil import XYZ, Area, length, length2, Rect, Transform, addY
+from agents.wall import Wall
+
+from mc.vectorUtil import XYZ, Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, length, length2, Rect, Transform, addY, to_basis_vector
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeCuboid, placeList
+from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS, AIR_BLOCKS
+from mc.map_matrix import NormalMappedMatrix
+from mc.worldData import WorldData
 
 from .building import Building
-from .plot import Plot, Road, RoadPiece
-
-import matplotlib.pyplot as plt
-from gdpc.lookup import COLORS
-from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS, AIR_BLOCKS
+from .plot import Plot, Road
 
 
 def get_block_type(buildingType: Building.Type):
@@ -240,8 +238,21 @@ class World:
 
 
     def find_closest_road_point(self, point: ivec2):
-        """ Returns the closest road point, according to the L1 distance """
+        """ Returns a closest road point, according to the L1 distance """
         point_array = np.array([point.x, point.y])
         road_points_t = np.argwhere(self.road_map.map)
         closest_road_point = road_points_t[np.argmin(np.sum(np.abs(road_points_t - point_array), axis=1))]
         return ivec2(closest_road_point[0], closest_road_point[1])
+
+    def find_road_point_closest_to_rect(self, rect: Rect):
+        """ Returns a road point closest to [rect] and the point of [rect] it is closest to,
+            according to the L1 distance """
+        return find_point_closest_to_rect(rect, np.argwhere(self.road_map.map))
+
+    def is_rect_horizontal_to_road(self, rect: Rect):
+        """ Returns whether [rect] is horizontally oriented against its closest road """
+        return is_rect_horizontal_to_points(rect, np.argwhere(self.road_map.map))
+
+    def is_rect_vertical_to_road(self, rect: Rect):
+        """ Returns whether [rect] is vertically oriented against its closest road """
+        return is_rect_vertical_to_points(rect, np.argwhere(self.road_map.map))

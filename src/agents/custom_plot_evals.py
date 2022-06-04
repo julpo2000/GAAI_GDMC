@@ -8,6 +8,7 @@ from mc.vectorUtil import Rect, l1Distance, distance
 # used by misc_building_plot_agent.py
 # you can deny a rect by returning -math.inf
 
+
 def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     # try to build it far away from other towers
     score = 0
@@ -27,27 +28,17 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
 
 
 def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    # only allow decorative trees within 15 tiles of a house plot
+    # only allow decorative trees close to a house plot
     for plot in self.world.plots:
         distance1 = distance(rect.middle, plot.rect.middle)
-        if distance1 < 15:
+        if distance1 < 18:
             return -distance1
 
     return -math.inf
 
 
-def church_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    road_point = self.world.find_closest_road_point(rect.middle)
-    distance1 = min([l1Distance(road_point, point) for point in rect.corners])
-    if distance1 > 15:
-        return -math.inf
-
-    return self.slope_eval_location(rect)
-
-
 def place_close_to_own_kind_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.plot_name])
-
     return -min_dist
 
 
