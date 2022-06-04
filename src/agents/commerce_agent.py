@@ -4,8 +4,6 @@ from mc.vectorUtil import distance
 
 from .agent import Agent
 from .building import Building
-from .industry_agent import IndustryAgent
-from .residential_agent import ResidentialAgent
 
 
 class CommerceAgent(Agent):

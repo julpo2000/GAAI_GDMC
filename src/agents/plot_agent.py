@@ -4,7 +4,6 @@ from copy import deepcopy
 from operator import itemgetter
 
 from glm import ivec2
-import numpy as np
 
 from mc.vectorUtil import to_basis_vector, perpendicular
 from mc.map_matrix import NormalMappedMatrix

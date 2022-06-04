@@ -1,8 +1,9 @@
 import math
 import numpy as np
+
 from .agent import Agent
 from .building import Building
-import matplotlib.pyplot as plt
+
 
 class FarmAgent(Agent):
     def __init__(self, world, food_bonus: int, workers: int, size: int):
