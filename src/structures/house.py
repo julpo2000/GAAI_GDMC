@@ -1,10 +1,11 @@
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
+from structures.furniture.interior import Interior
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rectBetween
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rectBetween, UP
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRect, placeRectOutline
@@ -157,6 +158,7 @@ def build(
         itf.transform.push(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
         _buildFloor(itf, size2D, floor_block)
         if y != size.y: # Don't build walls for the roof floor
+            _buildFurniture(itf, size2D, world_data)
             _buildWalls(itf, size2D, wall_models, substitutions)
             if y == 0:
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
@@ -218,6 +220,19 @@ def _buildFloor(itf: Interface, size: ivec2, floor_block: Block):
     transform = Transform(ivec3(1, -1, WALL_PROTRUSION+1))
     itf.transform.push(transform)
 
+    # Floor
     placeRect(itf, Rect(size = size*(BLOCK_LENGTH-1) - 1), 0, floor_block)
+    itf.transform.pop(transform)
+
+def _buildFurniture(itf: Interface, size: ivec2, world_data: WorldData):
+    transform = Transform(ivec3(1, -1, WALL_PROTRUSION+1))
+    itf.transform.push(transform)
+
+    floor_rect = Rect(size = size*(BLOCK_LENGTH-1) - 1)
+    floor_rect.erode(1)
+    area = Area(offset = addY(floor_rect.offset, 1), size = addY(floor_rect.size, FLOOR_HEIGHT))
+    wood_type = get_random_wood_type(world_data)
+    interior = Interior(area, wood_type)
+    interior.build(itf, area)
 
     itf.transform.pop(transform)

@@ -4,14 +4,16 @@ import random
 from glm import ivec2, ivec3
 from agents.plot import Plot
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+from mc.vectorUtil import FORWARD, UP, Area, Rect, Transform, addY
 from mc.worldData import WorldData
+from structures import house
 from structures.boat import Boat
 from structures.cell_house.cell_house import CellHouse
 from structures.church import Church
 from structures.farms.vinyard import build_vinyard
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
+from structures.furniture.interior import Interior
 from structures.furniture.kitchen import Kitchen
 from structures.furniture.metal_workshop import MetalWorkshop
 from structures.furniture.piano import Piano
@@ -38,7 +40,16 @@ def main():
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_maze(world_data, itf)
+    test_house(itf, world_data)
+    itf.sendBufferedBlocks()
+
+def test_house(itf, world_data):
+    house.build_in_plot(itf, world_data, Rect(size=ivec2(20,20)), 0, ivec2(4,0))
+
+def test_interior(itf):
+    area = Area(size=ivec3(7,10,7))
+    struct = Interior(area, "spruce")
+    struct.build(itf, area)
 
 def test_maze(world_data, itf):
     struct = Maze()
