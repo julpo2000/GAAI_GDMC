@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-from typing import List
+
+from typing import List, Optional
 import random
 import time
 import os
@@ -7,7 +8,6 @@ import argparse
 import cProfile
 
 from glm import ivec2
-from structures.statue.statue import Statue
 
 from util.util import eprint
 from util.range import Range
@@ -35,6 +35,7 @@ from agents.road_splitter_agent import RoadSplitterAgent
 from agents.road_connector_agent import RoadConnectorAgent
 
 from structures.church import Church
+from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
 
 from build_city import build_city
@@ -186,7 +187,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     return world
 
 
-def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData = None, block="red_wool"):
+def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
     # places red outline in air around build area for debugging
     transform = Transform(addY(build_rect.offset, y=0))
     itf.transform.push(transform)
@@ -195,17 +196,15 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: WorldData 
     else:
         height = 115
     print("indicating, build area, height: ", height)
-    block = Block(block)
+    block = Block(block_name)
     placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
     itf.transform.pop(transform)
     itf.sendBufferedBlocks()
 
 
-def main(build_rect):
-    args = get_arguments()
-
-    itf = Interface(buffering = True, multithreading = not args.no_multithreading, transform=Transform())
+def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool = False, blueprint: bool = False):
+    itf = Interface(buffering = True, multithreading = multithreading, transform=Transform())
 
     # The world rect is one block smaller than the build rect, to avoid the build area indication
     # (it messes up some calculations)
@@ -228,10 +227,10 @@ def main(build_rect):
     indicate_build_area(itf, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, world_rect, world_data, args.steps)
+    world = generate_blueprint(itf, world_rect, world_data, sim_steps_blueprint)
 
     # Build the city!
-    if args.blueprint:
+    if blueprint:
         world.build_debug_blueprint(itf)
     else:
         # build everything :)
@@ -244,7 +243,7 @@ def main(build_rect):
     print("City Generation Total time: " + str(time.time() - start) + " seconds")
 
 
-def split_build_area(build_rect):
+def split_build_area(build_rect: Rect):
     if max(build_rect.size) > 600:
         size = build_rect.size / 2
         margin = max(build_rect.size) // 15
@@ -258,7 +257,9 @@ def split_build_area(build_rect):
     return [build_rect]
 
 
-if __name__ == '__main__':
+def main():
+    args = get_arguments()
+
     # start cProfiler
     profiler = cProfile.Profile()
     profiler.enable()
@@ -274,11 +275,11 @@ if __name__ == '__main__':
     if len(rects) > 1:
         # just for indicating complete build area when building multiple towns
         itf = Interface(buffering=True, multithreading=True, transform=Transform())
-        indicate_build_area(itf, build_rect, block="yellow_wool")
+        indicate_build_area(itf, build_rect, block_name="yellow_wool")
         print("Building ", len(rects), " town(s).")
 
     for rect in rects:
-        main(rect)
+        create_city(rect, args.steps, not args.no_multithreading, args.blueprint)
 
     if len(rects) > 1:
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
@@ -289,5 +290,11 @@ if __name__ == '__main__':
     profiler.dump_stats(PROFILE_PATH)
 
 
+if __name__ == '__main__':
+    main()
+
+
 # /setbuildarea ~ 0 ~ ~300 ~60 ~300
+# /setbuildarea ~-128 0 ~-128 ~128 255 ~128
+# /setbuildarea ~-500 0 ~-500 ~500 255 ~500
 # snakeviz cprofile/runtime_analysis.prof
