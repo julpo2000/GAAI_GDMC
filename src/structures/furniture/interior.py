@@ -1,12 +1,12 @@
-import random
 from typing import List
-from glm import ivec2, ivec3
+from dataclasses import dataclass
+import random
 import numpy as np
-from agents.plot import Plot
-from mc.block import Block
-from mc.geometry import placeArea
+from glm import ivec2
+
 from mc.interface import Interface
-from mc.vectorUtil import XYZ, Area, Rect, Transform, addY, dropY, rotateSize2D, rotateXZ, rotatedAreaTransform2
+from mc.vectorUtil import  Area, Rect, Transform, dropY, rotateSize2D, rotatedAreaTransform
+
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
 from structures.furniture.kitchen import Kitchen
@@ -15,15 +15,15 @@ from structures.furniture.piano import Piano
 from structures.furniture.table import Table
 from structures.furniture.workbench import Workbench
 from structures.furniture.shelf import Shelf
-from dataclasses import dataclass
+
 
 @dataclass
 class Furniture:
     object: object
     rotation: int
     effective_rect: Rect
-    unrotated_rect: Rect
     is_dummy: bool = False
+
 
 class Interior:
     def __init__(self, area: Area, wood_type: str, used_furniture: List[object] = None, dummy_furniture: List[Rect] = None):
@@ -35,7 +35,7 @@ class Interior:
         # add pre-existing objects
         if dummy_furniture:
             for dummy in dummy_furniture:
-                self.furnitures.append(Furniture(object=None, rotation=0, effective_rect=dummy, unrotated_rect=dummy, is_dummy=True))
+                self.furnitures.append(Furniture(object=None, rotation=0, effective_rect=dummy, is_dummy=True))
         self.model_interior(used_furniture) # No building, just filling objects[]
 
 
@@ -53,23 +53,16 @@ class Interior:
             # 50 attempts to place object.
             for _ in range(50):
                 rotation = random.randint(0,3)
-                effective_rect, unrotated_rect = self.get_furniture_rects(furniture, rotation)
-                pos = self.get_random_pos(effective_rect)
+                effective_size = rotateSize2D(dropY(furniture.size), rotation)
+                pos = self.get_random_pos(effective_size)
                 if pos is None:
                     continue
-                effective_rect.begin += pos
-                unrotated_rect.begin += pos
+                effective_rect = Rect(pos, effective_size)
                 if self.collides(effective_rect):
                     continue
-                new_furniture = Furniture(furniture, rotation, effective_rect, unrotated_rect)
+                new_furniture = Furniture(furniture, rotation, effective_rect)
                 self.furnitures.append(new_furniture)
                 break
-
-    def get_furniture_rects(self, furniture, rotation):
-        size = dropY(furniture.size)
-        effective_rect = Rect(offset=ivec2(0,0), size=rotateSize2D(size,rotation))
-        unrotated_rect = Rect(offset=ivec2(0,0), size=size)
-        return effective_rect, unrotated_rect
 
 
     def collides(self, rect: Rect) -> bool:
@@ -79,9 +72,9 @@ class Interior:
         return False
 
 
-    def get_random_pos(self, rect: Rect) -> ivec2:
+    def get_random_pos(self, size: ivec2) -> ivec2:
         # Determine if rect fits in area
-        max_loc = self.area.toRect().size - rect.size + ivec2(1,1) # +1,1 because np.random is exclusive
+        max_loc = self.area.toRect().size - size + 1 # +1 because np.random is exclusive
         if (max_loc.x <= 0 or max_loc.y <= 0):
             return None
         # if it fits, return valid random location
@@ -94,7 +87,7 @@ class Interior:
         itf.transform.push(Transform(area.offset))
         for furniture in self.furnitures:
             if not furniture.is_dummy:
-                t = rotatedAreaTransform2(furniture.unrotated_rect.toArea(), furniture.rotation)
+                t = rotatedAreaTransform(furniture.effective_rect.toArea(), furniture.rotation)
                 itf.transform.push(t)
                 furniture.object.build(itf)
                 itf.transform.pop(t)

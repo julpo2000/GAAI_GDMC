@@ -456,24 +456,20 @@ def rotatedAreaTransform(area: Area, rotation: int):
         rotation = rotation
     )
 
-def rotatedAreaTransform2(area: Area, rotation: int):
-    """
-    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size)> to [area],
-    under [rotation].
-    Note that rotateSize3D([area].size) == [area].size iff [area] is square in the XZ-plane or
-    [rotation] is 0 or 2
-    """
-    t = Transform(
-        translation = area.offset + ivec3(
-            area.size.z - 1 if rotation in [1] else 0,
-            0,
-            area.size.x - 1 if rotation in [3] else 0,
-        ),
-        rotation = rotation
-    )
-    if rotation == 2:
-        t.translation = area.offset + ivec3(area.size.x-1, 0, area.size.z-1)
-    return t
+
+# def rotatedAreaTransform2(area: Area, rotation: int):
+#     t = Transform(
+#         translation = area.offset + ivec3(
+#             area.size.z - 1 if rotation in [1] else 0,
+#             0,
+#             area.size.x - 1 if rotation in [3] else 0,
+#         ),
+#         rotation = rotation
+#     )
+#     if rotation == 2:
+#         t.translation = area.offset + ivec3(area.size.x-1, 0, area.size.z-1)
+#     return t
+
 
 def flipXAreaTransform(area: Area):
     return Transform(
