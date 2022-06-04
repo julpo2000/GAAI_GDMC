@@ -31,15 +31,16 @@ class Interior:
         self.wood_type = wood_type
         if used_furniture is None:
             used_furniture = self.select_furniture()
-        self.furnitures: List[Furniture] = [] 
+        self.furnitures: List[Furniture] = []
         # add pre-existing objects
-        for dummy in dummy_furniture:
-            furnitures.append(Furniture(effective_rect=dummy, is_dummy=True))
+        if dummy_furniture:
+            for dummy in dummy_furniture:
+                self.furnitures.append(Furniture(object=None, rotation=0, effective_rect=dummy, unrotated_rect=dummy, is_dummy=True))
         self.model_interior(used_furniture) # No building, just filling objects[]
 
 
     def select_furniture(self):
-        all_furniture = [Table(self.wood_type), Kitchen(), MetalWorkshop(), Clock(self.wood_type), 
+        all_furniture = [Table(self.wood_type), Kitchen(), MetalWorkshop(), Clock(self.wood_type),
             Workbench(self.wood_type), Shelf(self.wood_type), Piano(self.wood_type), Bed()]
         n_furniture = 1 + int(self.area.toRect().area/16)
         should_replace = n_furniture > len(all_furniture)
@@ -87,7 +88,7 @@ class Interior:
         x = np.random.randint(max_loc.x)
         y = np.random.randint(max_loc.y)
         return ivec2(x,y)
-    
+
 
     def build(self, itf: Interface, area: Area):
         itf.transform.push(Transform(area.offset))
@@ -98,4 +99,3 @@ class Interior:
                 furniture.object.build(itf)
                 itf.transform.pop(t)
         itf.transform.pop(Transform(area.offset))
-
