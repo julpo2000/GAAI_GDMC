@@ -1,34 +1,43 @@
 import copy
-import os
+from math import ceil
 import random
+
+import numpy as np
 from glm import ivec2, ivec3
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import DOWN, FORWARD, UP, Rect, Transform, addY
+from gdpc.lookup import COLORS
+
+from mc.vectorUtil import DOWN, UP, Rect, Transform
+from mc.block import Block
+from mc.interface import Interface
+from mc.geometry import placeArea
+from mc.worldData import WorldData
+
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
 from structures.cell_house.cell_kernels import Cell
+from structures.foundation import SolidFoundation
 from structures.util import get_random_wood_type
-script_dir = os.path.dirname(os.path.realpath(__file__))
-import cv2
-from mc.block import Block
-import numpy as np
-from gdpc.lookup import COLORS
-from math import ceil
-from structures.cell_house.cell_kernels import *
-from structures.cell_house.cell_simulator import *
-import os
-from glm import ivec2, ivec3
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
-import cv2
-from mc.block import Block
 
 
 class CellHouse:
-    def build(self, itf, rect, world_data):
+    def build(self, itf: Interface, rect: Rect, world_data: WorldData):
+        self.create_block_dict(get_random_wood_type(world_data))
+
         t = copy.deepcopy(itf.transform)
         itf.transform.push(Transform(DOWN))
+
+        floor_rect = rect.eroded(1) # The roof overhangs 1 block
+
+        # Clear 10 blocks above with air
+        # The 10 is a magic number, and we probably clear more air than needed. It would be better
+        # if the sections themselves did this.
+        placeArea(itf, floor_rect.toArea(1, 10), Block("air"))
+
+        # Build foundation
+        foundation = SolidFoundation(self.block_dict[1])
+        foundation.build(itf, world_data, floor_rect, -1)
+
+        # Build house
         plot_size = rect.size
-        self.create_block_dict(get_random_wood_type(world_data))
         p = CellParams()
         p.upscaling = random.randint(4,5)
         house = CellHouseModel(plot_size, params=p)
@@ -36,6 +45,7 @@ class CellHouse:
         self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
         self.build_floor(itf, floor2_foundation, floor2, 4)
         self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
+
         itf.transform = t
 
 
@@ -62,7 +72,7 @@ class CellHouse:
             14 : Block([f"{color}_wool"]),
             16 : Block(f"{wood}_fence"),
         }
-    
+
 
     def build_section(self, itf, map: np.ndarray, height, pillars=False):
         rect = Rect(size=ivec2(map.shape[0], map.shape[1]))
@@ -101,7 +111,7 @@ class CellHouse:
 
                 for y in range(height - 2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
-            else: 
+            else:
                 y_max = 1 if block_int == 6 or block_int == 10 else height
                 for y in range(y_max):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
@@ -111,5 +121,3 @@ class CellHouse:
             itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[Cell.WOOL])
         else:
             itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))
-
-    
