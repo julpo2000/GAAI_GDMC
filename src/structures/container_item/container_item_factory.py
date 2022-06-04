@@ -1,13 +1,17 @@
 import numpy as np
+import random
 
 class ContainerItemFactory:
-    def generate() -> str:
-        raise NotImplementedError()
+    items: dict
+
+    @classmethod
+    def generate(cls) -> str:
+        return random.choices(list(cls.items.keys()), list(cls.items.values()))
+
 
 class LeatherworkerItemFactory(ContainerItemFactory):
-    def generate(): -> str:
-        if np.random.uniform < 0.3:
-            return "leather"
-        if np.random.uniform < 0.3:
-            return "cauldron"
-        return "leather_chestplate"
+    items = {
+        "leather" : 3,
+        "cauldron" : 1,
+        "leather_chestplate" : 1,
+    }
