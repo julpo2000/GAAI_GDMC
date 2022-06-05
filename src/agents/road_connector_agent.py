@@ -3,8 +3,8 @@ from glm import ivec2
 from mc.vectorUtil import line_to_pixels
 
 from util.range import Range
-from util.a_star import AStarNumpyArray
 
+from .a_star import AStarNumpyArray
 from .road_agent import RoadAgent
 from .road_extender_agent import RoadExtenderAgent
 from .plot import RoadPiece

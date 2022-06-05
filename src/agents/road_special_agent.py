@@ -1,8 +1,8 @@
 import numpy as np
 
 from util.range import Range
-from util.a_star import AStarRoadPath
 
+from .a_star import AStarRoadPath
 from .road_agent import RoadAgent
 from .plot import Road
 from .road_extender_agent import RoadExtenderAgent

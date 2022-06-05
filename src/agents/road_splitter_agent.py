@@ -25,10 +25,10 @@ class RoadSplitterAgent(RoadAgent):
         self.start_nodes = (start_loc, start_loc + ivec2(10, 0))
         self.minimum_eval = minimum_eval
 
-    def step(self, _):
+    def step(self, n):
         # Process existing roads.
         for agent in self.world.road_agents:
-            agent.step(_)
+            agent.step(n)
         # Add new roads.
         if len(self.world.road_agents) == 0:
             agent = RoadExtenderAgent(self.world, self.road_length_range, nodes=self.start_nodes,

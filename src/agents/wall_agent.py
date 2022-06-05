@@ -8,10 +8,10 @@ import astar
 
 from util.util import eprint
 from util.range import Range
-from util.a_star import neighbors
 
 from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
 
+from agents.a_star import neighbors
 from agents.world import World
 from agents.agent import Agent
 from agents.wall import Wall
