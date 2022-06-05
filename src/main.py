@@ -18,6 +18,7 @@ from mc.interface import Interface, getBuildArea
 from mc.geometry import placeRectOutline
 from mc.worldData import WorldData
 
+from agents.road_util import connect_plots_to_roads
 from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
 from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
@@ -179,6 +180,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     print("Starting blueprint agent simulation..")
     blueprint_simulation.run(sim_steps_blueprint)
+    connect_plots_to_roads(world)
 
     print("Starting structure agent simulation..")
     structure_simulation.run(SIMULATION_STEPS_STRUCTURE)

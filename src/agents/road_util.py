@@ -1,13 +1,17 @@
-import math
-from copy import deepcopy
+from typing import List, Optional
 from dataclasses import dataclass, field
-from typing import List
+from copy import deepcopy
+import math
+
 from glm import ivec2
-from agents.plot import RoadPiece
-from agents.world import World
+
+from util.range import Range
+
 from mc.vectorUtil import line_to_pixels, l1Distance
 from mc.worldData import WorldData
-from util.range import Range
+
+from agents.plot import Road, RoadPiece
+from agents.world import World
 
 
 @dataclass
@@ -138,4 +142,24 @@ def find_closest_road_node(world: World, point: ivec2):
     return closest_road, closest_node, closest_distance, is_head_node, is_new_road
 
 
+def add_straight_road_piece(world: World, road: Road, node1: ivec2, node2: Optional[ivec2] = None):
+    """ Adds a straight line road piece to [road]. If [node2] is omitted, the road point closest to
+    [node1] is used instead. """
 
+    if node2 is None:
+        node2 = world.find_closest_road_point(node1)
+
+    core_points = line_to_pixels(Range(node1, node2))
+    points      = line_to_pixels(Range(node1, node2), road.width) # Calling this twice is probably suboptimal
+    world.process_new_road_pixels(points)
+    road.road_pieces.append(RoadPiece((node1, node2), points, core_points))
+
+
+def connect_plots_to_roads(world: World):
+    """ Connects all road-adjacent plots to their road. Should be called after all road planning
+        has been completed (since plots may still be removed before that point). """
+    for plot in world.plots:
+        if plot.road_id is not None and plot.door is not None:
+            road = next(road for road in world.roads if road.id == plot.road_id)
+            # We will do no check for anything being in the way. Let's just hope there's nothing.
+            add_straight_road_piece(world, road, plot.door, plot.road_edge) # road_edge is allowed to be None
