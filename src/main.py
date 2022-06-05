@@ -88,7 +88,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # road agents
         RoadSplitterAgent(world, road_length_range=road_length, split_distance=60, split_angle=0.2, service_distance=20,
                           road_width=4, start_loc=start_location, minimum_eval=min_road_eval),
-        RoadSpecialAgent(world, min(10, wall_step-1), extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
+        RoadSpecialAgent(world, min(10, wall_step-2), extension_range=road_length, max_exploration_distance=150, min_exploration_distance=50,
                          minimum_eval=min_road_eval),
         RoadConnectorAgent(world, min_improvement_factor=3, search_radius=road_length,
                            minimum_eval=min_road_eval),

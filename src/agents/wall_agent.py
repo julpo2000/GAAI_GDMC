@@ -46,7 +46,7 @@ def best_wall_step(world_rect: Rect):
 
     # Straight line through two reference points
     MIN         = 4
-    REF_POINT_1 = ivec2(256+256,  6)
+    REF_POINT_1 = ivec2(256+256,  7)
     REF_POINT_2 = ivec2(512+512, 20)
 
     DIFFERENCE = REF_POINT_2 - REF_POINT_1
