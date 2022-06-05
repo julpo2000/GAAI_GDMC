@@ -2,11 +2,11 @@ import numpy as np
 
 from mc.vectorUtil import distance
 
-from .agent import Agent
+from .structure_agent import StructureAgent
 from .building import Building
 
 
-class IndustryAgent(Agent):
+class IndustryAgent(StructureAgent):
     def __init__(self, world, production: int, workers: int, income: int, size: int):
         super().__init__(world)
         self.production = production
@@ -30,10 +30,6 @@ class IndustryAgent(Agent):
             #     continue
             if other.type is Building.Type.Industry:
                 score -= dist**2
-            # elif other.type is ResidentialAgent:
-            #     score -= distance**2
-            # elif other.type is commerce_agent.CommerceAgent:
-            #     score += distance**2
 
         if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
             # preference for industry to be outside the wall

@@ -11,7 +11,7 @@ from mc.vectorUtil import Rect, sum_of_rect
 
 import structures.house as house
 
-from .agent import Agent
+from agents.agent import Agent
 from .plot import Plot
 
 

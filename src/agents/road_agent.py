@@ -1,11 +1,8 @@
 import math
 from typing import List
-import numpy as np
 from glm import ivec2
 
-from agents.building import Building
-from mc.vectorUtil import Rect
-from .agent import Agent
+from agents.agent import Agent
 
 
 class RoadAgent(Agent):
@@ -13,6 +10,9 @@ class RoadAgent(Agent):
         super().__init__(world)
         self.service_distance = 10
         self.max_develop_distance = 40
+
+    def step(self, n: int) -> None:
+        raise NotImplementedError()
 
     def collides(self, road_pixels: List[ivec2], bulldoze=False):
         collision_count = 0
@@ -55,15 +55,15 @@ class RoadAgent(Agent):
     def is_serviced(self, point: ivec2):
         return self.world.road_map.point_dist_to_non_zero(point) < self.service_distance
 
-    def evaluate_location(self, road_pixels, nodes):
+    def evaluate_road_pixels(self, road_pixels, nodes):
         slope_score = 0
         water = 0
         for px in road_pixels:
             slope_score -= 3*self.world.world_data.slope_map[px.x, px.y] / len(road_pixels)
             water += self.world.world_data.water_map[px.x, px.y]
 
-        road_lenght = abs(nodes[0].x - nodes[1].x) + abs(nodes[0].y - nodes[1].y)
-        height_score = -0.1*abs(self.world.world_data.heightmap[nodes[0].x, nodes[0].y] - self.world.world_data.heightmap[nodes[1].x, nodes[1].y])**2 / road_lenght
+        road_length = abs(nodes[0].x - nodes[1].x) + abs(nodes[0].y - nodes[1].y)
+        height_score = -0.1*abs(self.world.world_data.heightmap[nodes[0].x, nodes[0].y] - self.world.world_data.heightmap[nodes[1].x, nodes[1].y])**2 / road_length
 
         if water > 15:
             # print("road touched water, TODO: bridge?")

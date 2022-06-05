@@ -2,11 +2,11 @@ import numpy as np
 
 from mc.vectorUtil import distance
 
-from .agent import Agent
+from .structure_agent import StructureAgent
 from .building import Building
 
 
-class CommerceAgent(Agent):
+class CommerceAgent(StructureAgent):
     def __init__(self, world, inventory: int, workers: int, price: int, size: int):
         super().__init__(world)
         self.price     = price

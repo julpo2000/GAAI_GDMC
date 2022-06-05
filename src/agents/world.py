@@ -5,8 +5,6 @@ import numpy as np
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
 
-from agents.wall import Wall
-
 from mc.vectorUtil import Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
@@ -15,8 +13,9 @@ from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 
-from .building import Building
-from .plot import Plot, Road
+from agents.plot import Plot, Road
+from agents.wall import Wall
+from agents.structure.building import Building
 
 
 def get_block_type(buildingType: Building.Type):

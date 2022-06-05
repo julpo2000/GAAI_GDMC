@@ -2,12 +2,11 @@ import numpy as np
 
 from mc.vectorUtil import distance
 
-from .agent import Agent
+from .structure_agent import StructureAgent
 from .building import Building
-from .industry_agent import IndustryAgent
 
 
-class ResidentialAgent(Agent):
+class ResidentialAgent(StructureAgent):
     def __init__(self, world, population_bonus: int, size: int):
         super().__init__(world)
         self.population_bonus = population_bonus
@@ -29,8 +28,6 @@ class ResidentialAgent(Agent):
             #     continue
             if other.type is Building.Type.Residential:
                 score -= dist**3
-            # elif other.type is commerce_agent.CommerceAgent:
-            #     score -= distance**2
             elif other.type is Building.Type.Industry:
                 score += dist**2
 

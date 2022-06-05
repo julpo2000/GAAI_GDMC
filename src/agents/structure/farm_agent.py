@@ -1,11 +1,11 @@
 import math
 import numpy as np
 
-from .agent import Agent
+from .structure_agent import StructureAgent
 from .building import Building
 
 
-class FarmAgent(Agent):
+class FarmAgent(StructureAgent):
     def __init__(self, world, food_bonus: int, workers: int, size: int):
         super().__init__(world)
         self.food_bonus = food_bonus

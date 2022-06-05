@@ -1,7 +1,8 @@
 import math
 
-from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
 from mc.vectorUtil import Rect, l1Distance, distance
+
+from .misc_buildings_plot_agent import MiscBuildingsPlotAgent
 
 
 # custom evaluation functions for more fine-tuned control in plot placement for plots that are not attached to roads

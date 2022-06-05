@@ -18,21 +18,21 @@ from mc.interface import Interface, getBuildArea
 from mc.geometry import placeRectOutline
 from mc.worldData import WorldData
 
-from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
-from agents.wall_agent import WallAgent, best_wall_step
-from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
-from agents.plot_agent import PlotAgent
-from agents.road_special_agent import RoadSpecialAgent
-from agents.water_plot_agent import WaterPlotAgent
 from agents.world import World
 from agents.agent import Agent
 from agents.agent_simulator import AgentSimulator
-from agents.commerce_agent import CommerceAgent
-from agents.entertainment_agent import EntertainmentAgent
-from agents.industry_agent import IndustryAgent
-from agents.residential_agent import ResidentialAgent
 from agents.road_splitter_agent import RoadSplitterAgent
 from agents.road_connector_agent import RoadConnectorAgent
+from agents.road_special_agent import RoadSpecialAgent
+from agents.plot_agent import PlotAgent
+from agents.water_plot_agent import WaterPlotAgent
+from agents.misc_buildings_plot_agent import MiscBuildingsPlotAgent
+from agents.custom_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
+from agents.wall_agent import WallAgent, best_wall_step
+from agents.structure.commerce_agent import CommerceAgent
+from agents.structure.entertainment_agent import EntertainmentAgent
+from agents.structure.industry_agent import IndustryAgent
+from agents.structure.residential_agent import ResidentialAgent
 
 from structures.church import Church
 from structures.statue.statue import Statue
@@ -140,7 +140,6 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                                every_n_steps=1, outside_wall_only=True, min_slope_eval=-0.1, max_buildings=1, max_distance_from_road=12),
 
         # smaller decorative pieces
-        # todo change to normal numbers
         MiscBuildingsPlotAgent(world, wall_step, exact_plot_size=ivec2(7, 7), plot_name="mine_entrance", start_step=wall_step + 3,
                                every_n_steps=5, max_buildings=2, outside_wall_only=True, flat_only=True,
                                max_distance_from_road=20),
@@ -173,7 +172,6 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         IndustryAgent     (world, production=5, workers=3, income=5, size=4),
         CommerceAgent     (world, inventory=2, price=2, workers=2, size=3),
         EntertainmentAgent(world, price=1, workers=1, size=3),
-
     ]
     structure_simulation = AgentSimulator(structure_agents)
 

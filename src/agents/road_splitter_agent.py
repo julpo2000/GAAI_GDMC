@@ -1,19 +1,14 @@
 import math
 import random
-from typing import List
-from glm import ivec2, vec2
 import numpy as np
-
-from agents.plot import RoadPiece
-from agents.road_extender_agent import RoadExtenderAgent
-from mc.vectorUtil import distance, distance2, line_to_pixels, to_basis_vector, perpendicular, l1Distance
-
-from util.polar_coords import PolarCoords
+from glm import ivec2
 
 from util.range import Range
 
+from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular, l1Distance
+
 from .road_agent import RoadAgent
-from .building import Building
+from .road_extender_agent import RoadExtenderAgent
 
 
 class RoadSplitterAgent(RoadAgent):
@@ -76,7 +71,7 @@ class RoadSplitterAgent(RoadAgent):
 
                 road_pixels = line_to_pixels(Range(prev_piece.nodes[1], new_node), self.road_width - 1)
 
-                evaluation = self.evaluate_location(road_pixels, nodes=[prev_piece.nodes[1], new_node])
+                evaluation = self.evaluate_road_pixels(road_pixels, nodes=[prev_piece.nodes[1], new_node])
                 if evaluation < self.minimum_eval:
                     continue
 

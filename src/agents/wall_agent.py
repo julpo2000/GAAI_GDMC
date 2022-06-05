@@ -1,5 +1,4 @@
 from typing import List
-import math
 import numpy as np
 from scipy import spatial, ndimage
 from skimage.morphology import flood_fill
@@ -16,7 +15,6 @@ from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
 from agents.world import World
 from agents.agent import Agent
 from agents.wall import Wall
-from agents.building import Building
 
 from structures.wall import WALL_THICCNESS
 
@@ -175,7 +173,3 @@ class WallAgent(Agent):
             return [ivec2(*point) for point in straight_line_points_t]
 
         return list(path)
-
-
-    def evaluate_location(self, building: Building):
-        raise NotImplementedError()

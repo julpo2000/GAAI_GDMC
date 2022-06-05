@@ -3,10 +3,10 @@ import numpy as np
 from util.range import Range
 from util.a_star import AStarRoadPath
 
-from agents.plot import Road
-from agents.road_extender_agent import RoadExtenderAgent
-from agents.road_util import find_closest_road_node, generate_road_pieces_from_path
-from agents.road_agent import RoadAgent
+from .road_agent import RoadAgent
+from .plot import Road
+from .road_extender_agent import RoadExtenderAgent
+from .road_util import find_closest_road_node, generate_road_pieces_from_path
 
 
 class RoadSpecialAgent(RoadAgent):
