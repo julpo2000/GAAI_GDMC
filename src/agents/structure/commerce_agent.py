@@ -7,16 +7,15 @@ from .building import Building
 
 
 class CommerceAgent(StructureAgent):
-    def __init__(self, world, inventory: int, workers: int, price: int, size: int):
+    def __init__(self, world, inventory: int, workers: int, price: int):
         super().__init__(world)
         self.price     = price
         self.inventory = inventory
         self.workers   = workers
-        self.size      = size
 
     def step(self, _):
         if self.world.free_workers > 0 and self.world.goods > 0:
-            if self.try_build(self.size, Building.Type.Commerce):
+            if self.try_build(Building.Type.Commerce):
                 self.world.income       -= self.price
                 self.world.goods        -= self.inventory
                 self.world.free_workers -= self.workers

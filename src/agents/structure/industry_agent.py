@@ -7,16 +7,15 @@ from .building import Building
 
 
 class IndustryAgent(StructureAgent):
-    def __init__(self, world, production: int, workers: int, income: int, size: int):
+    def __init__(self, world, production: int, workers: int, income: int):
         super().__init__(world)
         self.production = production
         self.workers    = workers
         self.income     = income
-        self.size       = size
 
     def step(self, _):
         if self.world.free_workers > 0 and self.world.goods < 7:
-            if self.try_build(self.size, Building.Type.Industry):
+            if self.try_build(Building.Type.Industry):
                 self.world.goods += self.production
                 self.world.income += self.income
                 self.world.free_workers -= self.workers

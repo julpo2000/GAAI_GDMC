@@ -7,19 +7,16 @@ from .building import Building
 
 
 class EntertainmentAgent(StructureAgent):
-    def __init__(self, world, price: int, workers: int, size: int):
+    def __init__(self, world, price: int, workers: int):
         super().__init__(world)
         self.price   = price
         self.workers = workers
-        self.size    = size
-
 
     def step(self, _):
         if self.world.free_workers > 0 and self.world.income > 0:
-            if self.try_build(self.size, Building.Type.Entertainment):
+            if self.try_build(Building.Type.Entertainment):
                 self.world.income       -= self.price
                 self.world.free_workers -= self.workers
-
 
     def evaluate_location(self, building: Building):
         score = np.random.uniform()

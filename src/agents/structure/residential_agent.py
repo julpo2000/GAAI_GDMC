@@ -7,15 +7,14 @@ from .building import Building
 
 
 class ResidentialAgent(StructureAgent):
-    def __init__(self, world, population_bonus: int, size: int):
+    def __init__(self, world, population_bonus: int):
         super().__init__(world)
         self.population_bonus = population_bonus
-        self.size             = size
 
     def step(self, _):
         self.world.food += 2
         if self.world.food > self.world.population:
-            if self.try_build(self.size, Building.Type.Residential):
+            if self.try_build(Building.Type.Residential):
                 self.world.population   += self.population_bonus
                 self.world.free_workers += self.population_bonus
 

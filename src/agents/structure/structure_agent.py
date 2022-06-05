@@ -6,7 +6,7 @@ from .building import Building
 
 
 class StructureAgent(Agent):
-    def try_build(self, size: int, building_type: Building.Type):
+    def try_build(self, building_type: Building.Type):
         potential_buildings = [Building(loc, building_type) for loc in self.world.plots]
         if not potential_buildings:
             return False
