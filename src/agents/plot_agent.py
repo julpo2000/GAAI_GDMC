@@ -37,7 +37,7 @@ class PlotAgent(Agent):
 
         # try 100 times to find a good plot
         options = []
-        for i in range(100):
+        for _ in range(100):
             new_plot, evaluation = self.intelligent_plot()
             if new_plot:
                 options.append((new_plot, evaluation))

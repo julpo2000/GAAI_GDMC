@@ -2,19 +2,16 @@ from typing import List
 import random
 
 import numpy as np
-from scipy import ndimage
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
 
-from util.polar_coords import PolarCoords
-
 from agents.wall import Wall
 
-from mc.vectorUtil import XYZ, Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, length, length2, Rect, Transform, addY, to_basis_vector
+from mc.vectorUtil import Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeCuboid, placeList
-from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS, AIR_BLOCKS
+from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 
@@ -184,11 +181,11 @@ class World:
 
         itf.transform.pop(full_transform)
 
-    def process_new_road_pixels(self, new_pixels):
+    def process_new_road_pixels(self, new_pixels: List[ivec2]):
         for px in new_pixels:
             self.road_map.set(px, 1)
 
-    def get_road_from_id(self, road_id):
+    def get_road_from_id(self, road_id: int):
         for road in self.roads:
             if road.id == road_id:
                 return road
