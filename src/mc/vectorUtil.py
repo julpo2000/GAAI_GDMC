@@ -116,6 +116,11 @@ def vecString(vec: Union[ivec2, ivec3]):
         return f"({vec.x}, {vec.y}, {vec.z})"
     return ""
 
+# the order is important for the cellulair houses
+def get_ivec2_neighbors(point: ivec2):
+    return [ivec2(point.x - 1, point.y), ivec2(point.x, point.y - 1),
+            ivec2(point.x + 1, point.y), ivec2(point.x, point.y + 1)]
+
 
 @dataclass
 class Transform:
