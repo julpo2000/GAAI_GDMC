@@ -42,6 +42,8 @@ class Interior:
     def select_furniture(self):
         all_furniture = [Table(self.wood_type), Kitchen(), MetalWorkshop(), Clock(self.wood_type),
             Workbench(self.wood_type), Shelf(self.wood_type), Piano(self.wood_type), Bed()]
+
+        all_furniture = [furniture for furniture in all_furniture if furniture.size.y <= self.area.size.y]
         n_furniture = 1 + int(self.area.toRect().area/16)
         should_replace = n_furniture > len(all_furniture)
         used_furniture = np.random.choice(all_furniture, n_furniture, should_replace)
@@ -83,7 +85,9 @@ class Interior:
         return ivec2(x,y)
 
 
-    def build(self, itf: Interface, area: Area):
+    def build(self, itf: Interface, area: Area = None):
+        if area is None:
+            area = self.area
         itf.transform.push(Transform(area.offset))
         for furniture in self.furnitures:
             if not furniture.is_dummy:
