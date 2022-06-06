@@ -21,6 +21,7 @@ from structures.furniture.random_generators import random_wood_type
 from structures.furniture.shelf import Shelf
 from structures.furniture.table import Table
 from structures.furniture.workbench import Workbench
+from structures.marketplace.marketplace import Marketplace
 from structures.maze import Maze
 from structures.sawmill.binded_logs import BindedLogs
 from structures.sawmill.saw import Saw
@@ -40,8 +41,12 @@ def main():
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_house(itf, world_data)
+    test_marketplace(itf, world_data)
     itf.sendBufferedBlocks()
+
+def test_marketplace(itf, world_data):
+    struct = Marketplace()
+    struct.build(itf, Rect(size=ivec2(20,20)), world_data)
 
 def test_house(itf, world_data):
     house.build_in_plot(itf, world_data, Rect(size=ivec2(20,20)), 0, ivec2(4,0))
@@ -65,8 +70,8 @@ def test_vinyard(world_data, itf):
 
 def test_cell_house(itf, world_data):
     house = CellHouse()
-    x = random.randint(10,21)
-    y = random.randint(10,21)
+    x = random.randint(21,30)
+    y = random.randint(21,30)
     size = ivec2(x,y)
     rect = Rect(size=size)
     house.build(itf, rect, world_data)

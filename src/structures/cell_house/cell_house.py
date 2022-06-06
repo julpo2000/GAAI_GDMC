@@ -3,9 +3,12 @@ import os
 import random
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import DOWN, FORWARD, UP, Rect, Transform, addY
+from mc.vectorUtil import DOWN, FORWARD, UP, Area, Rect, Transform, addY
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
 from structures.cell_house.cell_kernels import Cell
+from structures.furniture.interior import Interior
+from structures.furniture.workbench import Workbench
+from structures.furniture.shelf import Shelf
 from structures.util import get_random_wood_type
 script_dir = os.path.dirname(os.path.realpath(__file__))
 import cv2
@@ -21,16 +24,19 @@ from mc.interface import Interface, getBuildArea
 from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
 import cv2
 from mc.block import Block
-
+from structures.furniture.random_generators import random_commerce_item_generator
 
 class CellHouse:
     def build(self, itf, rect, world_data):
+        self.generator = random_commerce_item_generator()
         t = copy.deepcopy(itf.transform)
+        self.itf = itf
+        self.world_data = world_data
         itf.transform.push(Transform(DOWN))
         plot_size = rect.size
         self.create_block_dict(get_random_wood_type(world_data))
         p = CellParams()
-        p.upscaling = random.randint(4,5)
+        p.upscaling = random.randint(5,6)
         house = CellHouseModel(plot_size, params=p)
         floor1_foundation, floor1, floor2_foundation, floor2, floor3 = house.build()
         self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
@@ -38,6 +44,43 @@ class CellHouse:
         self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
         itf.transform = t
 
+    def trim_map(self, map):
+        for i in range(4):
+            while True:
+                x = 0
+                if np.sum(map[x]) == 0:
+                    map = map[1:]
+                else:
+                    break
+            map = np.rot90(map)
+        return map
+
+    def determine_offset(self, map):
+        first_x = map.shape[0]
+        first_y = map.shape[1]
+        for x in range(map.shape[0]):
+                for y in range(map.shape[1]):
+                    if map[x,y] == 1:
+                        if x < first_x:
+                            first_x = x
+                        if y < first_y:
+                            first_y = y
+        return ivec3(first_x,0,first_y)
+
+    def build_interior(self, foundation: np.ndarray, height):
+        foundation = copy.deepcopy(foundation)
+        offset = self.determine_offset(foundation) - ivec3(1,0,1)
+        foundation = self.trim_map(foundation)
+        wood = get_random_wood_type(self.world_data)
+        area_size = ivec3(foundation.shape[0], height, foundation.shape[1])
+        area = Area(offset, area_size)
+        dummies = []
+        for x in range(foundation.shape[0]):
+            for y in range(foundation.shape[1]):
+                if foundation[x,y] != 1:
+                    dummies.append(Rect(ivec2(x,y), ivec2(1,1)))
+        interior = Interior(area, used_furniture=[Shelf(wood, self.generator), Workbench(wood, self.generator)], dummy_furniture=dummies)
+        interior.build(self.itf, area)
 
     def build_floor(self, itf, foundation: np.ndarray, walls: np.ndarray, height, roof=False, is_ground_level=False):
         if(is_ground_level):
@@ -45,6 +88,7 @@ class CellHouse:
         itf.transform.push(Transform(UP))
         self.build_section(itf, walls, height)
         if not roof:
+            self.build_interior(foundation, height)
             itf.transform.push(Transform(UP * (height-1)))
             self.build_section(itf, foundation, 1, pillars=True)
 
@@ -54,7 +98,7 @@ class CellHouse:
             1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
             # 0 : Block(["air"]),
             4 : Block("glass"),
-            5 : Block(f"{wood}_door"),
+            5 : Block(f"{wood}_door", facing="east"),
             6 : Block(f"{wood}_slab", otherData="type=bottom"),
             7 : Block(f"stone_brick_slab", otherData="type=top"),
             10 : Block(f"{wood}_planks"),
