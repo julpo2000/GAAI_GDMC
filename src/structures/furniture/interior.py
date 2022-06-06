@@ -19,22 +19,24 @@ from dataclasses import dataclass
 
 @dataclass
 class Furniture:
-    object: object
-    rotation: int
-    effective_rect: Rect
-    unrotated_rect: Rect
+    object: object = None
+    rotation: int = 0
+    effective_rect: Rect = None
+    unrotated_rect: Rect = None
     is_dummy: bool = False
 
 class Interior:
-    def __init__(self, area: Area, wood_type: str, used_furniture: List[object] = None, dummy_furniture: List[Rect] = None):
+    def __init__(self, area: Area, wood_type: str = "spruce", used_furniture: List[object] = None, dummy_furniture: List[Rect] = None):
         self.area = area
+        
         self.wood_type = wood_type
         if used_furniture is None:
             used_furniture = self.select_furniture()
         self.furnitures: List[Furniture] = [] 
         # add pre-existing objects
-        for dummy in dummy_furniture:
-            furnitures.append(Furniture(effective_rect=dummy, is_dummy=True))
+        if dummy_furniture is not None:
+            for dummy in dummy_furniture:
+                self.furnitures.append(Furniture(effective_rect=dummy, is_dummy=True))
         self.model_interior(used_furniture) # No building, just filling objects[]
 
 
@@ -48,21 +50,20 @@ class Interior:
 
 
     def model_interior(self, used_furniture: List[object]) -> None:
-        for furniture in used_furniture:
-            # 50 attempts to place object.
-            for _ in range(50):
-                rotation = random.randint(0,3)
-                effective_rect, unrotated_rect = self.get_furniture_rects(furniture, rotation)
-                pos = self.get_random_pos(effective_rect)
-                if pos is None:
-                    continue
-                effective_rect.begin += pos
-                unrotated_rect.begin += pos
-                if self.collides(effective_rect):
-                    continue
-                new_furniture = Furniture(furniture, rotation, effective_rect, unrotated_rect)
-                self.furnitures.append(new_furniture)
-                break
+        # 100 attempts to place objects.
+        for _ in range(200):
+            furniture = random.choice(used_furniture)
+            rotation = random.randint(0,3)
+            effective_rect, unrotated_rect = self.get_furniture_rects(furniture, rotation)
+            pos = self.get_random_pos(effective_rect)
+            if pos is None:
+                continue
+            effective_rect.begin += pos
+            unrotated_rect.begin += pos
+            if self.collides(effective_rect):
+                continue
+            new_furniture = Furniture(furniture, rotation, effective_rect, unrotated_rect)
+            self.furnitures.append(new_furniture)
 
     def get_furniture_rects(self, furniture, rotation):
         size = dropY(furniture.size)
