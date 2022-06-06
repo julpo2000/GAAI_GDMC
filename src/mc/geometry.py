@@ -81,6 +81,7 @@ def placeCuboid(itf: Interface, first: ivec3, last: ivec3, block: Block, rotatio
 
 
 def placeArea(itf: Interface, area: Area, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
+    if (area.size.x == 0 or area.size.y == 0 or area.size.z == 0): return
     placeCuboid(itf, area.begin, area.end - 1, block, rotation, replace, hollow)
 
 
@@ -96,6 +97,7 @@ def placeCornerPillars(itf, area, block):
 
 
 def placeRect(itf: Interface, rect: Rect, y: int, block: Block, rotation: int = 0, replace: Optional[Union[str, List[str]]] = None, hollow: bool = False):
+    if (rect.size.x == 0 or rect.size.y == 0): return
     placeArea(itf, rect.toArea(y, 1), block, rotation, replace, hollow)
 
 
