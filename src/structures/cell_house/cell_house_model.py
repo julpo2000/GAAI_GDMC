@@ -181,6 +181,26 @@ class CellHouseModel:
         sim.run(1)
         return sim
 
+    def place_door(self, map: np.ndarray) -> None:
+        first_wall = None
+        last_wall = None
+        for x in range(map.shape[0]):
+            for y in range(map.shape[1]):
+                block = map[x,y]
+                if first_wall is None:
+                    if block == 1:
+                        first_wall = y
+                else:
+                    if block != 1:
+                        last_wall = y - 1
+                        break 
+            if first_wall is not None:
+                # wall found
+                break
+        random_door_pos = random.randint(first_wall+1, last_wall-1) # leave space around door
+        map[x,random_door_pos] = int(Cell.DOOR)
+
+
     def build_first_floor(self):
         house = CellSimulator(n=self.sim_size, agents=self.house_agents())
         house.run(self.params.shape.steps)
@@ -195,9 +215,9 @@ class CellHouseModel:
         house.map = self.upscale(house.map)
         house = self.hollow_room(house)
 
-        house.agents = [DoorPlacer()]
+        # house.agents = [DoorPlacer()]
         house.map = self.trim_map(house.map)
-        house.run(1)
+        self.place_door(house.map)
 
         floor1 = self.add_windows(house)
         # new sim needed
