@@ -225,8 +225,9 @@ class MiscPlotAgent(Agent):
             score += self.settings.slope_weight * average_slope
 
         if self.settings.distance_to_own_kind_weight is not None:
-            distance = min([0] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name])
-            score += self.settings.distance_to_own_kind_weight * distance
+            distances = [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name]
+            if distances:
+                score += self.settings.distance_to_own_kind_weight * min(distances)
 
         # TODO: Consider closeness of height at door position to average height
 
