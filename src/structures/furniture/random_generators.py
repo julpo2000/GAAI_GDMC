@@ -1,6 +1,8 @@
 from mc.block import Block
 import numpy as np
 
+from structures.container_item.container_item_factory import *
+
 # # Creates palette of n colours.
 # def random_colour_palette(n):
 #     palette = ["magenta", "orange", "white", "black", "red", "green","yellow","lime","cyan","blue","pink"]
@@ -89,7 +91,41 @@ def random_kitchen_utensil():
         return random_furnace_lit_status(block)
     else:
         return Block(f"cauldron[level={np.random.randint(4)}]")
+
+def random_chest(generator: ContainerItemFactory = GenericItemFactory()):
+    items = []
+    for _ in range(12):
+        id = generator.generate()
+        slot = random.randint(0,26)
+        count = random.randint(1,16)
+        item = f'{{Slot:{slot},id:{id},Count:{count}}}'
+        items.append(item)
+    nbt = f"Items:[{','.join(items)}]"
+    return Block("chest", nbt=nbt)
+
+def random_commerce_item_generator():
+    generators = {
+        LeatherworkerItemFactory: 1,
+        FarmerItemFactory: 1,
+        ToolItemFactory: 1,
+        ArmoryItemFactory: 1,
+        FletcherItemFactory: 1,
+        FurnitureItemFactory: 1,
+        FlowerItemFactory: 1,
+        WoolItemFactory: 1,
+        BeekeeperItemFactory: 1,
+        MinerItemFactory: 1,
+        WoodcutterItemFactory: 1,
+        MeatItemFactory: 1,
+        FishItemFactory: 1,
+        VegetableItemFactory: 1,
+    }
+    return random.choices(list(generators.keys()), list(generators.values()))[0]
+
         
-def random_workbench_utensil():
-    utensils = ["crafting_table", "chest", "fletching_table", "barrel", "loom"]
-    return Block(np.random.choice(utensils))
+def random_workbench_utensil(generator: ContainerItemFactory = GenericItemFactory()):
+    utensils = ["crafting_table", "fletching_table", "barrel", "loom"]
+    if np.random.uniform() < 0.4:
+        return Block(np.random.choice(utensils))
+    else:
+        return random_chest(generator)

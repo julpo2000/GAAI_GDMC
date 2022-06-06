@@ -9,6 +9,7 @@ from mc.vectorUtil import FORWARD, LEFT, UP, XYZ, Area, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeCheckeredArea, placeCornerPillars, placeLine, placeRectOutline, placeXStripedArea, placeZStripedArea
+from structures.furniture.random_generators import random_chest, random_commerce_item_generator
 
 
 class MarketStall:
@@ -17,6 +18,7 @@ class MarketStall:
         self.wood = wood
 
     def build(self, itf: Interface, rect: Rect):
+        self.generator = random_commerce_item_generator()
         self.itf = itf
         self.rect = rect.eroded(1)
         self.build_base()
@@ -40,7 +42,9 @@ class MarketStall:
         for coord in inner_stall.inner:
             if np.random.uniform() < 0.7:
                 dir = random.choice(["north","east","south","west"])
-                self.itf.placeBlock(coord, Block("chest", facing=dir))
+                chest = random_chest(self.generator)
+                chest.facing = dir
+                self.itf.placeBlock(coord, chest)
 
 
 
