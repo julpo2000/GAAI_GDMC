@@ -183,12 +183,7 @@ class MiscPlotAgent(Agent):
         if settings.road_horizontal_only and not self.world.is_rect_horizontal_to_road(rect): return None, None
         if settings.road_vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
-        slope = self.get_average_slope(rect)
-        if slope > settings.max_slope:
-            return None, None
-
-        evaluation = self.evaluate_rect(rect, slope)
-        # custom eval functions can deny a rect by returning -math.inf
+        evaluation = self.evaluate_rect(rect)
         if evaluation == -math.inf:
             return None, None
 
@@ -210,7 +205,7 @@ class MiscPlotAgent(Agent):
         return sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
 
 
-    def evaluate_rect(self, rect: Rect, average_slope: Optional[float] = None):
+    def evaluate_rect(self, rect: Rect):
         """ Returns the evaluation score of [rect] """
         score = 0.0
 
@@ -219,10 +214,12 @@ class MiscPlotAgent(Agent):
             if custom_score == -math.inf: return -math.inf
             score += custom_score
 
+        slope = self.get_average_slope(rect)
+        if slope > self.settings.max_slope:
+            return -math.inf
+
         if self.settings.slope_weight is not None:
-            if average_slope is None:
-                average_slope = self.get_average_slope(rect)
-            score += self.settings.slope_weight * average_slope
+            score += self.settings.slope_weight * slope
 
         if self.settings.distance_to_own_kind_weight is not None:
             distances = [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name]
