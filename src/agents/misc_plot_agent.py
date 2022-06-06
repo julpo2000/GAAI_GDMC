@@ -1,4 +1,4 @@
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 from dataclasses import dataclass
 import math
 import random
@@ -52,10 +52,7 @@ class MiscPlotAgent(Agent):
     def __init__(self, world, wall_step: int, settings: MiscPlotSettings):
         super().__init__(world)
         self.wall_step = wall_step
-        self.settings = settings
-
-        self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
-        self.possible_rects = []
+        self.settings  = settings
 
 
     def step(self, n):
@@ -71,15 +68,16 @@ class MiscPlotAgent(Agent):
             return
 
         # generate a map of areas that are already build up
-        self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
-        self.non_buildable_area.map += self.world.road_map.map
-        self.non_buildable_area.map += self.world.wall_map.map
-        self.non_buildable_area.map += self.world.water_plot_map.map
-        self.non_buildable_area.map += self.world.world_data.structure_map
+        non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
+        non_buildable_area.map = deepcopy(self.world.plot_map.map)
+        non_buildable_area.map += self.world.road_map.map
+        non_buildable_area.map += self.world.wall_map.map
+        non_buildable_area.map += self.world.water_plot_map.map
+        non_buildable_area.map += self.world.world_data.structure_map
 
         # critical important building can bulldoze other plots
         if settings.critically_important:
-            self.non_buildable_area.map -= self.world.plot_map.map
+            non_buildable_area.map -= self.world.plot_map.map
 
         # Only build around roads (also saves a lot of time on large maps)
         # This check is rather coarse for non-square plots. We do a finer-grained test later on.
@@ -87,11 +85,11 @@ class MiscPlotAgent(Agent):
 
         # either build on land only or on water only
         if not settings.water_only:
-            self.non_buildable_area.map += self.world.world_data.water_map
-            buildable_area = np.clip(area_to_check - np.clip(self.non_buildable_area.map, 0, 1), 0, 1)
+            non_buildable_area.map += self.world.world_data.water_map
+            buildable_area = np.clip(area_to_check - np.clip(non_buildable_area.map, 0, 1), 0, 1)
         else:
             area_to_check = area_to_check.astype(int) * self.world.world_data.water_map
-            buildable_area = np.clip(area_to_check - self.non_buildable_area.map, 0, 1)
+            buildable_area = np.clip(area_to_check - non_buildable_area.map, 0, 1)
 
         # either build inside or outside walled-off area
         if settings.inside_wall_only:
@@ -113,12 +111,12 @@ class MiscPlotAgent(Agent):
             buildable_area *= small_slope_area.astype(int)
 
         # find all possible rects, also all rotated rects if it is not a square
-        self.possible_rects = find_rectangles_in_array(buildable_area, exact_size=settings.size)
+        possible_rects = find_rectangles_in_array(buildable_area, exact_size=settings.size)
         if settings.size != settings.size.yx:
-            self.possible_rects += find_rectangles_in_array(buildable_area, exact_size=settings.size.yx)
+            possible_rects += find_rectangles_in_array(buildable_area, exact_size=settings.size.yx)
 
         # no possible placements for this rect size with these requirements
-        if len(self.possible_rects) < 1:
+        if len(possible_rects) < 1:
             print(f"no spots for {settings.name} left")
             return
 
@@ -136,18 +134,18 @@ class MiscPlotAgent(Agent):
             if not settings.critically_important:
                 # try 100 times
                 for i in range(100):
-                    new_plot, evaluation = self.find_plot(close_to_road_map, door_offset=door_offset)
+                    new_plot, evaluation = self.find_plot(possible_rects, close_to_road_map, door_offset=door_offset)
                     if new_plot:
                         options.append((new_plot, evaluation))
             else:
                 # trying all rects...
-                print(f"trying all {len(self.possible_rects)} possible rects to build {settings.name}")
+                print(f"trying all {len(possible_rects)} possible rects to build {settings.name}")
                 i = 0
-                for rect in self.possible_rects:
+                for rect in possible_rects:
                     i += 1
                     if i % 2500 == 0:
                         print(i)
-                    new_plot, evaluation = self.find_plot(close_to_road_map, rect=rect, door_offset=door_offset)
+                    new_plot, evaluation = self.find_plot(possible_rects, close_to_road_map, rect=rect, door_offset=door_offset)
                     if new_plot:
                         options.append((new_plot, evaluation))
 
@@ -161,12 +159,12 @@ class MiscPlotAgent(Agent):
         self.commit_plot(best_plot)
 
 
-    def find_plot(self, close_to_road_map: np.ndarray, rect: Optional[Rect] = None, door_offset: Optional[ivec2] = None):
+    def find_plot(self, possible_rects: List[Rect], close_to_road_map: np.ndarray, rect: Optional[Rect] = None, door_offset: Optional[ivec2] = None):
         settings = self.settings
 
         # evaluate random plot
         if rect is None:
-            rect = random.choice(self.possible_rects)
+            rect = random.choice(possible_rects)
 
         door_vec = None
         if door_offset is not None:
