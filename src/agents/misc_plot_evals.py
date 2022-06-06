@@ -2,7 +2,7 @@ import math
 
 from mc.vectorUtil import Rect, l1Distance, distance
 
-from .misc_buildings_plot_agent import MiscBuildingsPlotAgent
+from .misc_plot_agent import MiscPlotAgent
 
 
 # custom evaluation functions for more fine-tuned control in plot placement for plots that are not attached to roads
@@ -10,7 +10,7 @@ from .misc_buildings_plot_agent import MiscBuildingsPlotAgent
 # you can deny a rect by returning -math.inf
 
 
-def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+def watchtower_eval(self: MiscPlotAgent, rect: Rect):
     # try to build it far away from other towers
     score = 0
     for plot in self.world.misc_plots:
@@ -28,7 +28,7 @@ def watchtower_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     return score
 
 
-def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+def decorative_tree_eval(self: MiscPlotAgent, rect: Rect):
     # only allow decorative trees close to a house plot
     for plot in self.world.plots:
         distance1 = distance(rect.middle, plot.rect.middle)
@@ -38,14 +38,14 @@ def decorative_tree_eval(self: MiscBuildingsPlotAgent, rect: Rect):
     return -math.inf
 
 
-def place_close_to_own_kind_eval(self: MiscBuildingsPlotAgent, rect: Rect):
-    min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.plot_name])
+def place_close_to_own_kind_eval(self: MiscPlotAgent, rect: Rect):
+    min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name])
     return -min_dist
 
 
-def extra_lantern_eval(self: MiscBuildingsPlotAgent, rect: Rect):
+def extra_lantern_eval(self: MiscPlotAgent, rect: Rect):
     for plot in self.world.misc_plots:
-        if plot.name == self.plot_name:
+        if plot.name == self.settings.name:
             # never build a lantern within 30 blocks of another one
             if distance(rect.middle, plot.rect.middle) < 30:
                 return -math.inf
