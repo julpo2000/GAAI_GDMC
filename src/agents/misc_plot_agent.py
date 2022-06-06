@@ -9,7 +9,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation
 
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect, rect_slice, sum_of_rect, find_rectangles_in_array
+from mc.vectorUtil import Rect, l1Distance, rect_slice, sum_of_rect, find_rectangles_in_array
 
 from agents.agent import Agent
 from .wall_agent import WALL_REQUIRED_PLOT_MARGIN
@@ -32,9 +32,12 @@ class MiscPlotSettings:
     road_horizontal_only:   bool  = False
     road_vertical_only:     bool  = False
     max_distance_from_road: int   = 1000
-    min_slope_eval:         float = -math.inf
+    max_slope:              float = math.inf
 
-    custom_eval_func: Optional[Callable[['MiscPlotAgent', Rect], float]] = None
+    slope_weight:                Optional[float] = -1.0
+    distance_to_own_kind_weight: Optional[float] = None
+    custom_eval_func:            Optional[Callable[['MiscPlotAgent', Rect], float]] = None
+    min_total_eval:              float = -math.inf
 
     critically_important: bool = False
 
@@ -180,23 +183,20 @@ class MiscPlotAgent(Agent):
         if settings.road_horizontal_only and not self.world.is_rect_horizontal_to_road(rect): return None, None
         if settings.road_vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
-        # TODO: make eval consider closeness of height at door position to average height
-        evaluation = self.slope_eval_location(rect)
-        if evaluation < settings.min_slope_eval:
+        slope = self.get_average_slope(rect)
+        if slope > settings.max_slope:
             return None, None
 
-        # if a custom_eval_func is set we use that instead of slope_eval for final ranking
-        if settings.custom_eval_func is not None:
-            evaluation = settings.custom_eval_func(self, rect)
-
-            # custom eval functions can deny a rect by returning -math.inf
-            if evaluation == -math.inf:
-                return None, None
+        evaluation = self.evaluate_rect(rect, slope)
+        # custom eval functions can deny a rect by returning -math.inf
+        if evaluation == -math.inf:
+            return None, None
 
         if door_vec is not None:
             height = self.world.world_data.heightmap[door_vec.x, door_vec.y]
         else:
             height = self.world.world_data.get_average_height_in_rect(rect)
+
         return Plot(rect, door=door_vec, road_id=None, height=height, road_edge=None, name=settings.name, critical=settings.critically_important), evaluation
 
 
@@ -206,7 +206,28 @@ class MiscPlotAgent(Agent):
         self.world.add_misc_plot(new_plot, bulldoze=self.settings.critically_important)
 
 
-    def slope_eval_location(self, rect: Rect):
-        # preference to be on flat terrain
-        flatness_score = -sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
-        return flatness_score
+    def get_average_slope(self, rect: Rect) -> float:
+        return sum_of_rect(rect, self.world.world_data.slope_map) / rect.area
+
+
+    def evaluate_rect(self, rect: Rect, average_slope: Optional[float] = None):
+        """ Returns the evaluation score of [rect] """
+        score = 0.0
+
+        if self.settings.custom_eval_func is not None:
+            custom_score = self.settings.custom_eval_func(self, rect)
+            if custom_score == -math.inf: return -math.inf
+            score += custom_score
+
+        if self.settings.slope_weight is not None:
+            if average_slope is None:
+                average_slope = self.get_average_slope(rect)
+            score += self.settings.slope_weight * average_slope
+
+        if self.settings.distance_to_own_kind_weight is not None:
+            distance = min([0] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name])
+            score += self.settings.distance_to_own_kind_weight * distance
+
+        # TODO: Consider closeness of height at door position to average height
+
+        return score

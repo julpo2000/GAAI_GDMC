@@ -38,11 +38,6 @@ def decorative_tree_eval(self: MiscPlotAgent, rect: Rect):
     return -math.inf
 
 
-def place_close_to_own_kind_eval(self: MiscPlotAgent, rect: Rect):
-    min_dist = min([-100] + [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name])
-    return -min_dist
-
-
 def extra_lantern_eval(self: MiscPlotAgent, rect: Rect):
     for plot in self.world.misc_plots:
         if plot.name == self.settings.name:

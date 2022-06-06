@@ -27,7 +27,7 @@ from agents.road_special_agent import RoadSpecialAgent
 from agents.plot_agent import PlotAgent
 from agents.water_plot_agent import WaterPlotAgent
 from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
-from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, place_close_to_own_kind_eval, extra_lantern_eval
+from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
 from agents.structure.commerce_agent import CommerceAgent
 from agents.structure.entertainment_agent import EntertainmentAgent
@@ -96,7 +96,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # church, very important placed just before wall would be place, able to bulldoze other building for ideal spot
         MiscPlotAgent(world, wall_step, MiscPlotSettings(name="church",
                       size=Church().size(), start_step=wall_step, max_plots=1,
-                      min_slope_eval = -0.2, max_distance_from_road=2, critically_important=True, doorX=(Church().size().x+1)//2)),
+                      max_slope=0.2, max_distance_from_road=2, critically_important=True, doorX=(Church().size().x+1)//2)),
 
         # general plots on road used for residential, commercial and industry
         # NOTE: 13x13 is the minimum size for a house with interior dimensions greater than 1 in
@@ -114,8 +114,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # big mostly pre-build structures placed just after wall_step
         MiscPlotAgent(world, wall_step, MiscPlotSettings("watchtower",
                       size=ivec2(9,9), start_step=wall_step + 1, max_plots=4,
-                      outside_wall_only=True, min_slope_eval=-0.2, max_distance_from_road=200,
-                      custom_eval_func=watchtower_eval)),
+                      outside_wall_only=True, max_slope=0.2, max_distance_from_road=200,
+                      custom_eval_func=watchtower_eval, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("fishing_platform",
                       size=ivec2(50,50), start_step=wall_step, every_n_steps=5, max_plots=1,
                       water_only=True, max_distance_from_road=200)),
@@ -123,29 +123,29 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
         MiscPlotAgent(world, wall_step, MiscPlotSettings("wheat_farm",
                       size=ivec2(24,24), start_step=wall_step + 16, every_n_steps=2,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=100,
-                      custom_eval_func=place_close_to_own_kind_eval)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=100,
+                      distance_to_own_kind_weight=-0.001)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("wheat_farm",
                       size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=3,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=100,
-                      custom_eval_func=place_close_to_own_kind_eval)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=100,
+                      distance_to_own_kind_weight=-0.001)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("potato_farm",
                       size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=3,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=100,
-                      custom_eval_func=place_close_to_own_kind_eval)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=100,
+                      distance_to_own_kind_weight=-0.001)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("beetroot_farm",
                       size=ivec2(12,12), start_step=wall_step + 16, every_n_steps=3,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=100,
-                      custom_eval_func=place_close_to_own_kind_eval)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=100,
+                      distance_to_own_kind_weight=-0.001)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("vineyard",
                       size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=3,
-                      outside_wall_only=True, min_slope_eval=-0.05, max_distance_from_road=100,
-                      custom_eval_func=place_close_to_own_kind_eval)),
+                      outside_wall_only=True, max_slope=0.05, max_distance_from_road=100,
+                      distance_to_own_kind_weight=-0.001)),
 
         # maze
         MiscPlotAgent(world, wall_step, MiscPlotSettings("maze",
                       size=ivec2(17,17), start_step=wall_step + 2, every_n_steps=1, max_plots=1,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=12)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=12)),
 
         # smaller decorative pieces
         MiscPlotAgent(world, wall_step, MiscPlotSettings("mine_entrance",
@@ -159,19 +159,19 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       inside_wall_only=True, flat_only=True, max_distance_from_road=4)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
                       size=Cypres.SIZE, start_step=wall_step + 5, every_n_steps=1,
-                      max_distance_from_road=10, custom_eval_func=decorative_tree_eval)),
+                      max_distance_from_road=10, custom_eval_func=decorative_tree_eval, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
                       size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(3*wall_step+5)), every_n_steps=1,
-                      inside_wall_only=True, max_distance_from_road=50)),
+                      inside_wall_only=True, max_distance_from_road=50, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("city_park",
                       size=ivec2(15,10), start_step=wall_step + 1, every_n_steps=2, max_plots=3,
                       inside_wall_only=True, max_distance_from_road=10)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("city_park2",
                       size=ivec2(15,15), start_step=wall_step + 20, every_n_steps=4, max_plots=4,
-                      outside_wall_only=True, min_slope_eval=-0.1, max_distance_from_road=3)),
+                      outside_wall_only=True, max_slope=0.1, max_distance_from_road=3)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("extra_lantern",
                       size=ivec2(3,3), start_step=wall_step + 25, every_n_steps=1,
-                      max_distance_from_road=25, custom_eval_func=extra_lantern_eval)),
+                      max_distance_from_road=25, custom_eval_func=extra_lantern_eval, slope_weight=None)),
     ]
     blueprint_simulation = AgentSimulator(agents)
 
