@@ -1,25 +1,25 @@
 import numpy as np
 
 from util.range import Range
-from util.a_star import AStarRoadPath
 
-from agents.plot import Road
-from agents.road_extender_agent import RoadExtenderAgent
-from agents.road_util import find_closest_road_node, generate_road_pieces_from_path
-from agents.road_agent import RoadAgent
+from .a_star import AStarRoadPath
+from .road_agent import RoadAgent
+from .plot import Road
+from .road_extender_agent import RoadExtenderAgent
+from .road_util import find_closest_road_node, generate_road_pieces_from_path
 
 
 class RoadSpecialAgent(RoadAgent):
-    def __init__(self, world, wall_step: int, extension_range: Range, max_exploration_distance=200, min_exploration_distance=50, minimum_eval=0):
+    def __init__(self, world, start_step: int, extension_range: Range, max_exploration_distance=200, min_exploration_distance=50, minimum_eval=0):
         super().__init__(world)
         self.max_exploration_distance = max_exploration_distance
         self.min_exploration_distance = min_exploration_distance
         self.minimum_eval = minimum_eval
         self.extension_range = extension_range
-        self.wall_step = wall_step
+        self.start_step = start_step
 
     def step(self, n):
-        if n % 5 != 0 or n < self.wall_step + 1:
+        if n % 5 != 0 or n < self.start_step + 1:
             return
 
         size = 20

@@ -1,19 +1,19 @@
 import math
 import numpy as np
-from .agent import Agent
-from .building import Building
-import matplotlib.pyplot as plt
 
-class FarmAgent(Agent):
-    def __init__(self, world, food_bonus: int, workers: int, size: int):
+from .structure_agent import StructureAgent
+from .building import Building
+
+
+class FarmAgent(StructureAgent):
+    def __init__(self, world, food_bonus: int, workers: int):
         super().__init__(world)
         self.food_bonus = food_bonus
         self.workers    = workers
-        self.size       = size
 
     def step(self, _):
         if self.world.food <= self.world.population:
-            if self.try_build(self.size, Building.Type.Farm):
+            if self.try_build(Building.Type.Farm):
                 self.world.food         += self.food_bonus
                 self.world.free_workers -= self.workers
             else:

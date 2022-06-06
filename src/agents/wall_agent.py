@@ -1,5 +1,4 @@
 from typing import List
-import math
 import numpy as np
 from scipy import spatial, ndimage
 from skimage.morphology import flood_fill
@@ -9,14 +8,13 @@ import astar
 
 from util.util import eprint
 from util.range import Range
-from util.a_star import neighbors
 
 from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
 
+from agents.a_star import neighbors
 from agents.world import World
 from agents.agent import Agent
 from agents.wall import Wall
-from agents.building import Building
 
 from structures.wall import WALL_THICCNESS
 
@@ -46,7 +44,7 @@ def best_wall_step(world_rect: Rect):
 
     # Straight line through two reference points
     MIN         = 4
-    REF_POINT_1 = ivec2(256+256,  6)
+    REF_POINT_1 = ivec2(256+256,  7)
     REF_POINT_2 = ivec2(512+512, 20)
 
     DIFFERENCE = REF_POINT_2 - REF_POINT_1
@@ -175,7 +173,3 @@ class WallAgent(Agent):
             return [ivec2(*point) for point in straight_line_points_t]
 
         return list(path)
-
-
-    def evaluate_location(self, building: Building):
-        raise NotImplementedError()

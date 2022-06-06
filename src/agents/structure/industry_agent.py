@@ -2,21 +2,20 @@ import numpy as np
 
 from mc.vectorUtil import distance
 
-from .agent import Agent
+from .structure_agent import StructureAgent
 from .building import Building
 
 
-class IndustryAgent(Agent):
-    def __init__(self, world, production: int, workers: int, income: int, size: int):
+class IndustryAgent(StructureAgent):
+    def __init__(self, world, production: int, workers: int, income: int):
         super().__init__(world)
         self.production = production
         self.workers    = workers
         self.income     = income
-        self.size       = size
 
     def step(self, _):
         if self.world.free_workers > 0 and self.world.goods < 7:
-            if self.try_build(self.size, Building.Type.Industry):
+            if self.try_build(Building.Type.Industry):
                 self.world.goods += self.production
                 self.world.income += self.income
                 self.world.free_workers -= self.workers
@@ -30,10 +29,6 @@ class IndustryAgent(Agent):
             #     continue
             if other.type is Building.Type.Industry:
                 score -= dist**2
-            # elif other.type is ResidentialAgent:
-            #     score -= distance**2
-            # elif other.type is commerce_agent.CommerceAgent:
-            #     score += distance**2
 
         if [building.plot.rect.middle.x, building.plot.rect.middle.y] in np.argwhere(self.world.walled_in_map.map):
             # preference for industry to be outside the wall

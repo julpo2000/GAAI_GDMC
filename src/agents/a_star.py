@@ -1,16 +1,18 @@
-from abc import abstractmethod
 from typing import List
+from abc import abstractmethod
+
+import numpy as np
+from scipy import ndimage
+from glm import ivec2
 from astar import AStar
 import astar
-import numpy as np
-from glm import ivec2
-from scipy import ndimage
 
-from mc.vectorUtil import Rect, length2, distance, l1Distance
-from mc.worldData import WorldData
-from agents.plot import RoadPiece
-from mc.vectorUtil import line_to_pixels
 from util.range import Range
+
+from mc.vectorUtil import Rect, l1Distance, line_to_pixels
+from mc.worldData import WorldData
+
+from agents.plot import RoadPiece
 
 
 def neighbors(point: ivec2, bounding_rect: Rect, diagonal: bool = False, stride: int = 1):

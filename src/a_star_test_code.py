@@ -1,11 +1,14 @@
 from glm import ivec2, ivec3
-from agents.plot import Road, RoadPiece
-from mc.geometry import placeList
-from mc.vectorUtil import Transform, line_to_pixels, Area, addY
-from mc.interface import Interface, getBuildArea
+
 from util.range import Range
-from util.a_star import AStarRoadPath, AStarRoadPathAdvanced
+
+from mc.vectorUtil import Transform, line_to_pixels, Area, addY
 from mc.block import Block
+from mc.interface import Interface, getBuildArea
+from mc.geometry import placeList
+
+from agents.plot import Road, RoadPiece
+from agents.a_star import AStarRoadPath, AStarRoadPathAdvanced
 
 
 def make_road_between_points(world, world_data, node1, node2, width=2, avoid_roads=False):
@@ -108,4 +111,3 @@ def test_advanced_road_a_star(world, world_data):
         placeList(itf, blocks_to_replace, Block("air"))
 
     itf.transform.pop(Transform(offset))
-

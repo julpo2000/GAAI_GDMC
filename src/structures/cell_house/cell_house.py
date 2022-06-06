@@ -1,40 +1,49 @@
 import copy
-import os
+from math import ceil
 import random
+
+import numpy as np
 from glm import ivec2, ivec3
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import DOWN, FORWARD, UP, Area, Rect, Transform, addY
+from gdpc.lookup import COLORS
+
+from mc.vectorUtil import DOWN, UP, Area, Rect, Transform
+from mc.block import Block
+from mc.interface import Interface
+from mc.geometry import placeArea
+from mc.worldData import WorldData
+
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
 from structures.cell_house.cell_kernels import Cell
+from structures.foundation import SolidFoundation
 from structures.furniture.interior import Interior
-from structures.furniture.workbench import Workbench
 from structures.furniture.shelf import Shelf
+from structures.furniture.workbench import Workbench
 from structures.util import get_random_wood_type
-script_dir = os.path.dirname(os.path.realpath(__file__))
-import cv2
-from mc.block import Block
-import numpy as np
-from gdpc.lookup import COLORS
-from math import ceil
-from structures.cell_house.cell_kernels import *
-from structures.cell_house.cell_simulator import *
-import os
-from glm import ivec2, ivec3
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
-import cv2
-from mc.block import Block
-from structures.furniture.random_generators import random_commerce_item_generator
+from structures.furniture.random_generators import random_chest, random_commerce_item_generator
+
 
 class CellHouse:
-    def build(self, itf, rect, world_data):
+    def build(self, itf: Interface, rect: Rect, world_data: WorldData):
+        self.create_block_dict(get_random_wood_type(world_data))
         self.generator = random_commerce_item_generator()
         t = copy.deepcopy(itf.transform)
         self.itf = itf
         self.world_data = world_data
         itf.transform.push(Transform(DOWN))
+
+        floor_rect = rect.eroded(1) # The roof overhangs 1 block
+
+        # Clear 10 blocks above with air
+        # The 10 is a magic number, and we probably clear more air than needed. It would be better
+        # if the sections themselves did this.
+        placeArea(itf, floor_rect.toArea(1, 10), Block("air"))
+
+        # Build foundation
+        foundation = SolidFoundation(self.block_dict[1])
+        foundation.build(itf, world_data, floor_rect, -1)
+
+        # Build house
         plot_size = rect.size
-        self.create_block_dict(get_random_wood_type(world_data))
         p = CellParams()
         p.upscaling = random.randint(5,6)
         house = CellHouseModel(plot_size, params=p)
@@ -42,6 +51,7 @@ class CellHouse:
         self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
         self.build_floor(itf, floor2_foundation, floor2, 4)
         self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
+
         itf.transform = t
 
     def trim_map(self, map):
@@ -106,7 +116,7 @@ class CellHouse:
             14 : Block([f"{color}_wool"]),
             16 : Block(f"{wood}_fence"),
         }
-    
+
 
     def build_section(self, itf, map: np.ndarray, height, pillars=False):
         rect = Rect(size=ivec2(map.shape[0], map.shape[1]))
@@ -126,7 +136,7 @@ class CellHouse:
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
                 for y in range(1,height-2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
-            elif block_int == 5:
+            elif block_int == Cell.DOOR:
                 stone = self.block_dict[1]
                 for y in range(height):
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
@@ -134,26 +144,37 @@ class CellHouse:
                 itf.placeBlock(ivec3(point.x,0,point.y), block)
                 block.otherData = "half=upper"
                 itf.placeBlock(ivec3(point.x,1,point.y), block)
+                # clear area in front of door
+                itf.placeBlock(ivec3(point.x-1,0,point.y), Block("air"))
+
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)
             elif block_int == Cell.WOOL:
                 self.place_wool(itf, height, point)
                 itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
+                if np.random.uniform() < 0.05:
+                    dir = random.choice(["north","east","south","west"])
+                    chest = random_chest(self.generator)
+                    chest.facing = dir
+                    itf.placeBlock(ivec3(point.x,0,point.y), chest)
             elif block_int == Cell.WOOL_PILLAR:
                 itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
                 self.place_wool(itf, height, point)
 
                 for y in range(height - 2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
-            else: 
+            else:
                 y_max = 1 if block_int == 6 or block_int == 10 else height
                 for y in range(y_max):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
+
+            # randomly build lights if it is the foundation
+            if height == 1 and block_int == 1:
+                if np.random.uniform() < 0.05:
+                    itf.placeBlock(ivec3(point.x,0,point.y), Block("glowstone"))
 
     def place_wool(self, itf, height, point):
         if (point.x + point.y) % 2 == 0:
             itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[Cell.WOOL])
         else:
             itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))
-
-    

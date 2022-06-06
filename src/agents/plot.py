@@ -1,13 +1,12 @@
-import math
+from typing import Optional, List, Tuple
 from dataclasses import dataclass, field
 from operator import itemgetter
 
+import numpy as np
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Rect, to_basis_vector, addY
-from typing import Optional, List, Tuple
+from mc.vectorUtil import Rect
 from mc.worldData import WorldData
-import numpy as np
 
 from names.generate_names import generate_streetname
 
@@ -15,10 +14,10 @@ from names.generate_names import generate_streetname
 @dataclass
 class Plot:
     rect: Rect
-    door: ivec2
-    road_id: int
+    door: Optional[ivec2]
+    road_id: Optional[int]
     height: int
-    road_edge: ivec2
+    road_edge: Optional[ivec2]
     name: str
     critical: bool = False
 
@@ -27,7 +26,7 @@ class Plot:
 class RoadPiece:
     nodes: Tuple[ivec2, ivec2]
     pixels: Tuple[ivec2]
-    center_pixels: Tuple[ivec2] = None
+    center_pixels: Optional[Tuple[ivec2]] = None
 
     is_special_road: bool = False
     is_bridge: bool = False

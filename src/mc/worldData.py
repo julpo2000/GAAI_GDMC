@@ -134,7 +134,8 @@ class WorldData:
         for x in range(margin, self.slope_map.shape[0] - margin - size, step_resolution):
             for z in range(margin, self.slope_map.shape[1] - margin - size, step_resolution):
                 rect = Rect(offset=ivec2(x, z), size=ivec2(size, size))
-                score = - sum_of_rect(rect, self.slope_map)
+                score = 0
+                score -= sum_of_rect(rect, self.slope_map)
                 score -= sum_of_rect(rect, self.water_map)
                 score -= 2*sum_of_rect(rect, self.structure_map)
                 options.append((ivec2(rect.middle.x, rect.middle.y), score))

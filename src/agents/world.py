@@ -2,24 +2,20 @@ from typing import List
 import random
 
 import numpy as np
-from scipy import ndimage
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
 
-from util.polar_coords import PolarCoords
-
-from agents.wall import Wall
-
-from mc.vectorUtil import XYZ, Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, length, length2, Rect, Transform, addY, to_basis_vector
+from mc.vectorUtil import Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, Rect, Transform, addY
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeCuboid, placeList
-from mc.static_block_lists import TREE_LOGS, TREE_BLOCKS, AIR_BLOCKS
+from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 
-from .building import Building
-from .plot import Plot, Road
+from agents.plot import Plot, Road
+from agents.wall import Wall
+from agents.structure.building import Building
 
 
 def get_block_type(buildingType: Building.Type):
@@ -114,40 +110,6 @@ class World:
         for plot in self.plots + self.misc_plots:
             self.plot_map.set_rect(plot.rect, 1)
 
-    def generate_coords(self, size: int):
-        if self.buildings:
-            avg: float = np.mean([length(building.rect.middle) for building in self.buildings])
-            furthest_building: Building = max(self.buildings, key=lambda building: length2(building.rect.middle))
-            furthest_building_distance = length(furthest_building.rect.middle)
-            max_r: float =  (avg * furthest_building_distance)**0.55 + (furthest_building.rect.size.x/2.0) + (size/2.0) + 1 # TODO Arthur note: That .55 is a magic number to me. Also, yeah, you only used size.x
-        else:
-            avg   = 0.0
-            max_r = 1.0
-        r = np.random.uniform((1*avg)**0.6, max_r)
-        theta = np.random.uniform()
-        center = ivec2(PolarCoords(r, theta).to_cartesian()) # round?
-        half_size_end   = int(size / 2.0)
-        half_size_start = int((size-0.5) / 2.0)
-        half_diagonal_start = ivec2(half_size_start, half_size_start)
-        half_diagonal_end   = ivec2(half_size_end,   half_size_end)
-        start = center - half_diagonal_start
-        end   = center + half_diagonal_end
-        # half_size = (size / 2.0) - 0.001
-        # r_start = r-half_size
-        # r_end = r+half_size
-        # end = np.round(PolarCoords(r_end, theta).to_cartesian())
-        # start = np.round(PolarCoords(r_start, theta).to_cartesian())
-        return Rect(start, end - start + 1)
-
-    def build(self, itf: Interface, transform: Transform):
-        itf.transform.push(transform)
-
-        for building in self.buildings:
-            block_type = get_block_type(building.type)
-            placeArea(itf, building.plot.rect.toArea(sizeY=1), Block(block_type))
-
-        itf.transform.pop(transform)
-
     def build_debug_blueprint(self, itf: Interface, transform = Transform()):
         print("starting blueprint build..")
 
@@ -218,12 +180,11 @@ class World:
 
         itf.transform.pop(full_transform)
 
-    def process_new_road_pixels(self, new_pixels):
+    def process_new_road_pixels(self, new_pixels: List[ivec2]):
         for px in new_pixels:
             self.road_map.set(px, 1)
 
-
-    def get_road_from_id(self, road_id):
+    def get_road_from_id(self, road_id: int):
         for road in self.roads:
             if road.id == road_id:
                 return road
@@ -235,7 +196,6 @@ class World:
                 if node in road_piece.nodes:
                     return road
         raise KeyError("node is not part of road network")
-
 
     def find_closest_road_point(self, point: ivec2):
         """ Returns a closest road point, according to the L1 distance """

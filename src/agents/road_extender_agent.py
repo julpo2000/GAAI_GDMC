@@ -1,15 +1,13 @@
-import random
 from typing import List
-from glm import ivec2, vec2
+import random
+from glm import ivec2
 import numpy as np
-from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular
 
-from util.polar_coords import PolarCoords, from_cartesian
+from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular
 
 from util.range import Range
 
 from .road_agent import RoadAgent
-from .building import Building
 from .plot import Road, RoadPiece
 
 
@@ -69,7 +67,7 @@ class RoadExtenderAgent(RoadAgent):
 
             road_pixels = line_to_pixels(Range(start_node, new_node), self.road_width)
 
-            evaluation = self.evaluate_location(road_pixels, nodes=[start_node, new_node])
+            evaluation = self.evaluate_road_pixels(road_pixels, nodes=[start_node, new_node])
             if evaluation < self.minimum_eval:
                 attempt += 1
                 continue

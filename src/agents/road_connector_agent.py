@@ -1,18 +1,13 @@
-import random
-from typing import List
-from glm import ivec2, vec2
-import numpy as np
+from glm import ivec2
 
-from agents.road_extender_agent import RoadExtenderAgent
-from mc.vectorUtil import line_to_pixels, length2
+from mc.vectorUtil import line_to_pixels
 
-from util.polar_coords import PolarCoords
 from util.range import Range
-from util.a_star import AStarNumpyArray
 
+from .a_star import AStarNumpyArray
 from .road_agent import RoadAgent
-from .building import Building
-from .plot import Road, RoadPiece
+from .road_extender_agent import RoadExtenderAgent
+from .plot import RoadPiece
 
 
 class RoadConnectorAgent(RoadAgent):
@@ -53,7 +48,7 @@ class RoadConnectorAgent(RoadAgent):
 
             road_pixels = tuple(line_to_pixels(Range(node1, node2), width))
 
-            evaluation = self.evaluate_location(road_pixels, nodes=[node1, node2])
+            evaluation = self.evaluate_road_pixels(road_pixels, nodes=[node1, node2])
             if evaluation < self.minimum_eval:
                 continue
 

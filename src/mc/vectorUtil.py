@@ -116,6 +116,11 @@ def vecString(vec: Union[ivec2, ivec3]):
         return f"({vec.x}, {vec.y}, {vec.z})"
     return ""
 
+# the order is important for the cellulair houses
+def get_ivec2_neighbors(point: ivec2):
+    return [ivec2(point.x - 1, point.y), ivec2(point.x, point.y - 1),
+            ivec2(point.x + 1, point.y), ivec2(point.x, point.y + 1)]
+
 
 @dataclass
 class Transform:
@@ -442,10 +447,10 @@ def rotateSize3D(size: ivec3, rotation: int):
 
 def rotatedAreaTransform(area: Area, rotation: int):
     """
-    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size)> to [area],
-    under [rotation].
-    Note that rotateSize3D([area].size) == [area].size iff [area] is square in the XZ-plane or
-    [rotation] is 0 or 2
+    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size, [rotation])>
+    to [area], under [rotation].
+    Note that rotateSize3D([area].size, [rotation]) == [area].size iff [area] is square in the
+    XZ-plane or [rotation] is 0 or 2
     """
     return Transform(
         translation = area.offset + ivec3(
@@ -456,24 +461,20 @@ def rotatedAreaTransform(area: Area, rotation: int):
         rotation = rotation
     )
 
-def rotatedAreaTransform2(area: Area, rotation: int):
-    """
-    Returns a transform that maps the area <(0,0,0) - rotateSize3D([area].size)> to [area],
-    under [rotation].
-    Note that rotateSize3D([area].size) == [area].size iff [area] is square in the XZ-plane or
-    [rotation] is 0 or 2
-    """
-    t = Transform(
-        translation = area.offset + ivec3(
-            area.size.z - 1 if rotation in [1] else 0,
-            0,
-            area.size.x - 1 if rotation in [3] else 0,
-        ),
-        rotation = rotation
-    )
-    if rotation == 2:
-        t.translation = area.offset + ivec3(area.size.x-1, 0, area.size.z-1)
-    return t
+
+# def rotatedAreaTransform2(area: Area, rotation: int):
+#     t = Transform(
+#         translation = area.offset + ivec3(
+#             area.size.z - 1 if rotation in [1] else 0,
+#             0,
+#             area.size.x - 1 if rotation in [3] else 0,
+#         ),
+#         rotation = rotation
+#     )
+#     if rotation == 2:
+#         t.translation = area.offset + ivec3(area.size.x-1, 0, area.size.z-1)
+#     return t
+
 
 def flipXAreaTransform(area: Area):
     return Transform(

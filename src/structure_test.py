@@ -41,7 +41,7 @@ def main():
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_marketplace(itf, world_data)
+    test_cell_house(itf, world_data)
     itf.sendBufferedBlocks()
 
 def test_marketplace(itf, world_data):
