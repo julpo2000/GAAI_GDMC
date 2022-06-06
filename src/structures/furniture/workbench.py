@@ -1,14 +1,18 @@
 import numpy as np
 from mc.vectorUtil import *
 from structures.furniture.small_objects import *
+from structures.container_item.container_item_factory import GenericItemFactory
+
 
 class Workbench:
     size = ivec3(3,2,3)
 
-    def __init__(self, wood_type):
+    def __init__(self, wood_type, generator = GenericItemFactory()):
         self.wood_type = wood_type
         self.planks = f"{self.wood_type}_planks"
         self.sign = f"{self.wood_type}_wall_sign"
+        self.generator = generator
+
 
     def build(self, itf: Interface):
         self.start = ivec3() + FORWARD
@@ -24,4 +28,4 @@ class Workbench:
         self.itf.placeBlock(loc + BACK, Block(self.sign, facing="north"))
 
     def construct_table_object(self, loc):
-        self.itf.placeBlock(loc, random_workbench_utensil())
+        self.itf.placeBlock(loc, random_workbench_utensil(self.generator))

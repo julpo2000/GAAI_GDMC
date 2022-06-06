@@ -2,14 +2,16 @@ import numpy as np
 from mc.geometry import placeArea
 from mc.vectorUtil import *
 from structures.furniture.small_objects import *
+from structures.container_item.container_item_factory import GenericItemFactory
 
 class Shelf:
     size = ivec3(4,4,1)
 
-    def __init__(self, wood_type):
+    def __init__(self, wood_type, generator = GenericItemFactory()):
         self.wood_type = wood_type
         self.planks = f"{self.wood_type}_planks"
         self.trapdoor = f"{self.wood_type}_trapdoor"
+        self.generator = generator
 
     def build(self, itf: Interface):
         self.itf = itf
@@ -41,4 +43,4 @@ class Shelf:
 
     def populate_shelf(self, loc):
         for i in range(2):
-            self.itf.placeBlock(loc + i * LEFT, random_workbench_utensil())
+            self.itf.placeBlock(loc + i * LEFT, random_workbench_utensil(self.generator))
