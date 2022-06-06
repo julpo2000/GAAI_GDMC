@@ -85,7 +85,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif build.type is Building.Type.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            used_ground_rect = house.build_in_plot(itf, world_data, build.plot.rect, build.plot.height, build.plot.door - build.plot.rect.offset)
+            used_ground_rect = house.build_in_plot(itf, world_data, build.plot)
             # Redefine the plot used by the house, to allow farms to get closer when expanding.
             set_rect_slice(world.plot_map.map, build.plot.rect,  0)
             set_rect_slice(world.plot_map.map, used_ground_rect, 1)

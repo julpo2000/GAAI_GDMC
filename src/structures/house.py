@@ -1,20 +1,22 @@
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
-from structures.furniture.interior import Interior
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, rectBetween, UP
+from mc.vectorUtil import Area, Rect, Transform, addY, dropY, l1Distance, rectBetween
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRect, placeRectOutline
 from mc.model import Model
 from mc.worldData import WorldData
 
+from agents.plot import Plot
+
 from structures.util import doorToBottomTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
 from structures.roof import BasicRoof
+from structures.furniture.interior import Interior
 
 import models
 
@@ -41,11 +43,11 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY: int, doorPosition: ivec2):
+def build_in_plot(itf: Interface, world_data: WorldData, plot: Plot):
     """ Returns a rect representing the floor surface that was actually used. """
 
-    bottomY = floorY - BASE_HEIGHT # build the base "below the plot"
-    transform, size, doorX = doorToBottomTransform(plot_rect, doorPosition, bottomY)
+    bottomY = plot.height - BASE_HEIGHT # build the base "below the plot"
+    transform, size, doorX = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset, bottomY)
 
     # This is the upper bound. We could make a smaller house too, of course.
     size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)
@@ -70,13 +72,26 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot_rect: Rect, floorY
     if height_in_blocks == 3 and random.getrandbits(1):
         height_in_blocks = 2 # Reduce the chance of a 3-high house
 
+    transform @= Transform(ivec3(x_offset, 0, 0))
+
+    itf.transform.push(transform)
+
+    # Build house
     build_default(
         itf,
         world_data,
-        transform @ Transform(ivec3(x_offset, 0, 0)),
+        Transform(),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
     )
+
+    # Extend porch to road
+    porch_extension = l1Distance(plot.door, plot.road_edge) - 1
+    porch_rect = Rect(ivec2(WALL_PROTRUSION + door_block_x * (BLOCK_LENGTH-1) + 1, -porch_extension), ivec2(3, porch_extension))
+    placeArea(itf, porch_rect.toArea(BASE_HEIGHT-1, 1), Block("polished_andesite"))
+    placeArea(itf, porch_rect.toArea(BASE_HEIGHT  , 7), Block("air"))
+
+    itf.transform.pop(transform)
 
     corner1 = dropY(transform * addY(ivec2(x_offset + 1, 1)))
     corner2 = dropY(transform * addY(ivec2(x_offset + 1, 1) + size_in_blocks_2D * (BLOCK_LENGTH-1) + 2))
