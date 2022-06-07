@@ -37,6 +37,9 @@ class CellTestHouse:
 
             height_array[start_x:start_x+size_x, start_z:start_z+size_z] += 1
 
+        corner = random.choice([(0, 0), (-1, 0), (0, -1), (-1, -1)])
+        height_array[corner[0], corner[1]] = 0
+
         # first the blueprint generator defines where doors, ladders and overarching architectural features need to go
         blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data)
         blueprint, height_map, self.interiors = blueprint_generator.make_blueprint()
@@ -56,7 +59,7 @@ class CellTestHouse:
             placeList(itf, block=Block("air"), block_list=blocks)
 
         # Build foundation
-        foundation = SolidFoundation(Block(7 * ["polished_blackstone_bricks"] + ["cracked_polished_blackstone_bricks"]))
+        foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
         for area in self.air_areas:
             foundation.build(itf, self.world_data, area.toRect(), -1)
 
