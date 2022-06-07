@@ -1,5 +1,4 @@
 import copy
-from math import ceil
 import random
 
 import numpy as np
@@ -12,24 +11,32 @@ from mc.interface import Interface
 from mc.geometry import placeArea
 from mc.worldData import WorldData
 
+from agents.plot import Plot
+
 from structures.cell_house.cell_house_model import CellHouseModel, CellParams
 from structures.cell_house.cell_kernels import Cell
 from structures.foundation import SolidFoundation
 from structures.furniture.interior import Interior
 from structures.furniture.shelf import Shelf
 from structures.furniture.workbench import Workbench
-from structures.util import get_random_wood_type
+from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.furniture.random_generators import random_chest, random_commerce_item_generator
 
 
 class CellHouse:
-    def build(self, itf: Interface, rect: Rect, world_data: WorldData):
+    def build(self, itf: Interface, world_data: WorldData, plot: Plot):
         self.create_block_dict(get_random_wood_type(world_data))
         self.generator = random_commerce_item_generator()
-        t = copy.deepcopy(itf.transform)
         self.itf = itf
         self.world_data = world_data
-        itf.transform.push(Transform(DOWN))
+
+        t = copy.deepcopy(itf.transform)
+        # Purposefully turn the door towards the right to increase the chance of a shop area being
+        # adjacent to the road.
+        transform, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
+        itf.transform.push(transform)
+
+        rect = Rect(size=size)
 
         floor_rect = rect.eroded(1) # The roof overhangs 1 block
 

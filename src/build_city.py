@@ -100,10 +100,8 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         if not structure:
             continue
 
-        itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
-        rect = Rect(size=plot.rect.size)
-        structure.build(itf, rect, world_data)
-        itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
+        structure.build(itf, world_data, plot)
+
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map, world)
