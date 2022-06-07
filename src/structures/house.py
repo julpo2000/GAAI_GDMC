@@ -172,11 +172,13 @@ def build(
     for y in range(size.y + 1):
         itf.transform.push(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
         _buildFloor(itf, size2D, floor_block)
-        if y != size.y: # Don't build walls for the roof floor
-            _buildFurniture(itf, size2D, world_data)
+        if y != size.y: # Don't build walls or furniture for the roof floor
             _buildWalls(itf, size2D, wall_models, substitutions)
+            dummy_furniture = []
             if y == 0:
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
+                dummy_furniture = [Rect(ivec2(door_block_x*(BLOCK_LENGTH-1) + WALL_PROTRUSION + (BLOCK_LENGTH-1)//2, WALL_PROTRUSION + 3), ivec2(1,2))]
+            _buildFurniture(itf, size2D, world_data, dummy_furniture)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
 
     # Build the porch
@@ -239,7 +241,8 @@ def _buildFloor(itf: Interface, size: ivec2, floor_block: Block):
     placeRect(itf, Rect(size = size*(BLOCK_LENGTH-1) - 1), 0, floor_block)
     itf.transform.pop(transform)
 
-def _buildFurniture(itf: Interface, size: ivec2, world_data: WorldData):
+
+def _buildFurniture(itf: Interface, size: ivec2, world_data: WorldData, dummy_furniture = List[Rect]):
     transform = Transform(ivec3(1, -1, WALL_PROTRUSION+1))
     itf.transform.push(transform)
 
@@ -247,7 +250,7 @@ def _buildFurniture(itf: Interface, size: ivec2, world_data: WorldData):
     floor_rect.erode(1)
     area = Area(offset = addY(floor_rect.offset, 1), size = addY(floor_rect.size, FLOOR_HEIGHT))
     wood_type = get_random_wood_type(world_data)
-    interior = Interior(area, wood_type)
+    interior = Interior(area, wood_type, dummy_furniture=dummy_furniture)
     interior.build(itf, area)
 
     itf.transform.pop(transform)
