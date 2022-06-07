@@ -7,11 +7,12 @@ from structures.container_item.container_item_factory import GenericItemFactory
 class Shelf:
     size = ivec3(4,4,1)
 
-    def __init__(self, wood_type, generator = GenericItemFactory()):
+    def __init__(self, wood_type, generator = GenericItemFactory(), no_top=False):
         self.wood_type = wood_type
         self.planks = f"{self.wood_type}_planks"
         self.trapdoor = f"{self.wood_type}_trapdoor"
         self.generator = generator
+        self.no_top = no_top
 
     def build(self, itf: Interface):
         self.itf = itf
@@ -33,9 +34,10 @@ class Shelf:
         area = Area(mid_start, LEFT + XYZ)
         placeArea(self.itf, area, Block(self.trapdoor, otherData="half=top"))
         # Top.
-        top_start = mid_start + 2 * UP
-        area = Area(top_start, LEFT + XYZ)
-        placeArea(self.itf, area, Block(self.trapdoor))
+        if not self.no_top:
+            top_start = mid_start + 2 * UP
+            area = Area(top_start, LEFT + XYZ)
+            placeArea(self.itf, area, Block(self.trapdoor))
 
     def construct_side(self, loc, dir):
         for i in range(self.size[1]-1):

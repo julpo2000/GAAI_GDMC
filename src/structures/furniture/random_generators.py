@@ -38,9 +38,12 @@ def random_wood_type():
 #         return log
 
 
-def random_flower():
+def random_flower(potted=False):
     flowers = ["cornflower", "oxeye_daisy", "poppy", "dandelion", "allium", "pink_tulip", "white_tulip", "orange_tulip", "red_tulip"]
-    return Block(np.random.choice(flowers))
+    if potted:
+        return Block("potted_" + np.random.choice(flowers))
+    else:
+        return Block(np.random.choice(flowers))
 
 
 def random_leaves():
