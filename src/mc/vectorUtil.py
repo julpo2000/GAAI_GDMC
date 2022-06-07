@@ -60,7 +60,7 @@ def rotateXZ(vec: ivec3, rotation: int):
     raise ValueError("rotateXZ: rotation must be in {0,1,2,3}")
 
 
-def to_basis_vector(vec: ivec2):
+def to_axis_vector(vec: ivec2):
     if abs(vec.x) > abs(vec.y):
         if vec.x < 0:
             return ivec2(-1, 0)
@@ -71,6 +71,16 @@ def to_basis_vector(vec: ivec2):
             return ivec2(0, -1)
         else:
             return ivec2(0, 1)
+
+
+def direction_to_rotation(direction: ivec2):
+    """ Returns the rotation that rotates (0,-1) closest to [direction]"""
+    vec = to_axis_vector(direction)
+    if vec.y < 0: return 0
+    if vec.x > 0: return 1
+    if vec.y > 0: return 2
+    if vec.x < 0: return 3
+    raise ValueError()
 
 
 # For some reason, glm's length, length2, distance, distance2 and l1Norm refuse to work with integer
@@ -539,9 +549,7 @@ def sum_of_rect(rect: Rect, array):
 def find_point_closest_to_rect(rect: Rect, point_array: np.ndarray):
     """ Returns the point from [point_array] closest to [rect] and the point of [rect] it is
         closest to, according to the L1 distance """
-
     assert point_array.shape[1] == 2, "point_array should be a list of 2-dimensional points"
-
     # This can surely be simplified
     d1 = np.array([rect.begin.x, rect.begin.y]) - point_array
     d2 = point_array - np.array([rect.end.x - 1, rect.end.y - 1])
@@ -559,7 +567,7 @@ def is_rect_horizontal_to_points(rect: Rect, point_array: np.ndarray):
         that is closest to it. Always returns True for square rects. """
     if rect.size.x == rect.size.y: return True
     closest_point, rect_point = find_point_closest_to_rect(rect, point_array)
-    direction = to_basis_vector(closest_point - rect_point)
+    direction = to_axis_vector(closest_point - rect_point)
     return bool(direction[0]) ^ bool(rect.size.x > rect.size.y)
 
 

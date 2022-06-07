@@ -1,10 +1,11 @@
 import random
 
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_basis_vector
+from mc.vectorUtil import Rect, Transform, addY, direction_to_rotation, set_rect_slice, to_axis_vector
 from mc.worldData import WorldData
 
 from agents.world import World
+from agents.plot import Plot
 from agents.structure.building import Building
 
 from structures import house
@@ -25,7 +26,7 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toRotationCenterTransform
+from structures.util import bottomToRoadCenterTransform, get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform, rotationCenterTransform
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 
@@ -107,38 +108,25 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
     for plot in world.water_plots:
         boat = Boat(get_random_wood_type(world_data))
 
-        transform = toHorizontalCenterTransform(plot.rect, Boat.SIZE, plot.height+1)
+        transform = horizontalCenterTransform(plot.rect, Boat.SIZE, plot.height+1)
         itf.transform.push(transform)
         boat.build(itf)
         itf.transform.pop(transform)
 
 
-def build_statue(itf: Interface, world_data: WorldData, world: World, plot):
+def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     statue = Statue(get_random_wood_type(world_data))
 
-    # Compute the rotation that will turn towards the closest road point
-    closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = to_basis_vector(closest_road_point - plot.rect.middle)
-    # These rotations make assumptions about the orientation of the structures
-    if direction.x > 0:
-        rotation = 0
-    elif direction.y > 0:
-        rotation = 1
-    elif direction.x < 0:
-        rotation = 2
-    else:
-        rotation = 3
-    transform = toRotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
-
+    transform = bottomToRoadCenterTransform(plot.rect, world, Statue.SIZE, plot.height, additional_rotation=3)
     itf.transform.push(transform)
     statue.build(itf)
     itf.transform.pop(transform)
 
 
-def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot):
+def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     tree = Cypres(get_random_wood_type(world_data))
 
-    transform = toFittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)
+    transform = fittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)
     itf.transform.push(transform)
     tree.build(itf)
     itf.transform.pop(transform)
@@ -185,10 +173,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             maze.build(itf, plot, world_data)
 
         if plot.name =="mine_entrance":
-            wood_type = random.choice(world_data.wood_types)
-            # make sure the plot gets build into the ground instead of on it
-            plot.height = plot.height-1
-            build_mine_entrance(itf, plot, world, wood_type)
+            build_mine_entrance(itf, world_data, world, plot)
 
         if plot.name == "city_park":
             build_city_park(itf, world_data, world, plot)

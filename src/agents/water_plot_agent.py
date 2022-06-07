@@ -15,7 +15,7 @@ from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
 from util.polar_coords import PolarCoords
 from .agent import Agent
 from util.range import Range
-from mc.vectorUtil import to_basis_vector, perpendicular
+from mc.vectorUtil import to_axis_vector, perpendicular
 
 from .plot import Plot
 import matplotlib.pyplot as plt

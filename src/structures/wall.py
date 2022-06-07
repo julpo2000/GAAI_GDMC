@@ -5,7 +5,7 @@ from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
 from mc.util import facingVectorToString
-from mc.vectorUtil import UP, Rect, Transform, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
+from mc.vectorUtil import UP, Rect, Transform, addY, direction_to_rotation, dropY, perpendicular, rotatedAreaTransform, to_axis_vector
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeCuboid
@@ -15,7 +15,7 @@ from agents.world import World
 from agents.wall import Wall
 
 from structures.foundation import SolidFoundation
-from structures.util import toRotationTransform, get_random_wood_type
+from structures.util import rotationTransform, get_random_wood_type
 
 import models
 
@@ -159,7 +159,7 @@ def build_wall(
 
         if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
 
-        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        inner_direction = perpendicular(to_axis_vector(point_a - point_b))
         column_point = point_a + inner_direction * (WALL_THICCNESS-1)
         ladder_point = column_point + inner_direction
 
@@ -189,20 +189,17 @@ def build_wall(
         top_height = int(top_height_map[point_a.x, point_a.y])
         if top_height < core_heights[i]: continue # There's no wall here.
 
-        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        inner_direction = perpendicular(to_axis_vector(point_a - point_b))
         outside_door_point = point_a + inner_direction * WALL_THICCNESS
 
         if top_height_map[outside_door_point.x, outside_door_point.y]: continue # The door should actually be outside the wall
 
-        if   inner_direction.x > 0: rotation = 1
-        elif inner_direction.y > 0: rotation = 2
-        elif inner_direction.x < 0: rotation = 3
-        else                      : rotation = 0
+        rotation = direction_to_rotation(inner_direction)
 
         tower_size = models.simple_wall_tower_bottom.size
         tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))
 
-        transform, size = toRotationTransform(tower_rect, rotation)
+        transform, size = rotationTransform(tower_rect, rotation)
         itf.transform.push(transform)
 
         base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1
