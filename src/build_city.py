@@ -86,23 +86,23 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif plot.building_type is BuildingType.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            used_ground_rect = house.build_in_plot(itf, world_data, plot)
-            # Redefine the plot used by the house, to allow farms to get closer when expanding.
-            set_rect_slice(world.plot_map.map, plot.rect,  0)
-            set_rect_slice(world.plot_map.map, used_ground_rect, 1)
+            if random.uniform(0, 1) < 0.25: # Build cell house
+                itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
+                test_house = CellTestHouse(world_data, plot)
+                test_house.build(itf)
+                itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
+            else: # Build regular house
+                used_ground_rect = house.build_in_plot(itf, world_data, plot)
+                # Redefine the plot used by the house, to allow farms to get closer when expanding.
+                set_rect_slice(world.plot_map.map, plot.rect,  0)
+                set_rect_slice(world.plot_map.map, used_ground_rect, 1)
 
         if not structure:
             continue
 
         itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
-
-        if random.uniform(0, 1) < 0.3:
-            rect = Rect(size=plot.rect.size)
-            structure.build(itf, rect, world_data)
-        else:
-            test_house = CellTestHouse(world_data, plot)
-            test_house.build(itf)
-
+        rect = Rect(size=plot.rect.size)
+        structure.build(itf, rect, world_data)
         itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
