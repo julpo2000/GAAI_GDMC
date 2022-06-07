@@ -94,11 +94,16 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         if not structure:
             continue
 
-        itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
-        rect = Rect(size=build.plot.rect.size)
-        structure.build(itf, rect, world_data)
-        itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
-
+        if random.uniform(0, 1) < 0.3:
+            itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
+            rect = Rect(size=build.plot.rect.size)
+            structure.build(itf, rect, world_data)
+            itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
+        else:
+            itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
+            test_house = CellTestHouse(world_data, build.plot)
+            test_house.build(itf)
+            itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map, world)
