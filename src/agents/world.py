@@ -13,21 +13,20 @@ from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 
-from agents.plot import Plot, Road
+from agents.plot import Plot, Road, BuildingType
 from agents.wall import Wall
-from agents.structure.building import Building
 
 
-def get_block_type(buildingType: Building.Type):
-    if buildingType is Building.Type.Farm:
+def get_block_type(buildingType: BuildingType):
+    if buildingType is BuildingType.Farm:
         return "brown_wool"
-    if buildingType is Building.Type.Residential:
+    if buildingType is BuildingType.Residential:
         return "lime_wool"
-    if buildingType is Building.Type.Industry:
+    if buildingType is BuildingType.Industry:
         return "yellow_wool"
-    if buildingType is Building.Type.Commerce:
+    if buildingType is BuildingType.Commerce:
         return "blue_wool"
-    if buildingType is Building.Type.Entertainment:
+    if buildingType is BuildingType.Entertainment:
         return "magenta_wool"
     raise ValueError("Invalid building type")
 
@@ -49,8 +48,7 @@ class World:
         self.roads: List[Road] = []
         self.walls: List[Wall] = []
         self.water_plots: List[Plot] = []
-        self.misc_plots: List[Plot] = []
-        self.buildings: List[Building] = []
+        self.misc_plots:  List[Plot] = []
 
         self.city_color = random.choice(COLORS)
         print("city color: ", self.city_color)
@@ -109,6 +107,12 @@ class World:
 
         for plot in self.plots + self.misc_plots:
             self.plot_map.set_rect(plot.rect, 1)
+
+    def get_used_plots(self):
+        return [plot for plot in self.plots if plot.building_type is not None]
+
+    def get_unused_plots(self):
+        return [plot for plot in self.plots if plot.building_type is None]
 
     def build_debug_blueprint(self, itf: Interface, transform = Transform()):
         print("starting blueprint build..")

@@ -2,22 +2,21 @@ import math
 import numpy as np
 
 from agents.agent import Agent
-from .building import Building
+from agents.plot import Plot, BuildingType
 
 
 class StructureAgent(Agent):
-    def try_build(self, building_type: Building.Type):
-        potential_buildings = [Building(loc, building_type) for loc in self.world.plots]
-        if not potential_buildings:
+    def try_build(self, building_type: BuildingType):
+        potential_plots = self.world.get_unused_plots()
+        if not potential_plots:
             return False
-        location_score = [self.evaluate_location(building) for building in potential_buildings]
+        location_score = [self.evaluate_location(plot) for plot in potential_plots]
         max_index = np.argmax(location_score)
         if location_score[max_index] == -math.inf:
             return False
-        best_building = potential_buildings[max_index]
-        self.world.buildings.append(best_building)
-        self.world.plots.remove(best_building.plot)
+        best_plot = potential_plots[max_index]
+        best_plot.building_type = building_type
         return True
 
-    def evaluate_location(self, building: Building) -> float:
+    def evaluate_location(self, plot: Plot) -> float:
         raise NotImplementedError()

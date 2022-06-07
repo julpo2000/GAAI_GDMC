@@ -1,4 +1,5 @@
 from typing import Optional, List, Tuple
+from enum import Enum, auto
 from dataclasses import dataclass, field
 from operator import itemgetter
 
@@ -11,6 +12,14 @@ from mc.worldData import WorldData
 from names.generate_names import generate_streetname
 
 
+class BuildingType(Enum):
+    Commerce      = auto()
+    Entertainment = auto()
+    Farm          = auto()
+    Industry      = auto()
+    Residential   = auto()
+
+
 @dataclass
 class Plot:
     rect: Rect
@@ -20,6 +29,7 @@ class Plot:
     road_edge: Optional[ivec2]
     name: str
     critical: bool = False
+    building_type: Optional[BuildingType] = None
 
 
 @dataclass(frozen=True)

@@ -1,12 +1,11 @@
 import random
 
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, direction_to_rotation, set_rect_slice, to_axis_vector
+from mc.vectorUtil import Rect, Transform, addY, set_rect_slice
 from mc.worldData import WorldData
 
 from agents.world import World
-from agents.plot import Plot
-from agents.structure.building import Building
+from agents.plot import Plot, BuildingType
 
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
@@ -27,7 +26,7 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import bottomToRoadCenterTransform, get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform, rotationCenterTransform
+from structures.util import bottomToRoadCenterTransform, get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 
@@ -79,32 +78,32 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
     # for plot in world.plots:
     #     house.build_in_plot(itf, plot.rect, plot.height, plot.door - plot.rect.offset)
 
-    for build in world.buildings:
+    for plot in world.plots:
         structure = None
 
-        if build.type is Building.Type.Industry:
+        if plot.building_type is BuildingType.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
-        elif build.type is Building.Type.Commerce:
+        elif plot.building_type is BuildingType.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            used_ground_rect = house.build_in_plot(itf, world_data, build.plot)
+            used_ground_rect = house.build_in_plot(itf, world_data, plot)
             # Redefine the plot used by the house, to allow farms to get closer when expanding.
-            set_rect_slice(world.plot_map.map, build.plot.rect,  0)
+            set_rect_slice(world.plot_map.map, plot.rect,  0)
             set_rect_slice(world.plot_map.map, used_ground_rect, 1)
 
         if not structure:
             continue
 
+        itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
+
         if random.uniform(0, 1) < 0.3:
-            itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
-            rect = Rect(size=build.plot.rect.size)
+            rect = Rect(size=plot.rect.size)
             structure.build(itf, rect, world_data)
-            itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
         else:
-            itf.transform.push(Transform(addY(build.plot.rect.begin, build.plot.height)))
-            test_house = CellTestHouse(world_data, build.plot)
+            test_house = CellTestHouse(world_data, plot)
             test_house.build(itf)
-            itf.transform.pop(Transform(addY(build.plot.rect.begin, build.plot.height)))
+
+        itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
 
 def build_walls(itf: Interface, world_data: WorldData, world: World):
     build_wall(itf, world.walls, world_data, world.road_map.map, world)
