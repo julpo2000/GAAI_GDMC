@@ -1,7 +1,7 @@
 import random
 
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_basis_vector
+from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_axis_vector
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -118,7 +118,7 @@ def build_statue(itf: Interface, world_data: WorldData, world: World, plot):
 
     # Compute the rotation that will turn towards the closest road point
     closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = to_basis_vector(closest_road_point - plot.rect.middle)
+    direction = to_axis_vector(closest_road_point - plot.rect.middle)
     # These rotations make assumptions about the orientation of the structures
     if direction.x > 0:
         rotation = 0

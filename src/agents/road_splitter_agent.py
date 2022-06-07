@@ -5,7 +5,7 @@ from glm import ivec2
 
 from util.range import Range
 
-from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular, l1Distance
+from mc.vectorUtil import line_to_pixels, to_axis_vector, perpendicular, l1Distance
 
 from .road_agent import RoadAgent
 from .road_extender_agent import RoadExtenderAgent
@@ -87,8 +87,8 @@ class RoadSplitterAgent(RoadAgent):
     def random_segment(self, segment_1: ivec2, segment_2: ivec2):
         new_segment_length = np.random.uniform(self.road_length_range.min, self.road_length_range.max)
 
-        direction1 = to_basis_vector(segment_1)
-        direction2 = to_basis_vector(segment_2)
+        direction1 = to_axis_vector(segment_1)
+        direction2 = to_axis_vector(segment_2)
 
         random_side = random.getrandbits(1) * 2 - 1
 

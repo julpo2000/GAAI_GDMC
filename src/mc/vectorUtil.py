@@ -60,7 +60,7 @@ def rotateXZ(vec: ivec3, rotation: int):
     raise ValueError("rotateXZ: rotation must be in {0,1,2,3}")
 
 
-def to_basis_vector(vec: ivec2):
+def to_axis_vector(vec: ivec2):
     if abs(vec.x) > abs(vec.y):
         if vec.x < 0:
             return ivec2(-1, 0)
@@ -559,7 +559,7 @@ def is_rect_horizontal_to_points(rect: Rect, point_array: np.ndarray):
         that is closest to it. Always returns True for square rects. """
     if rect.size.x == rect.size.y: return True
     closest_point, rect_point = find_point_closest_to_rect(rect, point_array)
-    direction = to_basis_vector(closest_point - rect_point)
+    direction = to_axis_vector(closest_point - rect_point)
     return bool(direction[0]) ^ bool(rect.size.x > rect.size.y)
 
 

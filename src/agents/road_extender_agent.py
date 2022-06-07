@@ -3,7 +3,7 @@ import random
 from glm import ivec2
 import numpy as np
 
-from mc.vectorUtil import line_to_pixels, to_basis_vector, perpendicular
+from mc.vectorUtil import line_to_pixels, to_axis_vector, perpendicular
 
 from util.range import Range
 
@@ -50,12 +50,12 @@ class RoadExtenderAgent(RoadAgent):
 
             extension_length = np.random.uniform(self.extension_range.min, self.extension_range.max)
             skewness = random.randrange(round(0.4*extension_length))
-            random_diversion = skewness * (random.getrandbits(1) * 2 - 1) * perpendicular(to_basis_vector(road_vector))
+            random_diversion = skewness * (random.getrandbits(1) * 2 - 1) * perpendicular(to_axis_vector(road_vector))
 
             if append_at_head:
-                new_node = start_node + extension_length*to_basis_vector(road_vector) + random_diversion
+                new_node = start_node + extension_length*to_axis_vector(road_vector) + random_diversion
             else:
-                new_node = start_node - extension_length*to_basis_vector(road_vector) + random_diversion
+                new_node = start_node - extension_length*to_axis_vector(road_vector) + random_diversion
 
             if not self.is_in_build_area(new_node):
                 attempt += 1

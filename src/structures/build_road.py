@@ -8,7 +8,7 @@ from scipy import ndimage
 from agents.plot import RoadPiece, Road
 from mc.nbt_util import sign_nbt
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
-from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_basis_vector
+from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
@@ -49,7 +49,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
     # there's this beautiful roadpiece.center_pixels field, but it's not always set :'(
     # We'll have to make do with roadpiece.nodes.
     # This code probably repeats a lot of the plotAgent's logic, and is also quite horrible.
-    road_direction = to_basis_vector(roadpiece.nodes[1] - roadpiece.nodes[0])
+    road_direction = to_axis_vector(roadpiece.nodes[1] - roadpiece.nodes[0])
     perp = perpendicular(road_direction)
     road_straight_points = line_to_pixels(Range(roadpiece.nodes[0], roadpiece.nodes[1]))
     for i in range(3, len(road_straight_points)-3):

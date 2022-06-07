@@ -7,7 +7,7 @@ from glm import ivec2, ivec3
 from agents.plot import Plot
 from agents.world import World
 from mc.block import Block
-from mc.vectorUtil import Transform, Rect, to_basis_vector
+from mc.vectorUtil import Transform, Rect, to_axis_vector
 from mc.interface import Interface
 from mc.geometry import placeLine, placeRect
 from structures.util import get_random_wood_type, toRotationCenterTransform
@@ -15,7 +15,7 @@ from structures.util import get_random_wood_type, toRotationCenterTransform
 def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak"):
     # Compute the rotation that will turn towards the closest road point
     closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = to_basis_vector(closest_road_point - plot.rect.middle)
+    direction = to_axis_vector(closest_road_point - plot.rect.middle)
     # These rotations make assumptions about the orientation of the structures
     if direction.x > 0:
         rotation = 0
@@ -29,7 +29,7 @@ def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak
     transform = toRotationCenterTransform(plot.rect, rotation, plot.rect.size, plot.height)
     itf.transform.push(transform)
     stone_blocks = ["cobblestone", "stone", "andesite", "cobblestone", "stone", "andesite", "coal_ore", "iron_ore"]
-    
+
     # calculate height and depth based on plot_height
     height = 3
     depth = plot.rect.size.x - 2
@@ -48,10 +48,10 @@ def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak
     placeLine(itf, first=ivec3(1, 0, plot.rect.size.y-2), last=ivec3(1, height, plot.rect.size.y-2),block=Block(wood_type+"_wood"))
     placeLine(itf, first=ivec3(plot.rect.size.x-2, 0, 1), last=ivec3(plot.rect.size.x-2, height, 1),block=Block(wood_type+"_wood"))
     placeLine(itf, first=ivec3(1, 0, 1), last=ivec3(1, height, 1),block=Block(wood_type+"_wood"))
-    
-    # place fences in between wood pillars 
+
+    # place fences in between wood pillars
     for y in range(1, height+1):
-        # first fill in all fence spots with dirt. 
+        # first fill in all fence spots with dirt.
         # This makes sure that the fence detects a block next to it upon placement. Otherwise the connections between fences don't work correctly
         placeLine(itf, first=ivec3(plot.rect.size.x-3, y, plot.rect.size.y-2), last=ivec3(2, y, plot.rect.size.y-2),block=Block("dirt"))
         placeLine(itf, first=ivec3(plot.rect.size.x-2, y, plot.rect.size.y-3), last=ivec3(plot.rect.size.x-2, y, 2),block=Block("dirt"))
@@ -72,17 +72,17 @@ def entrance_ladder(itf: Interface, plot: Plot, height, depth, stone_blocks, woo
     # create hole
     for i in range(depth):
         # place blocks surounding the hole so you only see stone
-        placeRect(itf, Rect(size=ivec2(plot.rect.size.x-2, plot.rect.size.y-2), offset=ivec2(1, 1)), -i, Block(stone_blocks))  
+        placeRect(itf, Rect(size=ivec2(plot.rect.size.x-2, plot.rect.size.y-2), offset=ivec2(1, 1)), -i, Block(stone_blocks))
         # clear hole
         placeRect(itf, Rect(size=ivec2(plot.rect.size.x-4, plot.rect.size.y-4), offset=ivec2(2,2)), -i, Block("air"))
-    
+
     # place black concrete at the bottom
     placeRect(itf, Rect(size=ivec2(plot.rect.size.x-4, plot.rect.size.y-4), offset=ivec2(2,2)), -depth, Block("black_concrete"))
 
     # place wood pillar in the middle with a ladder on it
     middle = ivec2(np.floor(plot.rect.size.x/2), np.floor(plot.rect.size.y/2))
     placeLine(itf, first=ivec3(middle.x, height, middle.y), last=ivec3(middle.x, -depth+1, middle.y), block=Block(wood_type+"_wood"))
-    placeLine(itf, first=ivec3(middle.x, height, middle.y-1), last=ivec3(middle.x, -depth+1, middle.y-1), block=Block("ladder", facing="north")) 
+    placeLine(itf, first=ivec3(middle.x, height, middle.y-1), last=ivec3(middle.x, -depth+1, middle.y-1), block=Block("ladder", facing="north"))
 
 def entrance_rails(itf: Interface, plot: Plot, height, depth, stone_blocks, wood_type):
     # build staircase down
@@ -94,7 +94,7 @@ def entrance_rails(itf: Interface, plot: Plot, height, depth, stone_blocks, wood
         placeRect(itf, stair_rect, -i, Block("air"))
         # place the rails
         itf.placeBlock(Transform(ivec3(np.floor(plot.rect.size.x/2),-i,1+i)) , Block("rail"))
-    
+
     # place the rails on the top level
     itf.placeBlock(Transform(ivec3(np.floor(plot.rect.size.x/2),1,0)) , Block("rail"))
 
@@ -113,4 +113,3 @@ def entrance_rails(itf: Interface, plot: Plot, height, depth, stone_blocks, wood
     placeLine(itf, first=ivec3(1, -depth, plot.rect.size.y-2), last=ivec3(1, 0, plot.rect.size.y-2),block=Block(wood_type+"_wood"))
     placeLine(itf, first=ivec3(plot.rect.size.x-2, -depth, 1), last=ivec3(plot.rect.size.x-2, 0, 1),block=Block(wood_type+"_wood"))
     placeLine(itf, first=ivec3(1, -depth, 1), last=ivec3(1, 0, 1),block=Block(wood_type+"_wood"))
-

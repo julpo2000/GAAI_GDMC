@@ -5,7 +5,7 @@ from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
 from mc.util import facingVectorToString
-from mc.vectorUtil import UP, Rect, Transform, addY, dropY, perpendicular, rotatedAreaTransform, to_basis_vector
+from mc.vectorUtil import UP, Rect, Transform, addY, dropY, perpendicular, rotatedAreaTransform, to_axis_vector
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeCuboid
@@ -159,7 +159,7 @@ def build_wall(
 
         if top_height_map[point_a.x, point_a.y] < core_heights[i]: continue # There's no wall here.
 
-        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        inner_direction = perpendicular(to_axis_vector(point_a - point_b))
         column_point = point_a + inner_direction * (WALL_THICCNESS-1)
         ladder_point = column_point + inner_direction
 
@@ -189,7 +189,7 @@ def build_wall(
         top_height = int(top_height_map[point_a.x, point_a.y])
         if top_height < core_heights[i]: continue # There's no wall here.
 
-        inner_direction = perpendicular(to_basis_vector(point_a - point_b))
+        inner_direction = perpendicular(to_axis_vector(point_a - point_b))
         outside_door_point = point_a + inner_direction * WALL_THICCNESS
 
         if top_height_map[outside_door_point.x, outside_door_point.y]: continue # The door should actually be outside the wall

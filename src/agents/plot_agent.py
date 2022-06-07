@@ -5,7 +5,7 @@ from operator import itemgetter
 
 from glm import ivec2
 
-from mc.vectorUtil import to_basis_vector, perpendicular
+from mc.vectorUtil import to_axis_vector, perpendicular
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect
 
@@ -67,7 +67,7 @@ class PlotAgent(Agent):
         node1 = random_road_piece.nodes[0]
         node2 = random_road_piece.nodes[1]
         road_vector = node2 - node1
-        road_direction = to_basis_vector(road_vector)
+        road_direction = to_axis_vector(road_vector)
 
         # select spot on road to build at
         random_point_on_road = random.choice(random_road_piece.pixels)

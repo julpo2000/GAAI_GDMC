@@ -5,7 +5,7 @@ from agents.plot import Plot
 from mc.block import Block, mix_blocks_into_palette
 from mc.geometry import placeArea, placeLine, placeRect, placeXStripedArea, placeZStripedArea
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, to_basis_vector, sum_of_rect
+from mc.vectorUtil import Rect, Transform, addY, to_axis_vector, sum_of_rect
 from mc.worldData import WorldData
 from structures.util import get_random_wood_type
 from agents.world import World
@@ -21,7 +21,7 @@ def build_vinyard(itf: Interface, world_data: WorldData, plot: Plot):
     fences = mix_blocks_into_palette(f"{wood}_fence", 3, "air", 1)
     dirt = mix_blocks_into_palette("dirt", 2, "coarse_dirt", 4, "brown_concrete_powder", 1)
 
-    stripe_direction = bool(random.getrandbits(1)) 
+    stripe_direction = bool(random.getrandbits(1))
 
     for x in range(0, plot.rect.size.x):
         for z in range(0, plot.rect.size.y):
@@ -38,11 +38,10 @@ def build_vinyard(itf: Interface, world_data: WorldData, plot: Plot):
     # place_function = placeZStripedArea if bool(random.getrandbits(1)) else placeXStripedArea
     # area = plot.rect.toArea(0,1)
     # place_function(itf, area, berries, fences)
-    
+
     itf.transform.pop(rect_translation)
 
 def should_place_berries(x,z,use_x):
     if use_x:
         return x % 3
     return z % 3
-    
