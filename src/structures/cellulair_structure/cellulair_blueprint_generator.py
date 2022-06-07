@@ -236,21 +236,21 @@ class CellBlueprintGenerator:
                 if self.height_map[point.x, point.y] == 0:
                     continue
                 neighbors = self._get_neighbors_height(point)
-                for i in range(4):
-                    if neighbors[i] == 0:
-                        wall_model = self.blueprint[point.x, 0, point.y].walls[i]
+                for k in range(4):
+                    if neighbors[k] == 0:
+                        wall_model = self.blueprint[point.x, 0, point.y].walls[k]
                         if wall_model not in [vertical_striped_ladder_wall_bottom, ladder_wall_bottom]:
-                            location = self._point_to_floor_plan_coord(point, i)
+                            location = self._point_to_floor_plan_coord(point, k)
                             dist = distance(local_door_coords, location)
                             if dist < closest_dist:
                                 closest_dist = dist
-                                closest_point = (point, i)
+                                closest_point = (point, k)
 
             if closest_point is not None:
                 point = closest_point[0]
-                i = closest_point[1]
-                self.blueprint[point.x, 0, point.y].walls[i] = door_wall
-                self.door_locations.append(addY(self._point_to_floor_plan_coord(point, i), 0))
+                k = closest_point[1]
+                self.blueprint[point.x, 0, point.y].walls[k] = door_wall
+                self.door_locations.append(addY(self._point_to_floor_plan_coord(point, k), 0))
 
     def _point_to_floor_plan_coord(self, point, i=None):
         # returns pixel touching center of wall i, center of room if i is none
