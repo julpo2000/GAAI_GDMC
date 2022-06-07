@@ -6,21 +6,23 @@ from mc.block import Block
 from mc.vectorUtil import Transform, Rect
 from mc.interface import Interface
 from mc.geometry import placeLine, placeRect
+from mc.worldData import WorldData
 
 from agents.plot import Plot
 from agents.world import World
 
-from structures.util import bottomToRoadCenterTransform
+from structures.util import bottomToRoadCenterTransform, get_random_wood_type
 
 
 MINE_SIZE = ivec2(7,7)
 
 
-def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak"):
-    transform = bottomToRoadCenterTransform(plot.rect, world, MINE_SIZE, plot.height, additional_rotation=3)
-    itf.transform.push(transform)
-
+def build_mine_entrance(itf: Interface, world_data: WorldData, world: World, plot: Plot):
+    wood_type = get_random_wood_type(world_data)
     stone_blocks = ["cobblestone", "stone", "andesite", "cobblestone", "stone", "andesite", "coal_ore", "iron_ore"]
+
+    transform = bottomToRoadCenterTransform(plot.rect, world, MINE_SIZE, plot.height-1, additional_rotation=3)
+    itf.transform.push(transform)
 
     # calculate height and depth based on plot_height
     height = 3
