@@ -63,9 +63,6 @@ class CellTestHouse:
 
         placeList(itf, self.porch, block=Block("polished_andesite"))
 
-        itf.placeBlock(addY(self.blueprint_generator.epic_point, 3), Block("green_wool"))
-
-
         # Build foundation
         foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
         for area in self.air_areas:

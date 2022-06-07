@@ -271,7 +271,6 @@ class CellBlueprintGenerator:
                 self.porch += [addY(point, - 1) for point in rect.inner]
 
                 local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
-                self.epic_point = local_road_ege_coords
                 test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
                 self.porch += [addY(point, -1) for point in test]
 
