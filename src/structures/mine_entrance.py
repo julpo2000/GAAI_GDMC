@@ -21,7 +21,7 @@ def build_mine_entrance(itf: Interface, world_data: WorldData, world: World, plo
     wood_type = get_random_wood_type(world_data)
     stone_blocks = ["cobblestone", "stone", "andesite", "cobblestone", "stone", "andesite", "coal_ore", "iron_ore"]
 
-    transform = bottomToRoadCenterTransform(plot.rect, world, MINE_SIZE, plot.height-1, additional_rotation=3)
+    transform = bottomToRoadCenterTransform(plot.rect, world, MINE_SIZE, plot.height-1)
     itf.transform.push(transform)
 
     # calculate height and depth based on plot_height
