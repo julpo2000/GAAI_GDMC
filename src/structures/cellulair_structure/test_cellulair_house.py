@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+import os
+import random
+from glm import ivec2
+from agents.plot import Plot
+from mc.interface import Interface, getBuildArea
+from mc.vectorUtil import Rect, Transform, addY
+from mc.worldData import WorldData
+from structures.cellulair_structure.cellulair_test_house import CellTestHouse
+
+
+def main():
+    build_rect = getBuildArea().toRect()
+    world_data = WorldData(build_rect.eroded(1), debug_plot=False)
+    world_data.wood_types.append("spruce")
+    print(f"Build area: {build_rect}")
+    itf = Interface(multithreading=True, buffering=True)
+    floorY = 4  # 4 for superflat
+    itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
+    plot = Plot(Rect(offset=build_rect.begin, size=build_rect.size), door=build_rect.begin + ivec2(0, 0), road_id=0, height=0,
+                road_edge=ivec2(), name="")
+    test_building(world_data, itf, plot)
+
+
+def test_building(world_data, itf, plot):
+    struct = CellTestHouse(world_data, plot=plot)
+    struct.build(itf)
+
+
+if __name__ == '__main__':
+    main()
+
+
