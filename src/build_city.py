@@ -1,10 +1,11 @@
 import random
 
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, set_rect_slice, to_axis_vector
+from mc.vectorUtil import Rect, Transform, addY, direction_to_rotation, set_rect_slice, to_axis_vector
 from mc.worldData import WorldData
 
 from agents.world import World
+from agents.plot import Plot
 from agents.structure.building import Building
 
 from structures import house
@@ -113,21 +114,14 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         itf.transform.pop(transform)
 
 
-def build_statue(itf: Interface, world_data: WorldData, world: World, plot):
+def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     statue = Statue(get_random_wood_type(world_data))
 
     # Compute the rotation that will turn towards the closest road point
     closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = to_axis_vector(closest_road_point - plot.rect.middle)
-    # These rotations make assumptions about the orientation of the structures
-    if direction.x > 0:
-        rotation = 0
-    elif direction.y > 0:
-        rotation = 1
-    elif direction.x < 0:
-        rotation = 2
-    else:
-        rotation = 3
+    direction = closest_road_point - plot.rect.middle
+    # This rotation makes an assumption about the orientation of the statue
+    rotation = (direction_to_rotation(direction) + 3) % 4
     transform = toRotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
 
     itf.transform.push(transform)
@@ -135,7 +129,7 @@ def build_statue(itf: Interface, world_data: WorldData, world: World, plot):
     itf.transform.pop(transform)
 
 
-def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot):
+def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     tree = Cypres(get_random_wood_type(world_data))
 
     transform = toFittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)

@@ -5,7 +5,7 @@ from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
 from mc.util import facingVectorToString
-from mc.vectorUtil import UP, Rect, Transform, addY, dropY, perpendicular, rotatedAreaTransform, to_axis_vector
+from mc.vectorUtil import UP, Rect, Transform, addY, direction_to_rotation, dropY, perpendicular, rotatedAreaTransform, to_axis_vector
 from mc.interface import Interface
 from mc.block import Block
 from mc.geometry import placeCuboid
@@ -194,10 +194,7 @@ def build_wall(
 
         if top_height_map[outside_door_point.x, outside_door_point.y]: continue # The door should actually be outside the wall
 
-        if   inner_direction.x > 0: rotation = 1
-        elif inner_direction.y > 0: rotation = 2
-        elif inner_direction.x < 0: rotation = 3
-        else                      : rotation = 0
+        rotation = direction_to_rotation(inner_direction)
 
         tower_size = models.simple_wall_tower_bottom.size
         tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))

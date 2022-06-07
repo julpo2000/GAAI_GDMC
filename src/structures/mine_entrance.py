@@ -1,33 +1,27 @@
-from dataclasses import replace
-from os import name
 import random
 import numpy as np
-
 from glm import ivec2, ivec3
-from agents.plot import Plot
-from agents.world import World
+
 from mc.block import Block
-from mc.vectorUtil import Transform, Rect, to_axis_vector
+from mc.vectorUtil import Transform, Rect, direction_to_rotation
 from mc.interface import Interface
 from mc.geometry import placeLine, placeRect
-from structures.util import get_random_wood_type, toRotationCenterTransform
+
+from agents.plot import Plot
+from agents.world import World
+
+from structures.util import toRotationCenterTransform
+
 
 def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak"):
     # Compute the rotation that will turn towards the closest road point
     closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = to_axis_vector(closest_road_point - plot.rect.middle)
-    # These rotations make assumptions about the orientation of the structures
-    if direction.x > 0:
-        rotation = 0
-    elif direction.y > 0:
-        rotation = 1
-    elif direction.x < 0:
-        rotation = 2
-    else:
-        rotation = 3
-
+    direction = closest_road_point - plot.rect.middle
+    rotation = (direction_to_rotation(direction) + 3) % 4
     transform = toRotationCenterTransform(plot.rect, rotation, plot.rect.size, plot.height)
+
     itf.transform.push(transform)
+
     stone_blocks = ["cobblestone", "stone", "andesite", "cobblestone", "stone", "andesite", "coal_ore", "iron_ore"]
 
     # calculate height and depth based on plot_height

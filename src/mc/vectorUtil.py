@@ -73,6 +73,16 @@ def to_axis_vector(vec: ivec2):
             return ivec2(0, 1)
 
 
+def direction_to_rotation(direction: ivec2):
+    """ Returns the rotation that rotates (0,-1) closest to [direction]"""
+    vec = to_axis_vector(direction)
+    if vec.y < 0: return 0
+    if vec.x > 0: return 1
+    if vec.y > 0: return 2
+    if vec.x < 0: return 3
+    raise ValueError()
+
+
 # For some reason, glm's length, length2, distance, distance2 and l1Norm refuse to work with integer
 # vectors. We provide some wrappers.
 

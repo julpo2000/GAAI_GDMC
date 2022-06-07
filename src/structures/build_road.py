@@ -8,7 +8,7 @@ from scipy import ndimage
 from agents.plot import RoadPiece, Road
 from mc.nbt_util import sign_nbt
 from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
-from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
+from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, direction_to_rotation, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
@@ -73,11 +73,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
 
         lamp_post = models.lampPostSmall if road.width < 4 else models.lampPostLargeB
         # The following lines make assumpions about the shape and orientation of the lamp post models
-        if   perp.x < 0: rotation = 2
-        elif perp.x > 0: rotation = 0
-        elif perp.y < 0: rotation = 3
-        elif perp.y > 0: rotation = 1
-        else: raise RuntimeError("This shouldn't happen")
+        rotation = (direction_to_rotation(perp) + 3) % 4
         lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
 
         # Place signs
