@@ -11,6 +11,7 @@ from agents.structure.building import Building
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
 from structures.boat import Boat
+from structures.cellulair_structure.cellulair_test_house import CellTestHouse
 from structures.church import Church
 from structures.maze import Maze
 from structures.build_road import build_road_piece, build_bridge
