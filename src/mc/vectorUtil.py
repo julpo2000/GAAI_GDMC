@@ -549,9 +549,7 @@ def sum_of_rect(rect: Rect, array):
 def find_point_closest_to_rect(rect: Rect, point_array: np.ndarray):
     """ Returns the point from [point_array] closest to [rect] and the point of [rect] it is
         closest to, according to the L1 distance """
-
     assert point_array.shape[1] == 2, "point_array should be a list of 2-dimensional points"
-
     # This can surely be simplified
     d1 = np.array([rect.begin.x, rect.begin.y]) - point_array
     d2 = point_array - np.array([rect.end.x - 1, rect.end.y - 1])

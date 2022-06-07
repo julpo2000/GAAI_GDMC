@@ -26,7 +26,7 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform, rotationCenterTransform
+from structures.util import bottomToRoadCenterTransform, get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform, rotationCenterTransform
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 
@@ -117,13 +117,7 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     statue = Statue(get_random_wood_type(world_data))
 
-    # Compute the rotation that will turn towards the closest road point
-    closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = closest_road_point - plot.rect.middle
-    # This rotation makes an assumption about the orientation of the statue
-    rotation = (direction_to_rotation(direction) + 3) % 4
-    transform = rotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
-
+    transform = bottomToRoadCenterTransform(plot.rect, world, Statue.SIZE, plot.height, additional_rotation=3)
     itf.transform.push(transform)
     statue.build(itf)
     itf.transform.pop(transform)

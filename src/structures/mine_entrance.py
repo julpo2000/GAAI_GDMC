@@ -3,23 +3,21 @@ import numpy as np
 from glm import ivec2, ivec3
 
 from mc.block import Block
-from mc.vectorUtil import Transform, Rect, direction_to_rotation
+from mc.vectorUtil import Transform, Rect
 from mc.interface import Interface
 from mc.geometry import placeLine, placeRect
 
 from agents.plot import Plot
 from agents.world import World
 
-from structures.util import rotationCenterTransform
+from structures.util import bottomToRoadCenterTransform
+
+
+MINE_SIZE = ivec2(7,7)
 
 
 def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak"):
-    # Compute the rotation that will turn towards the closest road point
-    closest_road_point = world.find_closest_road_point(plot.rect.middle)
-    direction = closest_road_point - plot.rect.middle
-    rotation = (direction_to_rotation(direction) + 3) % 4
-    transform = rotationCenterTransform(plot.rect, rotation, plot.rect.size, plot.height)
-
+    transform = bottomToRoadCenterTransform(plot.rect, world, MINE_SIZE, plot.height, additional_rotation=3)
     itf.transform.push(transform)
 
     stone_blocks = ["cobblestone", "stone", "andesite", "cobblestone", "stone", "andesite", "coal_ore", "iron_ore"]

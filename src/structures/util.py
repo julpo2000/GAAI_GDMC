@@ -2,9 +2,14 @@ from typing import List
 import random
 from glm import ivec2
 
-from mc.vectorUtil import UP, Rect, Transform, addY, centeredSubRectOffset, dropY, rotateSize2D, rotatedAreaTransform
+from mc.vectorUtil import UP, Rect, Transform, addY, centeredSubRectOffset, direction_to_rotation, dropY, rotateSize2D, rotatedAreaTransform
 from mc.interface import Interface
 from mc.worldData import WorldData
+
+from agents.world import World
+
+
+####################################################################################################
 
 
 def centerTransform(rect: Rect, structure_size: ivec2, y: int = 0):
@@ -49,6 +54,41 @@ def horizontalTransform(rect: Rect, y: int = 0):
     return rotationTransform(rect, rotation, y)
 
 
+def bottomToRoadTransform(rect: Rect, world: World, y: int = 0, additional_rotation: int = 0):
+    """ Returns (transform, size) such that [transform] maps the rect <(0,0) - [size]> to [rect]
+        under the rotation that rotates (0,-1) to point towards the nearest road.
+        If [additional_rotation] is given, it is added to the applied rotation. """
+    # Could use find_road_point_closest_to_rect() here too, but it's not as robust.
+    closest_road_point = world.find_closest_road_point(rect.middle)
+    direction = closest_road_point - rect.middle
+    rotation = (direction_to_rotation(direction) + additional_rotation + 4) % 4
+    return rotationTransform(rect, rotation, y)
+
+
+def bottomToDoorTransform(rect: Rect, doorPosition: ivec2, y: int = 0):
+    """ Returns (transform, size, doorX) such that [transform] maps the rect <(0,0) - [size]> to
+        [rect] under the rotation that moves ([doorX], 0) to [doorPosition].
+        Note that this means that [doorPosition] should be relative to [rect]. """
+    if doorPosition.y == 0:
+        rotation = 0
+    elif doorPosition.x == rect.size.x - 1:
+        rotation = 1
+    elif doorPosition.y == rect.size.y - 1:
+        rotation = 2
+    elif doorPosition.x == 0:
+        rotation = 3
+    else:
+        raise ValueError("The door is not at the edge of the rect")
+
+    transform = rotatedAreaTransform(rect.toArea(y), rotation)
+    size      = rotateSize2D(rect.size, rotation)
+
+    doorPosition = dropY(transform.invApply(addY(doorPosition + rect.offset)))
+    assert doorPosition.y == 0, "Wait, what?"
+
+    return transform, size, doorPosition.x
+
+
 # The xCenterTransform functions below are like the corresponding xTransform function, but they only
 # return a Transform (no size) that additionally translates a structure of size [structure_size]
 # such that it is centered in the transformed [rect].
@@ -72,28 +112,13 @@ def horizontalCenterTransform(rect: Rect, structure_size: ivec2, y: int = 0):
     return t1 @ t2
 
 
-def bottomToDoorTransform(rect: Rect, doorPosition: ivec2, y: int = 0):
-    """ Returns (transform, size, doorX) such that [transform] maps the rect <(0,0) - [size]> to [rect]
-        under the rotation that moves ([doorX], 0) to [doorPosition].
-        Note that this means that [doorPosition] should be relative to [rect]. """
-    if doorPosition.y == 0:
-        rotation = 0
-    elif doorPosition.x == rect.size.x - 1:
-        rotation = 1
-    elif doorPosition.y == rect.size.y - 1:
-        rotation = 2
-    elif doorPosition.x == 0:
-        rotation = 3
-    else:
-        raise ValueError("The door is not at the edge of the rect")
+def bottomToRoadCenterTransform(rect: Rect, world: World, structure_size: ivec2, y: int = 0, additional_rotation: int = 0):
+    t1, size = bottomToRoadTransform(rect, world, y, additional_rotation)
+    t2 = centerTransform(Rect(size=size), structure_size)
+    return t1 @ t2
 
-    transform = rotatedAreaTransform(rect.toArea(y), rotation)
-    size      = rotateSize2D(rect.size, rotation)
 
-    doorPosition = dropY(transform.invApply(addY(doorPosition + rect.offset)))
-    assert doorPosition.y == 0, "Wait, what?"
-
-    return transform, size, doorPosition.x
+####################################################################################################
 
 
 def get_height(itf: Interface, world_data: WorldData, vec: ivec2):
