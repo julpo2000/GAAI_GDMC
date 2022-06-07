@@ -5,7 +5,7 @@ import numpy as np
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
 
-from mc.vectorUtil import DOWN, UP, Area, Rect, Transform
+from mc.vectorUtil import UP, Area, Rect, Transform, rotateSize2D, rotatedAreaTransform
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea
@@ -19,7 +19,7 @@ from structures.foundation import SolidFoundation
 from structures.furniture.interior import Interior
 from structures.furniture.shelf import Shelf
 from structures.furniture.workbench import Workbench
-from structures.util import bottomToDoorTransform, get_random_wood_type
+from structures.util import bottomToDoorTransform, get_random_wood_type, rotationTransform
 from structures.furniture.random_generators import random_chest, random_commerce_item_generator
 
 
@@ -30,10 +30,13 @@ class CellHouse:
         self.itf = itf
         self.world_data = world_data
 
+        ADDITIONAL_ROTATION = 1
+        t1, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
+        t2, size    = rotationTransform(Rect(size=size), ADDITIONAL_ROTATION)
+        transform = t1 @ t2
+        size = rotateSize2D(size, ADDITIONAL_ROTATION)
+
         t = copy.deepcopy(itf.transform)
-        # Purposefully turn the door towards the right to increase the chance of a shop area being
-        # adjacent to the road.
-        transform, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
         itf.transform.push(transform)
 
         rect = Rect(size=size)
