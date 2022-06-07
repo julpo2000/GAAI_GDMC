@@ -583,3 +583,9 @@ def find_rectangles_in_array(array: np.ndarray, exact_size: ivec2):
 
     rect_offsets = [ivec2(coord[0], coord[1]) for coord in listed_locations]
     return [Rect(offset=offset, size=exact_size) for offset in rect_offsets]
+
+
+def set_rect(array: np.ndarray, rect: Rect, value: int = 1):
+    array[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y] = value
+
+
