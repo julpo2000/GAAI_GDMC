@@ -12,7 +12,8 @@ from scipy.ndimage import label
 
 from agents.plot import Plot
 from mc.model import Model
-from mc.vectorUtil import Rect, addY, distance, get_ivec2_neighbors, Area, set_rect
+from mc.vectorUtil import Rect, addY, distance, get_ivec2_neighbors, Area, set_rect, l1Distance, to_axis_vector, \
+    perpendicular, dropY, line_to_pixels
 import matplotlib.pyplot as plt
 from skimage.segmentation import flood_fill
 
@@ -33,6 +34,7 @@ from structures.furniture.small_furnitures import Lamp, PlantPot, HangingLantern
     SmallCorridorTable
 from structures.furniture.workbench import Workbench
 from structures.util import get_random_wood_type
+from util.range import Range
 
 
 class CellBlueprintGenerator:
@@ -55,6 +57,7 @@ class CellBlueprintGenerator:
         self.ladder_locations = []
         self.door_locations = []
         self.rooms = []
+        self.porch = []
 
         self._generate_outside_walls()
         self.clean_floor_layout = self._generate_floor_layout()
@@ -68,7 +71,7 @@ class CellBlueprintGenerator:
         self.interior = self._generate_furniture()
 
     def make_blueprint(self):
-        return self.blueprint, self.height_map, self.interior
+        return self.blueprint, self.height_map, self.interior, self.porch
 
     def _make_rooms(self):
         simple_layout = self._generate_simple_layout()
@@ -222,8 +225,9 @@ class CellBlueprintGenerator:
     def _place_doors(self, plot: Plot):
         # places doors in each self standing structure, probably only 1 structure per plot
         # each door gets placed as close a possible to the Plot.door position
-        local_door_coords = plot.door - plot.rect.offset + ivec2(self.cell_width, self.cell_width)
-
+        x_left_over = (plot.rect.size.x - 3) % 4
+        z_left_over = (plot.rect.size.y - 3) % 4
+        local_door_coords = plot.door - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
         structure_map = np.clip(copy(self.height_map), 0, 1)
         feature_array, num_features = label(structure_map)
 
@@ -251,6 +255,25 @@ class CellBlueprintGenerator:
                 k = closest_point[1]
                 self.blueprint[point.x, 0, point.y].walls[k] = door_wall
                 self.door_locations.append(addY(self._point_to_floor_plan_coord(point, k), 0))
+
+                rotation_offset = ivec2(0, 0)
+                if k == 0:
+                    rotation_offset = ivec2(-3, 0)
+                elif k == 1:
+                    rotation_offset = ivec2(0, -3)
+                elif k == 2:
+                    rotation_offset = ivec2(3, 0)
+                elif k == 3:
+                    rotation_offset = ivec2(0, 3)
+
+                offset = self._point_to_floor_plan_coord(point, k) + rotation_offset
+                rect = Rect(offset=offset, size=ivec2(3, 3))
+                self.porch += [addY(point, - 1) for point in rect.inner]
+
+                local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
+                self.epic_point = local_road_ege_coords
+                test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
+                self.porch += [addY(point, -1) for point in test]
 
     def _point_to_floor_plan_coord(self, point, i=None):
         # returns pixel touching center of wall i, center of room if i is none

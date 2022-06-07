@@ -2,13 +2,13 @@ import copy
 import random
 from enum import IntEnum
 import numpy as np
-from glm import ivec3
+from glm import ivec3, ivec2
 
 from agents.plot import Plot
 from mc.block import Block
 from mc.geometry import placeRect, placeArea, placeList
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform
+from mc.vectorUtil import Rect, Transform, l1Distance, Area, UP, addY
 from mc.worldData import WorldData
 from structures.cellulair_structure.cellulair_blueprint_generator import CellBlueprintGenerator
 from structures.cellulair_structure.cellulair_stack_generator import CellStackGenerator
@@ -41,8 +41,8 @@ class CellTestHouse:
         height_array[corner[0], corner[1]] = 0
 
         # first the blueprint generator defines where doors, ladders and overarching architectural features need to go
-        blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data)
-        blueprint, height_map, self.interiors = blueprint_generator.make_blueprint()
+        self.blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data)
+        blueprint, height_map, self.interiors, self.porch = self.blueprint_generator.make_blueprint()
 
         # then the stack generator deals with implementing the blueprint, dealing with all the model transforms
         # this returns a list of Stacks we can simply call the build functions on
@@ -57,6 +57,14 @@ class CellTestHouse:
         for area in self.air_areas:
             blocks = self.world_data.get_non_air_blocks(area.inner)
             placeList(itf, block=Block("air"), block_list=blocks)
+
+        for block in self.porch:
+            placeArea(itf, area=Area(offset=block + UP, size=ivec3(1, 1, 1) + UP*5), block=Block("air"))
+
+        placeList(itf, self.porch, block=Block("polished_andesite"))
+
+        itf.placeBlock(addY(self.blueprint_generator.epic_point, 3), Block("green_wool"))
+
 
         # Build foundation
         foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
