@@ -16,8 +16,8 @@ from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
 from gdpc.lookup import COLORS
 from structures.foundation import SolidFoundation
-from structures.util import doorToBottomTransform, get_random_wood_type
-from structures.util import toFittingRotationCenterTransform
+from structures.util import bottomToDoorTransform, get_random_wood_type
+from structures.util import fittingRotationCenterTransform
 
 
 
@@ -148,7 +148,7 @@ class Church:
         foundation.build(itf, world_data, plot.rect, plot.height-1)
 
         # Build church
-        transform, size, _ = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
+        transform, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
         assert size == self.size(), f"The church got assigned a plot of size {size} while it should be {self.size()}"
         transform @= Transform((self.model_size * -self.pad + 1) * XZ)
         self.itf.transform.push(transform)

@@ -13,7 +13,7 @@ from mc.worldData import WorldData
 
 from agents.plot import Plot
 
-from structures.util import doorToBottomTransform, get_random_wood_type
+from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
 from structures.roof import BasicRoof
 from structures.furniture.interior import Interior
@@ -47,7 +47,7 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot: Plot):
     """ Returns a rect representing the floor surface that was actually used. """
 
     bottomY = plot.height - BASE_HEIGHT # build the base "below the plot"
-    transform, size, doorX = doorToBottomTransform(plot.rect, plot.door - plot.rect.offset, bottomY)
+    transform, size, doorX = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, bottomY)
 
     # This is the upper bound. We could make a smaller house too, of course.
     size_in_blocks_2D = (size - 2*WALL_PROTRUSION - 1) / (BLOCK_LENGTH-1)

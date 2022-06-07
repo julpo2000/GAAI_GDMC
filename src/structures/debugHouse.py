@@ -7,7 +7,7 @@ from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea
 
-from structures.util import doorToBottomTransform
+from structures.util import bottomToDoorTransform
 
 from models import doorLeft
 
@@ -16,7 +16,7 @@ class DebugHouse:
     """ A plain wooden box that fills the entire plot. For debug purposes. """
 
     def build(self, itf: Interface, rect: Rect, floorY: int, doorPosition: ivec2):
-        transform, size, doorX = doorToBottomTransform(rect, doorPosition, floorY)
+        transform, size, doorX = bottomToDoorTransform(rect, doorPosition, floorY)
 
         if size.x < 5 or size.y < 5:
             eprint("debugHouse: plot too small!")

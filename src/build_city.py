@@ -26,7 +26,7 @@ from structures.sawmill.sawmill import Sawmill
 from structures.marketplace.marketplace import Marketplace
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
-from structures.util import get_random_wood_type, toFittingRotationCenterTransform, toHorizontalCenterTransform, toRotationCenterTransform
+from structures.util import get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform, rotationCenterTransform
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 
@@ -108,7 +108,7 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
     for plot in world.water_plots:
         boat = Boat(get_random_wood_type(world_data))
 
-        transform = toHorizontalCenterTransform(plot.rect, Boat.SIZE, plot.height+1)
+        transform = horizontalCenterTransform(plot.rect, Boat.SIZE, plot.height+1)
         itf.transform.push(transform)
         boat.build(itf)
         itf.transform.pop(transform)
@@ -122,7 +122,7 @@ def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot
     direction = closest_road_point - plot.rect.middle
     # This rotation makes an assumption about the orientation of the statue
     rotation = (direction_to_rotation(direction) + 3) % 4
-    transform = toRotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
+    transform = rotationCenterTransform(plot.rect, rotation, type(statue).SIZE, plot.height)
 
     itf.transform.push(transform)
     statue.build(itf)
@@ -132,7 +132,7 @@ def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot
 def build_decorative_tree(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     tree = Cypres(get_random_wood_type(world_data))
 
-    transform = toFittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)
+    transform = fittingRotationCenterTransform(plot.rect, type(tree).SIZE, plot.height)
     itf.transform.push(transform)
     tree.build(itf)
     itf.transform.pop(transform)

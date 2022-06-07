@@ -15,7 +15,7 @@ from agents.world import World
 from agents.wall import Wall
 
 from structures.foundation import SolidFoundation
-from structures.util import toRotationTransform, get_random_wood_type
+from structures.util import rotationTransform, get_random_wood_type
 
 import models
 
@@ -199,7 +199,7 @@ def build_wall(
         tower_size = models.simple_wall_tower_bottom.size
         tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))
 
-        transform, size = toRotationTransform(tower_rect, rotation)
+        transform, size = rotationTransform(tower_rect, rotation)
         itf.transform.push(transform)
 
         base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1

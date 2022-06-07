@@ -10,7 +10,7 @@ from mc.geometry import placeLine, placeRect
 from agents.plot import Plot
 from agents.world import World
 
-from structures.util import toRotationCenterTransform
+from structures.util import rotationCenterTransform
 
 
 def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak"):
@@ -18,7 +18,7 @@ def build_mine_entrance(itf: Interface, plot: Plot, world: World, wood_type="oak
     closest_road_point = world.find_closest_road_point(plot.rect.middle)
     direction = closest_road_point - plot.rect.middle
     rotation = (direction_to_rotation(direction) + 3) % 4
-    transform = toRotationCenterTransform(plot.rect, rotation, plot.rect.size, plot.height)
+    transform = rotationCenterTransform(plot.rect, rotation, plot.rect.size, plot.height)
 
     itf.transform.push(transform)
 

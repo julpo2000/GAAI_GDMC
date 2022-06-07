@@ -5,14 +5,14 @@ from mc.nbt_util import sign_nbt
 from mc.vectorUtil import Transform, addY, UP, LEFT, FORWARD, dropY, Rect
 from mc.interface import Interface
 from models import fishing_platform
-from structures.util import toCenterTransform, get_random_wood_type
+from structures.util import centerTransform, get_random_wood_type
 
 
 def build_fishing_platform(itf: Interface, world, plot: Plot):
     rect_translation = Transform(addY(plot.rect.offset, plot.height))
     itf.transform.push(rect_translation)
 
-    transform = toCenterTransform(Rect(size=plot.rect.size), dropY(fishing_platform.size), y=-14)
+    transform = centerTransform(Rect(size=plot.rect.size), dropY(fishing_platform.size), y=-14)
     itf.transform.push(transform)
 
     substitutions = substitution(world)
