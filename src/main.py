@@ -247,6 +247,7 @@ def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool
 
 def split_build_area(build_rect: Rect):
     if max(build_rect.size) > 600:
+        print("Large build area detected..")
         size = build_rect.size / 2
         margin = max(build_rect.size) // 15
         all_four_quadrants = [
@@ -255,7 +256,8 @@ def split_build_area(build_rect: Rect):
             Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
             Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)
         ]
-        return random.sample(all_four_quadrants, 3)
+        amount_of_towns = 2 if build_rect.area < 400.000 else 3
+        return random.sample(all_four_quadrants, amount_of_towns)
     return [build_rect]
 
 
