@@ -27,7 +27,7 @@ def build_mine_entrance(itf: Interface, world_data: WorldData, world: World, plo
     # calculate height and depth based on plot_height
     height = 3
     depth = plot.rect.size.x - 2
-    depth = depth if plot.height - depth > 0 else plot.height
+    depth = depth if plot.height - depth > 0 else plot.height-1
     # place stone at ground level
     for x in range(plot.rect.size.x):
         for z in range(plot.rect.size.y):
