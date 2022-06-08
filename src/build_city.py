@@ -31,6 +31,7 @@ from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 from structures.wheelbarrow import build_wheelbarrow
 from structures.well import build_well
+from structures.bench import build_bench
 
 from prepare_build_area import prepare_build_area
 
@@ -195,5 +196,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "well":
             build_well(itf, world_data, world, plot)
+
+        if plot.name == "bench":
+            build_bench(itf, world_data, world, plot)
 
     build_farm_borders(itf, world_data, world)
