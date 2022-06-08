@@ -29,8 +29,10 @@ from structures.trees.cypres import Cypres
 from structures.util import bottomToRoadCenterTransform, get_random_wood_type, fittingRotationCenterTransform, horizontalCenterTransform
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
+from structures.wheelbarrow import build_wheelbarrow
 
 from prepare_build_area import prepare_build_area
+
 
 
 def build_city(itf: Interface, world_data: WorldData, world: World):
@@ -186,5 +188,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "extra_lantern":
             build_extra_lantern(itf, plot)
+
+        if plot.name == "wheelbarrow":
+            build_wheelbarrow(itf, world_data, plot)
 
     build_farm_borders(itf, world_data, world)
