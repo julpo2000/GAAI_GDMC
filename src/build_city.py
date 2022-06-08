@@ -1,7 +1,7 @@
 import random
 
 from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, addY, set_rect_slice
+from mc.vectorUtil import Transform, addY, set_rect_slice
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -30,6 +30,7 @@ from structures.util import bottomToRoadCenterTransform, get_random_wood_type, f
 from structures.wall import build_wall
 from structures.watchtower import build_watchtower
 from structures.wheelbarrow import build_wheelbarrow
+from structures.well import build_well
 
 from prepare_build_area import prepare_build_area
 
@@ -191,5 +192,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "wheelbarrow":
             build_wheelbarrow(itf, world_data, plot)
+
+        if plot.name == "well":
+            build_well(itf, world_data, world, plot)
 
     build_farm_borders(itf, world_data, world)
