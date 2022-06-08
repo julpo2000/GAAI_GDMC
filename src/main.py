@@ -40,6 +40,7 @@ from structures.trees.cypres import Cypres
 from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
 from structures.well import WELL_SIZE
 from structures.bench import BENCH_SIZE
+from structures.creators_statue import CREATORS_STATUE_SIZE
 
 from build_city import build_city
 from prepare_build_area import remove_surface_lava
@@ -182,6 +183,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscPlotAgent(world, wall_step, MiscPlotSettings("bench",
                       size=BENCH_SIZE, start_step=wall_step + 5, every_n_steps=4, max_plots=wall_step//4 + 2,
                       inside_wall_only=True, max_distance_from_road=4, road_horizontal_only=True, flat_only=True, distance_to_own_kind_weight=0.001)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("creators_statue",
+                      size=CREATORS_STATUE_SIZE, start_step=wall_step, every_n_steps=10, max_plots=1,
+                      inside_wall_only=True, flat_only=True, max_distance_from_road=4)),
     ]
     blueprint_simulation = AgentSimulator(agents)
 

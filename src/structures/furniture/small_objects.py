@@ -56,12 +56,28 @@ class Bonsai:
 
 
 class ArmourStand:
-    def build(itf: Interface, loc):
+    def build(itf: Interface, loc: ivec3, rotation=None, playerName=None):
         loc = itf.transform.apply(loc)
-        armour = ArmourStand.generate_armour(random_metal())
-        itf.run_command(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {armour}")
+        armour = ArmourStand.generate_armour(random_metal(), playerName)
 
-    def generate_armour(metal):
+        if(rotation==None):
+            itf.run_command(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {armour}")
+        else:
+            minecraft_rotation = ArmourStand.generate_rotation(rotation)
+            rotation_string = f"Rotation:[{minecraft_rotation}f,0f]"
+            itf.run_command(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {{{armour},{rotation_string}}}")
+        
+
+    def generate_rotation(rotation):
+        if(rotation == 0):
+            return 180
+        if(rotation == 1):
+            return 270
+        if(rotation == 2):
+            return 0
+        return 90
+
+    def generate_armour(metal, playerName=None):
         armour = {
             "boots" : "{}",
             "leggings" : "{}",
@@ -73,7 +89,13 @@ class ArmourStand:
             if (np.random.uniform() < 0.7):
                 armour[armour_piece] = f"{{id:{metal}_{armour_piece},Count:1}}"
 
-        return f"{{ArmorItems:[{armour['boots']},{armour['leggings']},{armour['chestplate']},{armour['helmet']}]}}"
+        if(playerName==None):
+            return f"ArmorItems:[{armour['boots']},{armour['leggings']},{armour['chestplate']},{armour['helmet']}]"
+        else:
+            return f"ArmorItems:[{armour['boots']},{armour['leggings']},{armour['chestplate']}, {{id:\"minecraft:player_head\",Count:1b,tag:{{SkullOwner:{playerName}}}}}]"
+        
+
+        
 
 
 # class Ladder:
