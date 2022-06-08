@@ -2,7 +2,7 @@ from typing import List, Union
 from dataclasses import dataclass
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Area, Rect, addY, dropY, rotateSize2D, rotatedAreaTransform, setY
+from mc.vectorUtil import UP, Area, Rect, addY, dropY, rotateSize2D, rotatedAreaTransform, setY
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeCuboid
@@ -41,17 +41,41 @@ class SolidFoundation(ColumnWiseFoundation):
 
 
 @dataclass
+class TwoPartFoundation(ColumnWiseFoundation):
+    """ A foundation consisting of a top layer and a bottom extension """
+
+    block_top:          Block
+    block_bottom:       Block
+    ground_penetration: int = 1
+    always_penetrate:   bool = False
+
+    def build_column(self, itf: Interface, world_data: WorldData, vec: ivec3):
+        height = get_height(itf, world_data, dropY(vec))
+        bottom_height = height - self.ground_penetration
+        if vec.y - 1 >= (bottom_height if self.always_penetrate else height):
+            placeCuboid(itf, setY(vec, bottom_height), vec - UP, self.block_bottom)
+        if vec.y >= (bottom_height if self.always_penetrate else height):
+            itf.placeBlock(vec, self.block_top)
+
+
+@dataclass
 class GroundExtendingFoundation(ColumnWiseFoundation):
     """ A solid foundation that extends the ground """
 
+    keep_grass: bool = False
+
     def build_column(self, itf: Interface, world_data: WorldData, vec: ivec3):
         world_data_vec = world_data.to_map_space_3D(itf.transform, vec)
-        block_name = world_data.surface_blocks[world_data_vec.x][world_data_vec.z]
-        if block_name in ["minecraft:grass_block", "minecraft:water"]:
-            block_name = "dirt"
+        top_block_name = world_data.surface_blocks[world_data_vec.x][world_data_vec.z]
+        block_name = top_block_name
+        if top_block_name in ["minecraft:water, minecraft:lava"]:
+            top_block_name = "minecraft:grass_block"
+        if top_block_name == "minecraft:grass_block":
+            top_block_name = "minecraft:grass_block" if self.keep_grass else "minecraft:dirt"
+            block_name = "minecraft:dirt"
         # Penetrate the ground to convert grass into dirt
-        solid_foundation = SolidFoundation(Block(block_name), ground_penetration=1, always_penetrate=True)
-        solid_foundation.build_column(itf, world_data, vec)
+        two_part_foundation = TwoPartFoundation(Block(top_block_name), Block(block_name), ground_penetration=1, always_penetrate=True)
+        two_part_foundation.build_column(itf, world_data, vec)
 
 
 @dataclass

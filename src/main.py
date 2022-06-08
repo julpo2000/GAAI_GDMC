@@ -37,6 +37,9 @@ from agents.structure.residential_agent import ResidentialAgent
 from structures.church import Church
 from structures.statue.statue import Statue
 from structures.trees.cypres import Cypres
+from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
+from structures.well import WELL_SIZE
+from structures.bench import BENCH_SIZE
 
 from build_city import build_city
 from prepare_build_area import remove_surface_lava
@@ -156,6 +159,9 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       size=Cypres.SIZE, start_step=wall_step + 5, every_n_steps=1,
                       max_distance_from_road=10, custom_eval_func=decorative_tree_eval, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(2*wall_step+5)), every_n_steps=1,
+                      max_distance_from_road=5, slope_weight=None)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
                       size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(3*wall_step+5)), every_n_steps=1,
                       inside_wall_only=True, max_distance_from_road=50, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("city_park",
@@ -167,6 +173,15 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscPlotAgent(world, wall_step, MiscPlotSettings("extra_lantern",
                       size=ivec2(3,3), start_step=wall_step + 25, every_n_steps=1,
                       max_distance_from_road=25, custom_eval_func=extra_lantern_eval, slope_weight=None)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("wheelbarrow",
+                      size=WHEELBARROW_SIZE, start_step=wall_step + 2, every_n_steps=3, max_plots=wall_step//2 + 4,
+                      max_distance_from_road=1, flat_only=True, distance_to_own_kind_weight=0.0003, doorX=WHEELBARROW_DOOR_X)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("well",
+                      size=WELL_SIZE, start_step=wall_step + 4, every_n_steps=8, max_plots=wall_step//16 + 2,
+                      max_distance_from_road=8, flat_only=True, distance_to_own_kind_weight=0.0005)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("bench",
+                      size=BENCH_SIZE, start_step=wall_step + 5, every_n_steps=4, max_plots=wall_step//4 + 2,
+                      inside_wall_only=True, max_distance_from_road=4, road_horizontal_only=True, flat_only=True, distance_to_own_kind_weight=0.001)),
     ]
     blueprint_simulation = AgentSimulator(agents)
 
