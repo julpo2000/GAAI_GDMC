@@ -9,7 +9,7 @@ from structures.util import bottomToRoadCenterTransform
 from mc.geometry import placeRect
 from mc.nbt_util import sign_nbt
 
-playerNames=["Julpo2000", "Bloepii", "Arth666", "PhobosDeimos", "Julpo2000"]
+playerNames=["Julpo2000", "Bloepii", "Arth666", "Steve", "Julpo2000"]
 signNames=["Julpo2000", "Bloepii", "Arthan", "PhobosDeimos", "Julpo2000"]
 CREATORS_STATUE_SIZE = ivec2(len(playerNames)*2+1, 3)
 
