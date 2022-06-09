@@ -25,3 +25,6 @@ AIR_BLOCKS = ('minecraft:air', 'minecraft:void_air', 'minecraft:cave_air')
 LAVA_BLOCKS = ('minecraft:lava', 'minecraft:magma_block')
 
 BANNNER_BLOCKS = tuple(color + "_wall_banner" for color in COLORS)
+
+RANDOM_SHIT_IN_TREES = ('minecraft:beehive', 'minecraft:cocoa')
+
