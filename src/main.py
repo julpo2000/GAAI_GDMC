@@ -3,46 +3,60 @@
 from typing import List, Optional
 import random
 import time
+import sys
 import os
 import argparse
 import cProfile
 
+import requests
 from glm import ivec2
 
 from util.util import eprint
 from util.range import Range
 
-from mc.vectorUtil import Transform, addY, Rect
-from mc.block import Block
-from mc.interface import Interface, getBuildArea
-from mc.geometry import placeRectOutline
-from mc.worldData import WorldData
+try:
+    from mc.vectorUtil import Transform, addY, Rect
+    from mc.block import Block
+    from mc.interface import Interface, getBuildArea
+    from mc.geometry import placeRectOutline
+    from mc.worldData import WorldData
 
-from agents.world import World
-from agents.agent import Agent
-from agents.agent_simulator import AgentSimulator
-from agents.road_splitter_agent import RoadSplitterAgent
-from agents.road_connector_agent import RoadConnectorAgent
-from agents.road_special_agent import RoadSpecialAgent
-from agents.plot_agent import PlotAgent
-from agents.water_plot_agent import WaterPlotAgent
-from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
-from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
-from agents.wall_agent import WallAgent, best_wall_step
-from agents.structure.commerce_agent import CommerceAgent
-from agents.structure.entertainment_agent import EntertainmentAgent
-from agents.structure.industry_agent import IndustryAgent
-from agents.structure.residential_agent import ResidentialAgent
+    from agents.world import World
+    from agents.agent import Agent
+    from agents.agent_simulator import AgentSimulator
+    from agents.road_splitter_agent import RoadSplitterAgent
+    from agents.road_connector_agent import RoadConnectorAgent
+    from agents.road_special_agent import RoadSpecialAgent
+    from agents.plot_agent import PlotAgent
+    from agents.water_plot_agent import WaterPlotAgent
+    from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
+    from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
+    from agents.wall_agent import WallAgent, best_wall_step
+    from agents.structure.commerce_agent import CommerceAgent
+    from agents.structure.entertainment_agent import EntertainmentAgent
+    from agents.structure.industry_agent import IndustryAgent
+    from agents.structure.residential_agent import ResidentialAgent
 
-from structures.church import Church
-from structures.statue.statue import Statue
-from structures.trees.cypres import Cypres
-from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
-from structures.well import WELL_SIZE
-from structures.bench import BENCH_SIZE
+    from structures.church import Church
+    from structures.statue.statue import Statue
+    from structures.trees.cypres import Cypres
+    from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
+    from structures.well import WELL_SIZE
+    from structures.bench import BENCH_SIZE
 
-from build_city import build_city
-from prepare_build_area import remove_surface_lava
+    from build_city import build_city
+    from prepare_build_area import remove_surface_lava
+
+except requests.ConnectionError: # pylint: disable=broad-except
+    eprint(                                                                     # <- 72'th character
+        "ERROR: Could not establish a connection with the Minecraft GDMC mod.\n" +
+        "To use this program, make sure you have world open in a Minecraft\n" +
+        "version with the GDMC mod installed. At the time of writing (June 2022),\n" +
+        "you can find installation instructions for the GDMC mod at the following\n" +
+        "address:\n" +
+        "https://github.com/nilsgawlik/gdmc_http_interface/wiki/Installation"
+    )
+    sys.exit(1)
 
 
 ####################################################################################################
@@ -61,7 +75,7 @@ SIMULATION_STEPS_STRUCTURE         = 60
 
 def get_arguments():
     parser = argparse.ArgumentParser(
-        description="Builds a city in minecraft!"
+        description="Builds a city in Minecraft!"
     )
     parser.add_argument(
         "-s", "--steps", type=int, default=SIMULATION_STEPS_BLUEPRINT_DEFAULT,
