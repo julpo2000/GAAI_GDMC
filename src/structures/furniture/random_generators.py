@@ -1,6 +1,6 @@
 from mc.block import Block
 import numpy as np
-
+from typing import List
 from structures.container_item.container_item_factory import *
 
 # # Creates palette of n colours.
@@ -104,10 +104,22 @@ def random_container(generator: ContainerItemFactory = GenericItemFactory(), con
         id = generator.generate()
         slot = random.randint(0,26)
         count = random.randint(1,16)
-        item = f'{{Slot:{slot},id:{id},Count:{count}}}'
+        item = container_item_format(id, slot, count)
         items.append(item)
-    nbt = f"Items:[{','.join(items)}]"
-    return Block(container, nbt=nbt)
+    container = Block(container)
+    return container_with_items(container, items)
+
+def container_item_format(id, slot, count, other_data=None) -> str:
+    required_data = f'Slot:{slot},id:{id},Count:{count}'
+    if other_data:
+        full_data = ','.join([required_data,other_data])
+    else:
+        full_data = required_data
+    return f"{{{full_data}}}"
+
+def container_with_items(container: Block, items: List[str]) -> Block:
+    container.nbt = f"Items:[{','.join(items)}]"
+    return container
 
 def random_commerce_item_generator(k=1):
     generators = {
