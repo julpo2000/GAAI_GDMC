@@ -65,7 +65,7 @@ except requests.ConnectionError: # pylint: disable=broad-except
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
-PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
+PROFILE_PATH = os.path.normpath(f"{script_dir}/../cprofile/runtime_analysis.prof")
 
 SIMULATION_STEPS_BLUEPRINT_DEFAULT = 60
 SIMULATION_STEPS_STRUCTURE         = 60
@@ -93,6 +93,10 @@ def get_arguments():
     parser.add_argument(
         "--multithreaded-building", action="store_true",
         help = "Use multithreading to perform block buffer flushes asynchronously. On some machines, this can significantly speed up the building process, but glitches may occur due to blocks being placed out of order."
+    )
+    parser.add_argument(
+        "-p", "--profile", action="store_true",
+        help = "Profile the code with cProfile"
     )
     return parser.parse_args()
 
@@ -306,8 +310,9 @@ def main():
     args = get_arguments()
 
     # start cProfiler
-    profiler = cProfile.Profile()
-    profiler.enable()
+    if args.profile:
+        profiler = cProfile.Profile()
+        profiler.enable()
 
     start = time.time()
 
@@ -332,9 +337,11 @@ def main():
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data
-    profiler.disable()
-    os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
-    profiler.dump_stats(PROFILE_PATH)
+    if args.profile:
+        profiler.disable()
+        os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
+        profiler.dump_stats(PROFILE_PATH)
+        eprint(f"Profiler data stored at {PROFILE_PATH}")
 
 
 if __name__ == '__main__':
