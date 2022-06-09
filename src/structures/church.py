@@ -124,8 +124,6 @@ class Church:
         return (ivec2(self.map.shape[0], self.map.shape[1]) - 2*self.pad) * (self.model_size + 1) - 1 - ivec2(0,3)
 
     def creators_statue(self, loc):
-        print(ArmourStand().playerNames)
-        print(ArmourStand().signNames)
         starting_spot = loc.translation + LEFT
         for i in range(len(ArmourStand().playerNames)):
             self.itf.placeBlock(starting_spot+LEFT*i, Block("polished_andesite"))
