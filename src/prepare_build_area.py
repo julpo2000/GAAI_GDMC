@@ -14,7 +14,7 @@ from agents.world import World
 from util.range import Range
 import numpy as np
 from mc.block import Block
-from mc.static_block_lists import LAVA_BLOCKS, TREE_BLOCKS, TREE_LOGS, LEAVES
+from mc.static_block_lists import LAVA_BLOCKS, TREE_BLOCKS, TREE_LOGS, LEAVES, RANDOM_SHIT_IN_TREES
 from gdpc.lookup import VINES
 
 from models import oak_tree1, spruce_tree1, birch_tree1, acacia_tree1
@@ -46,7 +46,7 @@ def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, wor
 
         for y in range(40):
             block_name = world_data.get_block_at(position + ivec3(0, y, 0))
-            if block_name in TREE_BLOCKS + VINES or (y > 1 and block_name == "minecraft:snow"):
+            if block_name in TREE_BLOCKS + VINES + RANDOM_SHIT_IN_TREES or (y > 1 and block_name == "minecraft:snow"):
                 itf.placeBlock(position + ivec3(0, y, 0), Block("minecraft:air"))
 
     itf.sendBufferedBlocks()
