@@ -528,11 +528,42 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
 
     return pixels
 
+def line_to_voxels_numpy(line: Range[ivec3], width: int = 1):
+    delta = vec3(line.max - line.min)
+    max_delta = int(max(abs(delta)))
+    if max_delta == 0:
+        return np.array([[]])
+    voxels = np.zeros((max_delta + 1, 3), dtype=np.signedinteger)
+    # This loop could perhaps be further optimized with numpy
+    for i in range(max_delta + 1):
+        voxel = np.array(line.min, dtype=float) + ( (i * delta) / max_delta )
+        voxel = np.rint(voxel).astype(np.signedinteger)
+        voxels[i] = voxel
+
+    if width > 1:
+        min_voxel = np.array([min(line.max.x, line.min.x), min(line.max.y, line.min.y), min(line.max.z, line.min.z)])
+
+        # convert pixel list to np array
+        array_width = max_delta + width*2
+        array = np.zeros((array_width, array_width, array_width), dtype=int)
+        array[tuple(np.transpose(voxels - min_voxel + width))] = 1
+
+        # dilate pixel array (make it THICC)
+        if width > 1:
+            array = ndimage.binary_dilation(array, iterations = width - 1)
+
+        # rebuild pixel list from array
+        voxels = np.argwhere(array) + min_voxel - width
+
+    return voxels
 
 def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
     pixel_array = line_to_pixels_numpy(line, width)
     return [ivec2(*pixel) for pixel in pixel_array]
 
+def line_to_voxels(line: Range[ivec3], width: int = 1) -> List[ivec3]:
+    pixel_array = line_to_voxels_numpy(line, width)
+    return [ivec3(*pixel) for pixel in pixel_array]
 
 def rect_slice(array: np.ndarray, rect: Rect):
     return array[rect.begin.x:rect.end.x, rect.begin.y:rect.end.y]
