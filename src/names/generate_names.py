@@ -16,6 +16,9 @@ class Person:
     street: str
     number: int
 
+    @property
+    def fullname(self) -> bool:
+        return self.firstname + " " + self.surname
 
     def get_random() -> Person:
         firstname = generate_firstname()
