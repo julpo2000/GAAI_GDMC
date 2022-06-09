@@ -135,7 +135,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         WallAgent(world, wall_step),
 
         # little boats
-        WaterPlotAgent(world, wall_step, exact_plot_size=ivec2(5, 8)),
+        WaterPlotAgent(world, wall_step+7, exact_plot_size=ivec2(5, 8)),
 
         # big mostly pre-build structures placed just after wall_step
         MiscPlotAgent(world, wall_step, MiscPlotSettings("watchtower",
@@ -143,10 +143,10 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       outside_wall_only=True, max_slope=0.2, max_distance_from_road=200,
                       custom_eval_func=watchtower_eval, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("large_boat",
-                      size=LargeBoat.SIZE, start_step=wall_step, every_n_steps=999, max_plots=1,
+                      size=LargeBoat.SIZE, start_step=wall_step, every_n_steps=5, max_plots=1,
                       water_only=True, max_distance_from_road=200, critically_important=True)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("fishing_platform",
-                      size=ivec2(50,50), start_step=wall_step, every_n_steps=5, max_plots=1,
+        MiscPlotAgent(world, wall_step+6, MiscPlotSettings("fishing_platform",
+                      size=ivec2(30,30), start_step=wall_step, every_n_steps=5, max_plots=1,
                       water_only=True, max_distance_from_road=200)),
         
         # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
