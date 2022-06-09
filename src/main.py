@@ -86,8 +86,8 @@ def get_arguments():
         help = "Build the blueprint of the city, rather than the actual city"
     )
     parser.add_argument(
-        "--no-multithreading", action="store_true",
-        help = "Disable multithreaded block buffer flushing"
+        "--multithreaded-building", action="store_true",
+        help = "Use multithreading to perform block buffer flushes asynchronously. On some machines, this can significantly speed up the building process, but glitches may occur due to blocks being placed out of order."
     )
     return parser.parse_args()
 
@@ -234,8 +234,8 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[W
     itf.sendBufferedBlocks()
 
 
-def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool = False, blueprint: bool = False):
-    itf = Interface(buffering = True, multithreading = multithreading, transform=Transform())
+def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreaded_building: bool = False, blueprint: bool = False):
+    itf = Interface(buffering = True, multithreading = multithreaded_building, transform=Transform())
 
     # The world rect is one block smaller than the build rect, to avoid the build area indication
     # (it messes up some calculations)
@@ -267,9 +267,11 @@ def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool
         # build everything :)
         build_city(itf, world_data, world)
 
-    print("Awaiting Buffer Flushes..")
     itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
+
+    if multithreaded_building:
+        print("Awaiting Buffer Flushes..")
+    itf.awaitBufferFlushes() # Do it anyway, just in case.
 
     print("City Generation Total time: " + str(time.time() - start) + " seconds")
 
@@ -312,7 +314,7 @@ def main():
         print("Building ", len(rects), " town(s).")
 
     for rect in rects:
-        create_city(rect, args.steps, not args.no_multithreading, args.blueprint)
+        create_city(rect, args.steps, args.multithreaded_building, args.blueprint)
 
     if len(rects) > 1:
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
