@@ -40,7 +40,6 @@ class RoadPiece:
 
     is_special_road: bool = False
     is_bridge: bool = False
-    is_stairs: bool = False
 
     def __hash__(self):
         return hash(self.nodes[1])
