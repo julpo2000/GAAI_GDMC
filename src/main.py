@@ -8,6 +8,7 @@ import argparse
 import cProfile
 
 from glm import ivec2
+from structures.large_boat.large_boat import LargeBoat
 
 from util.util import eprint
 from util.range import Range
@@ -120,10 +121,13 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       size=ivec2(9,9), start_step=wall_step + 1, max_plots=4,
                       outside_wall_only=True, max_slope=0.2, max_distance_from_road=200,
                       custom_eval_func=watchtower_eval, slope_weight=None)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("large_boat",
+                      size=LargeBoat.SIZE, start_step=wall_step, every_n_steps=999, max_plots=1,
+                      water_only=True, max_distance_from_road=200, critically_important=True)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("fishing_platform",
                       size=ivec2(50,50), start_step=wall_step, every_n_steps=5, max_plots=1,
                       water_only=True, max_distance_from_road=200)),
-
+        
         # farms, placed on flat-ish area 20 steps after wall placement, mostly place wheat
         MiscPlotAgent(world, wall_step, MiscPlotSettings("wheat_farm",
                       size=ivec2(24,24), start_step=wall_step + 16, every_n_steps=2,

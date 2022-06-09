@@ -6,11 +6,11 @@ from agents.plot import Plot
 from mc.block import Block
 from mc.geometry import placeLine
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Area, Rect, Transform, addY, line_to_voxels
+from mc.vectorUtil import FORWARD, LEFT, UP, Area, Rect, Transform, addY, line_to_voxels
 from mc.worldData import WorldData
 from structures import house
 from structures.boat import Boat
-from structures.large_boat import LargeBoat
+from structures.large_boat.large_boat import LargeBoat
 from structures.cell_house.cell_house import CellHouse
 from structures.church import Church
 from structures.farms.vinyard import build_vinyard
@@ -46,7 +46,7 @@ def main():
     floorY = 62 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_struct(itf, LargeBoat(random_wood_type()), n=1)
+    test_struct(itf, [LargeBoat(world_data) for i in range(10)], spacing=25)
     
                 
     itf.sendBufferedBlocks()
@@ -131,7 +131,7 @@ def test_struct(itf, struct, spacing=5, n=10):
             struct[i].build(itf)
         else:
             struct.build(itf)
-        itf.transform.push(Transform(FORWARD * spacing))
+        itf.transform.push(Transform(LEFT * spacing))
 
 
 if __name__ == '__main__':

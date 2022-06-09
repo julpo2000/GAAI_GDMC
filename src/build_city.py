@@ -33,6 +33,8 @@ from structures.wheelbarrow import build_wheelbarrow
 from structures.well import build_well
 from structures.bench import build_bench
 from structures.creators_statue import creatorsStatue
+from structures.large_boat.large_boat import LargeBoat
+
 
 from prepare_build_area import prepare_build_area
 
@@ -122,6 +124,14 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
         itf.transform.pop(transform)
 
 
+def build_large_boat(itf: Interface, world_data: WorldData, plot: Plot):
+        transform = horizontalCenterTransform(plot.rect, LargeBoat.SIZE, plot.height+1)
+        itf.transform.push(transform)
+        large_boat = LargeBoat(world_data)
+        large_boat.build(itf)
+        itf.transform.pop(transform)
+
+
 def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     statue = Statue(get_random_wood_type(world_data))
 
@@ -204,5 +214,8 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "creators_statue":
             creators_statue = creatorsStatue()
             creators_statue.build(itf, world, plot)
+
+        if plot.name == "large_boat":
+            build_large_boat(itf, world_data, plot)
 
     build_farm_borders(itf, world_data, world)

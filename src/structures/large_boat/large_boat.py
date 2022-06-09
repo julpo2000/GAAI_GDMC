@@ -8,37 +8,79 @@ from mc.interface import Interface
 from mc.geometry import placeArea, placeCornerPillars, placeLine
 from gdpc.lookup import COLORS
 from models import ship_main, ship_ladder, ship_bow, ship_stern, ship_sail, ship_cannon, ship_crowsnest
-from structures.furniture.random_generators import random_commerce_item_generator, random_container
+from structures.furniture.random_generators import random_commerce_item_generator, random_container, container_item_format, container_with_items
 from structures.furniture.small_objects import Lighting
+from structures.large_boat.captains_log import CaptainsLog
 from util.range import Range
 from structures.container_item.container_item_factory import *
 from typing import List
+from structures.util import get_random_wood_type
 
 class LargeBoat:
+    SIZE = ivec2(11,46) + ivec2(5,5)
 
-    def __init__(self, wood):
-        self.wood = wood
-        k = random.randint(2,4)
+    def __init__(self, world_data):
+        k = random.randint(3,6)
         self.cargo_generators: List[object] = random_commerce_item_generator(k)
         self.cargo_log: dict = {}
+        self.world_data = world_data
+        self.generate_substitutions()
+
+
+    def generate_substitutions(self):
+        self.color = np.random.choice(COLORS[1:])
+        self.wood = get_random_wood_type(self.world_data)
+        self.fence = Block(f"{self.wood}_fence")
+        self.substitute = {
+            "minecraft:red_wool": [f"{self.color}_wool"],
+            "minecraft:oak_planks": [f"{self.wood}_planks"],
+            "minecraft:oak_stairs": [f"{self.wood}_stairs"],
+            "minecraft:oak_slab": [f"{self.wood}_slab"],
+            "minecraft:oak_fence": [f"{self.wood}_fence"],
+            "minecraft:oak_trapdoor": [f"{self.wood}_trapdoor"],
+            "minecraft:stripped_oak_log": [f"stripped_{self.wood}_log"],
+        }
 
 
     def build(self, itf: Interface):
         self.itf = itf
         t = copy.deepcopy(itf.transform)
 
-        self.itf.transform.push(Transform(DOWN))
-        ship_stern.build(itf, Transform(LEFT))
+        self.itf.transform.push(Transform(DOWN * 3))
+        ship_stern.build(itf, Transform(LEFT), self.substitute)
         self.itf.transform.push(Transform(FORWARD * 3))
         for _ in range(3):
-            ship_main.build(self.itf, Transform(LEFT))
+            ship_main.build(self.itf, Transform(LEFT), self.substitute)
             self.itf.transform.push(Transform(FORWARD))
 
-        for i in range(3):
-            self.build_section(length=7, sails=2, stern=i==0, bow=i==2, crow=i==2)
-        ship_bow.build(itf, Transform(LEFT))
+        sections = random.randint(3,4)
+        crow = np.random.randint(sections)
+
+        for i in range(sections):
+            sails = self.determine_number_of_sails(sections-1, i)
+            self.build_section(length=7, sails=sails, stern=i==0, bow=i==(sections-1), crow=i==crow)
+
+        ship_bow.build(itf, Transform(LEFT), self.substitute)
+        self.captains_log()
         itf.transform = t
-        print(self.cargo_log)
+
+    def determine_number_of_sails(self, sections, i):
+        if i == 0 or i == sections:
+            if np.random.uniform() < 0.2:
+                return 2
+            else:
+                return 1
+        else:
+            return 2
+
+    def captains_log(self):
+        cl = CaptainsLog(self.cargo_log, self.world_data)
+        book = cl.compose_log()
+        # nbt = f"Book:{{id:written_book,Count:1,tag:{book}}}"
+        formatted_item = container_item_format("written_book", slot=13, count=1, other_data=f"tag:{book}")
+        chest = container_with_items(Block("chest", facing="north"), [formatted_item])
+        # lectern = Block("lectern", facing="north", otherData='has_book=true', nbt=nbt)
+        self.itf.placeBlock(ivec3(5,5,3), chest)
 
 
     def n_neighbours(self, vox: ivec3, voxels):
@@ -63,15 +105,15 @@ class LargeBoat:
         for _ in range(2):
             for vox in voxels:
                 if self.n_neighbours(vox, voxels) >= n:
-                    self.itf.placeBlock(vox, Block("oak_fence"))
-                    self.itf.placeBlock(vox + add, Block("oak_fence"))
+                    self.itf.placeBlock(vox, self.fence)
+                    self.itf.placeBlock(vox + add, self.fence)
         
 
     def build_section(self, length, sails, stern, bow, crow):
         self.build_hull(length)
 
         for j in range(sails):
-            ship_sail.build(self.itf, Transform(UP + UP * 10 * j))
+            ship_sail.build(self.itf, Transform(UP + UP * 10 * j), self.substitute)
             first = UP * 5 + UP * 10 * (j+1) + LEFT * 4 + FORWARD
             last = UP * 6 + FORWARD + LEFT
             self.place_rope(first, last)
@@ -82,14 +124,14 @@ class LargeBoat:
                 first += BACK + RIGHT * 2
                 last = LEFT * 4 + UP * 6 + BACK * 6
                 self.place_rope(first, last)
-            elif (bow):
+            if (bow):
                 first = ivec3(5,7,2) + UP * 10 * (j+1)
                 last = ivec3(5,6,18)
                 self.place_rope(first, last, add=FORWARD)
         
         mast_top = Transform(UP * 9 + UP * 10 * (j+1) + LEFT * 3 + BACK)
         if crow:
-            ship_crowsnest.build(self.itf, mast_top)
+            ship_crowsnest.build(self.itf, mast_top, self.substitute)
             mast_top.translation += UP * 3
 
         mast_top.translation += XZ * 2
@@ -102,8 +144,8 @@ class LargeBoat:
         x = random.randint(3,5)
         z = random.randint(1,3)
         y = random.randint(0,2)
-        placeLine(self.itf, mast_top.translation, mast_top.translation + UP, Block("oak_fence"))
-        placeLine(self.itf, mast_top.translation + UP * 2, mast_top.translation + UP * 2 + ivec3(x,y,z), Block("red_wool"))
+        placeLine(self.itf, mast_top.translation, mast_top.translation + UP, self.fence)
+        placeLine(self.itf, mast_top.translation + UP * 2, mast_top.translation + UP * 2 + ivec3(x,y,z), Block(f"{self.color}_wool"))
 
 
     def build_hull(self, length):
@@ -111,12 +153,12 @@ class LargeBoat:
         for i in range(length):
             last_cannon += 1
             if np.random.uniform() < 0.1:
-                ship_ladder.build(self.itf, Transform(FORWARD * i))
+                ship_ladder.build(self.itf, Transform(FORWARD * i), self.substitute)
             else:
-                ship_main.build(self.itf, Transform(FORWARD * i + LEFT))
+                ship_main.build(self.itf, Transform(FORWARD * i + LEFT), self.substitute)
                 if last_cannon >= 3 and np.random.uniform() < 0.4:
-                    ship_cannon.build(self.itf, Transform(FORWARD * i + UP * 5 + LEFT * 7 + BACK))
-                    ship_cannon.build(self.itf, Transform(FORWARD * i + UP * 5 + LEFT * 3 + FORWARD, 2))
+                    ship_cannon.build(self.itf, Transform(FORWARD * i + UP * 5 + LEFT * 7 + BACK), self.substitute)
+                    ship_cannon.build(self.itf, Transform(FORWARD * i + UP * 5 + LEFT * 3 + FORWARD, 2), self.substitute)
                     last_cannon = 0
                 if np.random.uniform() < 0.6:
                     self.random_cargo(ivec3(3,1,i))
