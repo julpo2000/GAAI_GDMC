@@ -30,7 +30,6 @@ from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
 from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
 from agents.wall_agent import WallAgent, best_wall_step
 from agents.structure.commerce_agent import CommerceAgent
-from agents.structure.entertainment_agent import EntertainmentAgent
 from agents.structure.industry_agent import IndustryAgent
 from agents.structure.residential_agent import ResidentialAgent
 
@@ -188,8 +187,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     structure_agents: List[Agent] = [
         ResidentialAgent  (world, population_bonus=3),
         IndustryAgent     (world, production=5, workers=3, income=5),
-        CommerceAgent     (world, inventory=2, price=2, workers=2),
-        EntertainmentAgent(world, price=1, workers=1),
+        CommerceAgent     (world, inventory=2, price=2, workers=2)
     ]
     structure_simulation = AgentSimulator(structure_agents)
 
