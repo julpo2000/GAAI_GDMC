@@ -185,8 +185,8 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     blueprint_simulation = AgentSimulator(agents)
 
     structure_agents: List[Agent] = [
-        ResidentialAgent  (world, population_bonus=3),
-        IndustryAgent     (world, production=5, workers=3, income=5),
+        ResidentialAgent  (world, population_bonus=2),
+        IndustryAgent     (world, production=4, workers=4, income=5),
         CommerceAgent     (world, inventory=2, price=2, workers=2)
     ]
     structure_simulation = AgentSimulator(structure_agents)
