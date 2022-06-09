@@ -11,14 +11,16 @@ from agents.world import World
 from mc.block import Block
 from mc.geometry import placeArea
 from mc.interface import Interface
-from mc.vectorUtil import UP, XYZ, LEFT, XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform
+from mc.vectorUtil import UP, XYZ, LEFT, RIGHT, BACK, XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform
 from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
 from gdpc.lookup import COLORS
+from structures.creators_statue import creatorsStatue
 from structures.foundation import SolidFoundation
+from structures.furniture.small_objects import ArmourStand
 from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.util import fittingRotationCenterTransform
-
+from mc.nbt_util import sign_nbt
 
 
 class Cardinal(IntEnum):
@@ -122,6 +124,15 @@ class Church:
         # Arthur NOTE: idk why it's 3 blocks shorter in the Y-axis
         return (ivec2(self.map.shape[0], self.map.shape[1]) - 2*self.pad) * (self.model_size + 1) - 1 - ivec2(0,3)
 
+    def creators_statue(self, loc):
+        print(ArmourStand().playerNames)
+        print(ArmourStand().signNames)
+        starting_spot = loc.translation + LEFT
+        for i in range(len(ArmourStand().playerNames)):
+            self.itf.placeBlock(starting_spot+LEFT*i, Block("polished_andesite"))
+            self.itf.placeBlock(starting_spot+LEFT*i + BACK, Block("oak_wall_sign", facing="north", nbt=sign_nbt(line2=ArmourStand().signNames[i])))
+            ArmourStand.build(self.itf,starting_spot+LEFT*i + UP, rotation=self.itf.transform.rotation, playerName=ArmourStand().playerNames[i])
+
 
     def build_floor(self):
         for point in self.map_rect.eroded().inner:
@@ -136,6 +147,7 @@ class Church:
                     church_chairs.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
                 elif point.y == self.map.shape[1] - self.pad - 1 and point.x == self.center:
                     church_podium.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
+                    self.creators_statue(Transform(addY(point * self.model_size, 0)))
 
 
     def build(self, itf: Interface, plot: Plot, world_data):
