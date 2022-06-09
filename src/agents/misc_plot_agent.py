@@ -25,6 +25,7 @@ class MiscPlotSettings:
     every_n_steps: int = 1
     max_plots:     int = math.inf
 
+    edge_margin:            int   = 0
     water_only:             bool  = False
     inside_wall_only:       bool  = False
     outside_wall_only:      bool  = False
@@ -98,10 +99,11 @@ class MiscPlotAgent(Agent):
             buildable_area *= (1 - self.world.walled_in_map.map)
 
         # stay enough squares away from the edge with everything
-        edge_margin = 5 if n > self.wall_step else WALL_REQUIRED_PLOT_MARGIN
-        edge_guard = np.zeros_like(buildable_area)
-        edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
-        buildable_area *= edge_guard
+        edge_margin = settings.edge_margin if n > self.wall_step else max(WALL_REQUIRED_PLOT_MARGIN, settings.edge_margin)
+        if edge_margin > 0:
+            edge_guard = np.zeros_like(buildable_area)
+            edge_guard[edge_margin:-edge_margin, edge_margin:-edge_margin] = 1
+            buildable_area *= edge_guard
 
         # don't allow any slope greater than 0.15 in the plot, even if the rest is flat
         if settings.flat_only:
