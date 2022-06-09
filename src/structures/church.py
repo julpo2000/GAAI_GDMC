@@ -15,7 +15,6 @@ from mc.vectorUtil import UP, XYZ, LEFT, RIGHT, BACK, XZ, Area, Rect, Transform,
 from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
 from gdpc.lookup import COLORS
-from structures.creators_statue import creatorsStatue
 from structures.foundation import SolidFoundation
 from structures.furniture.small_objects import ArmourStand
 from structures.util import bottomToDoorTransform, get_random_wood_type
