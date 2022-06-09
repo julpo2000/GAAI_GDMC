@@ -124,11 +124,11 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_large_boat(itf: Interface, world_data: WorldData, plot: Plot):
-        transform = fittingRotationCenterTransform(plot.rect, LargeBoat.SIZE, plot.height-2)
-        itf.transform.push(transform)
-        large_boat = LargeBoat(world_data)
-        large_boat.build(itf)
-        itf.transform.pop(transform)
+    transform = fittingRotationCenterTransform(plot.rect, LargeBoat.SIZE, plot.height-2)
+    itf.transform.push(transform)
+    large_boat = LargeBoat(world_data)
+    large_boat.build(itf)
+    itf.transform.pop(transform)
 
 
 def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot):
@@ -136,7 +136,7 @@ def build_statue(itf: Interface, world_data: WorldData, world: World, plot: Plot
 
     transform = bottomToRoadCenterTransform(plot.rect, world, Statue.SIZE, plot.height, additional_rotation=3)
     itf.transform.push(transform)
-    statue.build(itf)
+    statue.build(itf, world_data)
     itf.transform.pop(transform)
 
 

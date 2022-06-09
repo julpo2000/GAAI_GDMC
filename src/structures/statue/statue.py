@@ -1,17 +1,20 @@
 import copy
 import random
-from turtle import right
-from glm import ivec2, ivec3
 import numpy as np
+from glm import ivec2, ivec3
+
 from mc.nbt_util import sign_nbt
-from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Rect, Transform, addY
+from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XZ, Area, Rect, Transform
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeCornerPillars, placeLine
-from gdpc.lookup import COLORS
+from mc.geometry import placeArea, placeCornerPillars
+from mc.worldData import WorldData
+
 from names.generate_names import Person
+from structures.foundation import GroundExtendingFoundation
 
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner, convert_stone_to_other
+
 
 class Statue:
     SIZE = ivec2(5, 5)
@@ -34,11 +37,11 @@ class Statue:
         return np.random.choice(palette, 3, replace=False)
 
 
-    def build(self, itf: Interface):
+    def build(self, itf: Interface, world_data: WorldData):
         self.itf = itf
         t = copy.deepcopy(self.itf.transform)
         self.itf.transform.push(Transform(XZ))
-        self.build_pedestal()
+        self.build_pedestal(world_data)
         self.itf.transform.push(Transform(UP*2 + XZ)) # start feet
         forward_feet = self.build_feet()
         self.itf.transform.push(Transform(UP*2)) # start torso
@@ -49,7 +52,10 @@ class Statue:
         self.itf.transform = t
 
 
-    def build_pedestal(self):
+    def build_pedestal(self, world_data: WorldData):
+        foundation = GroundExtendingFoundation()
+        foundation.build(self.itf, world_data, Rect(size=ivec2(4,4)), -1)
+
         area = Area(size=ivec3(4,1,4))
         if bool(random.getrandbits(1)):
             placeArea(self.itf, area, Block(self.pedestal))
