@@ -68,8 +68,7 @@ def bottomToRoadTransform(rect: Rect, world: World, y: int = 0, additional_rotat
 def bottomToDoorTransform(rect: Rect, doorPosition: ivec2, y: int = 0):
     """ Returns (transform, size, doorX) such that [transform] maps the rect <(0,0) - [size]> to
         [rect] under the rotation that moves ([doorX], 0) to [doorPosition].
-        Note that this means that [doorPosition] should be relative to [rect].
-        If [additional_rotation] is given, it is added to the applied rotation. """
+        Note that this means that [doorPosition] should be relative to [rect]. """
     if doorPosition.y == 0:
         rotation = 0
     elif doorPosition.x == rect.size.x - 1:
@@ -81,8 +80,7 @@ def bottomToDoorTransform(rect: Rect, doorPosition: ivec2, y: int = 0):
     else:
         raise ValueError("The door is not at the edge of the rect")
 
-    transform = rotatedAreaTransform(rect.toArea(y), rotation)
-    size      = rotateSize2D(rect.size, rotation)
+    transform, size = rotationTransform(rect, rotation, y)
 
     doorPosition = dropY(transform.invApply(addY(doorPosition + rect.offset)))
     assert doorPosition.y == 0, "Wait, what?"
