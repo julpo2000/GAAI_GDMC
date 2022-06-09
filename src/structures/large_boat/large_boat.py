@@ -46,7 +46,6 @@ class LargeBoat:
         self.itf = itf
         t = copy.deepcopy(itf.transform)
 
-        self.itf.transform.push(Transform(DOWN * 3))
         ship_stern.build(itf, Transform(LEFT), self.substitute)
         self.itf.transform.push(Transform(FORWARD * 3))
         for _ in range(3):

@@ -124,7 +124,7 @@ def build_boats(itf: Interface, world_data: WorldData, world: World):
 
 
 def build_large_boat(itf: Interface, world_data: WorldData, plot: Plot):
-        transform = horizontalCenterTransform(plot.rect, LargeBoat.SIZE, plot.height+1)
+        transform = fittingRotationCenterTransform(plot.rect, LargeBoat.SIZE, plot.height-2)
         itf.transform.push(transform)
         large_boat = LargeBoat(world_data)
         large_boat.build(itf)
