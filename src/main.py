@@ -163,10 +163,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       size=ivec2(12,12), start_step=wall_step + 16, every_n_steps=3,
                       outside_wall_only=True, edge_margin=5, max_slope=0.1, max_distance_from_road=100)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("vineyard",
-                      size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=2,
-                      outside_wall_only=True, max_slope=0.05, max_distance_from_road=100)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("vineyard",
-                      size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=2,
+                      size=ivec2(24,12), start_step=wall_step + 16, every_n_steps=1,
                       outside_wall_only=True, max_slope=0.05, max_distance_from_road=100)),
 
         # maze
