@@ -8,6 +8,7 @@ from mc.worldData import WorldData
 
 from agents.plot import Plot
 from agents.world import World
+from structures.foundation import SolidFoundation
 
 from structures.util import bottomToRoadTransform, get_random_wood_type
 from structures.cell_house.cell_kernels import MazeCarver1, MazeCarver2
@@ -26,7 +27,12 @@ class Maze:
         map = self.build_map()
 
         itf.transform.push(t)
+
+        foundation = SolidFoundation(Block("cobblestone"), always_penetrate=True)
+        foundation.build(itf, world_data, Rect(size=size), -1)
+
         self.place_blocks_from_map(itf, map)
+
         itf.transform.pop(t)
 
 
@@ -56,4 +62,3 @@ class Maze:
             if block_int == 0:
                 for y in range(self.height):
                     itf.placeBlock(ivec3(point.x,y,point.y), self.block)
-            itf.placeBlock(ivec3(point.x,-1,point.y), Block("cobblestone"))
