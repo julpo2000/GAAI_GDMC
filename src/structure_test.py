@@ -3,11 +3,14 @@ import os
 import random
 from glm import ivec2, ivec3
 from agents.plot import Plot
+from mc.block import Block
+from mc.geometry import placeLine
 from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Area, Rect, Transform, addY
+from mc.vectorUtil import FORWARD, UP, Area, Rect, Transform, addY, line_to_voxels
 from mc.worldData import WorldData
 from structures import house
 from structures.boat import Boat
+from structures.large_boat import LargeBoat
 from structures.cell_house.cell_house import CellHouse
 from structures.church import Church
 from structures.farms.vinyard import build_vinyard
@@ -29,7 +32,9 @@ from structures.sawmill.sawmill import Sawmill
 from structures.statue.statue import Statue
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner
 from structures.trees.cypres import Cypres
+from util.range import Range
 script_dir = os.path.dirname(os.path.realpath(__file__))
+
 
 
 def main():
@@ -38,10 +43,12 @@ def main():
     world_data.wood_types.append("spruce")
     print(f"Build area: {build_rect}")
     itf = Interface()
-    floorY = 4 # For superflat
+    floorY = 62 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_cell_house(itf, world_data)
+    test_struct(itf, LargeBoat(random_wood_type()), n=1)
+    
+                
     itf.sendBufferedBlocks()
 
 def test_marketplace(itf, world_data):

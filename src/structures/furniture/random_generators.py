@@ -96,6 +96,9 @@ def random_kitchen_utensil():
         return Block(f"cauldron[level={np.random.randint(4)}]")
 
 def random_chest(generator: ContainerItemFactory = GenericItemFactory()):
+    return random_container(generator)
+
+def random_container(generator: ContainerItemFactory = GenericItemFactory(), container="chest"):
     items = []
     for _ in range(12):
         id = generator.generate()
@@ -104,9 +107,9 @@ def random_chest(generator: ContainerItemFactory = GenericItemFactory()):
         item = f'{{Slot:{slot},id:{id},Count:{count}}}'
         items.append(item)
     nbt = f"Items:[{','.join(items)}]"
-    return Block("chest", nbt=nbt)
+    return Block(container, nbt=nbt)
 
-def random_commerce_item_generator():
+def random_commerce_item_generator(k=1):
     generators = {
         LeatherworkerItemFactory: 1,
         FarmerItemFactory: 1,
@@ -123,7 +126,11 @@ def random_commerce_item_generator():
         FishItemFactory: 1,
         VegetableItemFactory: 1,
     }
-    return random.choices(list(generators.keys()), list(generators.values()))[0]
+    chosen = random.choices(list(set(list(generators.keys()))), list(generators.values()), k=k)
+    if k == 1:
+        return chosen[0]
+    else:
+        return chosen
 
         
 def random_workbench_utensil(generator: ContainerItemFactory = GenericItemFactory()):
