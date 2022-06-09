@@ -199,7 +199,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_city_park(itf, world_data, world, plot)
 
         if plot.name == "extra_lantern":
-            build_extra_lantern(itf, plot)
+            build_extra_lantern(itf, world_data, plot)
 
         if plot.name == "wheelbarrow":
             build_wheelbarrow(itf, world_data, plot)
