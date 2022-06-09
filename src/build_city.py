@@ -178,7 +178,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "maze":
             maze = Maze()
-            maze.build(itf, plot, world_data)
+            maze.build(itf, world_data, world, plot)
 
         if plot.name =="mine_entrance":
             build_mine_entrance(itf, world_data, world, plot)
@@ -200,7 +200,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "bench":
             build_bench(itf, world_data, world, plot)
-        
+
         if plot.name == "creators_statue":
             creators_statue = creatorsStatue()
             creators_statue.build(itf, world, plot)

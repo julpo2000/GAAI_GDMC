@@ -1,14 +1,15 @@
-import random
 import numpy as np
 from glm import ivec3
 
-from mc.vectorUtil import Rect, rotatedAreaTransform
+from mc.vectorUtil import Rect
 from mc.block import Block
 from mc.interface import Interface
+from mc.worldData import WorldData
 
 from agents.plot import Plot
+from agents.world import World
 
-from structures.util import get_random_wood_type
+from structures.util import bottomToRoadTransform, get_random_wood_type
 from structures.cell_house.cell_kernels import MazeCarver1, MazeCarver2
 from structures.cell_house.cell_simulator import CellSimulator
 
@@ -16,13 +17,14 @@ from structures.cell_house.cell_simulator import CellSimulator
 class Maze:
     height = 3
 
-    def build(self, itf: Interface, plot: Plot, world_data):
+    def build(self, itf: Interface, world_data: WorldData, world: World, plot: Plot):
         maze_rect = plot.rect.eroded(1) # Leave some space to enter
-        self.size = maze_rect.size
         self.block = Block(f"{get_random_wood_type(world_data)}_leaves",otherData="persistent=true")
+
+        t, size = bottomToRoadTransform(maze_rect, world, plot.height, additional_rotation=1)
+        self.size = size
         map = self.build_map()
-        random_rotation = random.randint(0,3)
-        t = rotatedAreaTransform(maze_rect.toArea(plot.height), random_rotation)
+
         itf.transform.push(t)
         self.place_blocks_from_map(itf, map)
         itf.transform.pop(t)
