@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from typing import List, Optional
+from copy import deepcopy
 import random
 import time
 import sys
@@ -80,6 +81,10 @@ def get_arguments():
     parser.add_argument(
         "-s", "--steps", type=int, default=SIMULATION_STEPS_BLUEPRINT_DEFAULT,
         help = "Number of steps to run the blueprint simulatior (default %(default)s)"
+    )
+    parser.add_argument(
+        "-i", "--indicators", action="store_true",
+        help = "Place debug outline indicators around certain areas"
     )
     parser.add_argument(
         "-b", "--blueprint", action="store_true",
@@ -219,14 +224,15 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
 
 def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
-    # places red outline in air around build area for debugging
+    """ places an outline in the air around [build_rect] (for debugging) """
     transform = Transform(addY(build_rect.offset, y=0))
     itf.transform.push(transform)
+
     if world_data:
         height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     else:
         height = 115
-    print("indicating, build area, height: ", height)
+    print(f"indicating build area, height: {height}")
     block = Block(block_name)
     placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
@@ -234,28 +240,30 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[W
     itf.sendBufferedBlocks()
 
 
-def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreaded_building: bool = False, blueprint: bool = False):
-    itf = Interface(buffering = True, multithreading = multithreaded_building, transform=Transform())
+def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, place_indicator: bool = False, blueprint: bool = False):
+    t = deepcopy(itf.transform)
+    itf.transform = Transform()
 
-    # The world rect is one block smaller than the build rect, to avoid the build area indication
-    # (it messes up some calculations)
-    # TODO: remove if we remove the indication
-    world_rect = build_rect.eroded(1)
+    # If we place the build area indicator, we make the world rect one block smaller to avoid
+    # some strange interactions.
+    world_rect = build_rect.eroded(1) if place_indicator else build_rect
+
+    start = time.time()
 
     # loading all the chunk data and analyzing world map
-    start = time.time()
     print("Gathering WorldData..")
     world_data = WorldData(build_rect=world_rect, debug_plot=False)
     print(world_data.biomes)
     print(world_data.wood_types)
-    print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
+    print(f"Created WorldData of build area in {time.time() - start} seconds.")
 
     # make sure we remove lava ASAP to prevent fire from spreading
     print("Removing surface lava and fire..")
     remove_surface_lava(itf, world_data)
 
     # make big red square around build area
-    indicate_build_area(itf, build_rect, world_data)
+    if place_indicator:
+        indicate_build_area(itf, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, world_rect, world_data, sim_steps_blueprint)
@@ -269,11 +277,13 @@ def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreaded_buildi
 
     itf.sendBufferedBlocks()
 
-    if multithreaded_building:
+    if itf.multithreading:
         print("Awaiting Buffer Flushes..")
     itf.awaitBufferFlushes() # Do it anyway, just in case.
 
-    print("City Generation Total time: " + str(time.time() - start) + " seconds")
+    itf.transform = t
+
+    print(f"City Generation Total time: {time.time() - start} seconds")
 
 
 def split_build_area(build_rect: Rect):
@@ -287,7 +297,7 @@ def split_build_area(build_rect: Rect):
             Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
             Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)
         ]
-        amount_of_towns = 2 if build_rect.area < 400.000 else 3
+        amount_of_towns = 2 if build_rect.area < 400 else 3
         return random.sample(all_four_quadrants, amount_of_towns)
     return [build_rect]
 
@@ -301,6 +311,8 @@ def main():
 
     start = time.time()
 
+    itf = Interface(buffering=True, multithreading=args.multithreaded_building)
+
     # get build area
     build_rect = getBuildArea().toRect()
     print(f"Build area: {build_rect}")
@@ -308,13 +320,13 @@ def main():
     rects = split_build_area(build_rect)
 
     if len(rects) > 1:
-        # just for indicating complete build area when building multiple towns
-        itf = Interface(buffering=True, multithreading=True, transform=Transform())
-        indicate_build_area(itf, build_rect, block_name="yellow_wool")
-        print("Building ", len(rects), " town(s).")
+        print(f"Building {len(rects)} towns.")
+        if args.indicators:
+            # just for indicating complete build area when building multiple towns
+            indicate_build_area(itf, build_rect, block_name="yellow_wool")
 
     for rect in rects:
-        create_city(rect, args.steps, args.multithreaded_building, args.blueprint)
+        create_city(itf, rect, args.steps, args.indicators, args.blueprint)
 
     if len(rects) > 1:
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
