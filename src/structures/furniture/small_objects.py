@@ -56,6 +56,8 @@ class Bonsai:
 
 
 class ArmourStand:
+    playerNames=["Julpo2000", "Bloepii", "Arth666", "Steve", "Tazaria"]
+    signNames=["Julpo2000", "Bloepii", "Arthan", "PhobosDeimos", "Tazaria"]
     def build(itf: Interface, loc: ivec3, rotation=None, playerName=None):
         loc = itf.transform.apply(loc)
         armour = ArmourStand.generate_armour(random_metal(), playerName)
@@ -92,7 +94,7 @@ class ArmourStand:
         if(playerName==None):
             return f"ArmorItems:[{armour['boots']},{armour['leggings']},{armour['chestplate']},{armour['helmet']}]"
         else:
-            return f"ArmorItems:[{armour['boots']},{armour['leggings']},{armour['chestplate']}, {{id:\"minecraft:player_head\",Count:1b,tag:{{SkullOwner:{playerName}}}}}]"
+            return f"ArmorItems:[{{id:iron_boots,Count:1}},{{id:iron_leggings,Count:1}},{{id:iron_chestplate,Count:1}}, {{id:\"minecraft:player_head\",Count:1b,tag:{{SkullOwner:{playerName}}}}}]"
         
 
         

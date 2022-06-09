@@ -1,50 +1,63 @@
 #!/usr/bin/env python3
 
 from typing import List, Optional
+from copy import deepcopy
 import random
 import time
+import sys
 import os
 import argparse
 import cProfile
 
+import requests
 from glm import ivec2
 from structures.large_boat.large_boat import LargeBoat
 
 from util.util import eprint
 from util.range import Range
 
-from mc.vectorUtil import Transform, addY, Rect
-from mc.block import Block
-from mc.interface import Interface, getBuildArea
-from mc.geometry import placeRectOutline
-from mc.worldData import WorldData
+try:
+    from mc.vectorUtil import Transform, addY, Rect
+    from mc.block import Block
+    from mc.interface import Interface, getBuildArea
+    from mc.geometry import placeRectOutline
+    from mc.worldData import WorldData
 
-from agents.world import World
-from agents.agent import Agent
-from agents.agent_simulator import AgentSimulator
-from agents.road_splitter_agent import RoadSplitterAgent
-from agents.road_connector_agent import RoadConnectorAgent
-from agents.road_special_agent import RoadSpecialAgent
-from agents.plot_agent import PlotAgent
-from agents.water_plot_agent import WaterPlotAgent
-from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
-from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
-from agents.wall_agent import WallAgent, best_wall_step
-from agents.structure.commerce_agent import CommerceAgent
-from agents.structure.entertainment_agent import EntertainmentAgent
-from agents.structure.industry_agent import IndustryAgent
-from agents.structure.residential_agent import ResidentialAgent
+    from agents.world import World
+    from agents.agent import Agent
+    from agents.agent_simulator import AgentSimulator
+    from agents.road_splitter_agent import RoadSplitterAgent
+    from agents.road_connector_agent import RoadConnectorAgent
+    from agents.road_special_agent import RoadSpecialAgent
+    from agents.plot_agent import PlotAgent
+    from agents.water_plot_agent import WaterPlotAgent
+    from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
+    from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
+    from agents.wall_agent import WallAgent, best_wall_step
+    from agents.structure.commerce_agent import CommerceAgent
+    from agents.structure.industry_agent import IndustryAgent
+    from agents.structure.residential_agent import ResidentialAgent
 
-from structures.church import Church
-from structures.statue.statue import Statue
-from structures.trees.cypres import Cypres
-from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
-from structures.well import WELL_SIZE
-from structures.bench import BENCH_SIZE
-from structures.creators_statue import CREATORS_STATUE_SIZE
+    from structures.church import Church
+    from structures.statue.statue import Statue
+    from structures.trees.cypres import Cypres
+    from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
+    from structures.well import WELL_SIZE
+    from structures.bench import BENCH_SIZE
 
-from build_city import build_city
-from prepare_build_area import remove_surface_lava
+    from build_city import build_city
+    from prepare_build_area import remove_surface_lava
+
+except requests.ConnectionError: # pylint: disable=broad-except
+    eprint(                                                                     # <- 72'th character
+        "ERROR: Could not establish a connection with the Minecraft GDMC mod.\n" +
+        "To use this program, make sure you have world open in a Minecraft\n" +
+        "version with the GDMC mod installed. At the time of writing (June 2022),\n" +
+        "you can find installation instructions for the GDMC mod at the following\n" +
+        "address:\n" +
+        "https://github.com/nilsgawlik/gdmc_http_interface/wiki/Installation"
+    )
+    sys.exit(1)
 
 
 ####################################################################################################
@@ -52,7 +65,7 @@ from prepare_build_area import remove_surface_lava
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
-PROFILE_PATH = f"{script_dir}/../cprofile/runtime_analysis.prof"
+PROFILE_PATH = os.path.normpath(f"{script_dir}/../cprofile/runtime_analysis.prof")
 
 SIMULATION_STEPS_BLUEPRINT_DEFAULT = 60
 SIMULATION_STEPS_STRUCTURE         = 60
@@ -63,19 +76,27 @@ SIMULATION_STEPS_STRUCTURE         = 60
 
 def get_arguments():
     parser = argparse.ArgumentParser(
-        description="Builds a city in minecraft!"
+        description="Builds a city in Minecraft!"
     )
     parser.add_argument(
         "-s", "--steps", type=int, default=SIMULATION_STEPS_BLUEPRINT_DEFAULT,
         help = "Number of steps to run the blueprint simulatior (default %(default)s)"
     )
     parser.add_argument(
+        "-i", "--indicators", action="store_true",
+        help = "Place debug outline indicators around certain areas"
+    )
+    parser.add_argument(
         "-b", "--blueprint", action="store_true",
         help = "Build the blueprint of the city, rather than the actual city"
     )
     parser.add_argument(
-        "--no-multithreading", action="store_true",
-        help = "Disable multithreaded block buffer flushing"
+        "--multithreaded-building", action="store_true",
+        help = "Use multithreading to perform block buffer flushes asynchronously. On some machines, this can significantly speed up the building process, but glitches may occur due to blocks being placed out of order."
+    )
+    parser.add_argument(
+        "-p", "--profile", action="store_true",
+        help = "Profile the code with cProfile"
     )
     return parser.parse_args()
 
@@ -187,17 +208,13 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscPlotAgent(world, wall_step, MiscPlotSettings("bench",
                       size=BENCH_SIZE, start_step=wall_step + 5, every_n_steps=4, max_plots=wall_step//4 + 2,
                       inside_wall_only=True, max_distance_from_road=4, road_horizontal_only=True, flat_only=True, distance_to_own_kind_weight=0.001)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("creators_statue",
-                      size=CREATORS_STATUE_SIZE, start_step=wall_step, every_n_steps=10, max_plots=1,
-                      inside_wall_only=True, flat_only=True, max_distance_from_road=4)),
     ]
     blueprint_simulation = AgentSimulator(agents)
 
     structure_agents: List[Agent] = [
-        ResidentialAgent  (world, population_bonus=3),
-        IndustryAgent     (world, production=5, workers=3, income=5),
-        CommerceAgent     (world, inventory=2, price=2, workers=2),
-        EntertainmentAgent(world, price=1, workers=1),
+        ResidentialAgent  (world, population_bonus=2),
+        IndustryAgent     (world, production=4, workers=4, income=5),
+        CommerceAgent     (world, inventory=2, price=2, workers=2)
     ]
     structure_simulation = AgentSimulator(structure_agents)
 
@@ -213,14 +230,15 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
 
 def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
-    # places red outline in air around build area for debugging
+    """ places an outline in the air around [build_rect] (for debugging) """
     transform = Transform(addY(build_rect.offset, y=0))
     itf.transform.push(transform)
+
     if world_data:
         height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
     else:
         height = 115
-    print("indicating, build area, height: ", height)
+    print(f"indicating build area, height: {height}")
     block = Block(block_name)
     placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
 
@@ -228,28 +246,30 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[W
     itf.sendBufferedBlocks()
 
 
-def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool = False, blueprint: bool = False):
-    itf = Interface(buffering = True, multithreading = multithreading, transform=Transform())
+def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, place_indicator: bool = False, blueprint: bool = False):
+    t = deepcopy(itf.transform)
+    itf.transform = Transform()
 
-    # The world rect is one block smaller than the build rect, to avoid the build area indication
-    # (it messes up some calculations)
-    # TODO: remove if we remove the indication
-    world_rect = build_rect.eroded(1)
+    # If we place the build area indicator, we make the world rect one block smaller to avoid
+    # some strange interactions.
+    world_rect = build_rect.eroded(1) if place_indicator else build_rect
+
+    start = time.time()
 
     # loading all the chunk data and analyzing world map
-    start = time.time()
     print("Gathering WorldData..")
     world_data = WorldData(build_rect=world_rect, debug_plot=False)
     print(world_data.biomes)
     print(world_data.wood_types)
-    print("Created WorldData of build area in: " + str(time.time() - start) + " seconds.")
+    print(f"Created WorldData of build area in {time.time() - start} seconds.")
 
     # make sure we remove lava ASAP to prevent fire from spreading
     print("Removing surface lava and fire..")
     remove_surface_lava(itf, world_data)
 
     # make big red square around build area
-    indicate_build_area(itf, build_rect, world_data)
+    if place_indicator:
+        indicate_build_area(itf, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, world_rect, world_data, sim_steps_blueprint)
@@ -261,15 +281,20 @@ def create_city(build_rect: Rect, sim_steps_blueprint: int, multithreading: bool
         # build everything :)
         build_city(itf, world_data, world)
 
-    print("Awaiting Buffer Flushes..")
     itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
 
-    print("City Generation Total time: " + str(time.time() - start) + " seconds")
+    if itf.multithreading:
+        print("Awaiting Buffer Flushes..")
+    itf.awaitBufferFlushes() # Do it anyway, just in case.
+
+    itf.transform = t
+
+    print(f"City Generation Total time: {time.time() - start} seconds")
 
 
 def split_build_area(build_rect: Rect):
     if max(build_rect.size) > 600:
+        print("Large build area detected..")
         size = build_rect.size / 2
         margin = max(build_rect.size) // 15
         all_four_quadrants = [
@@ -278,7 +303,8 @@ def split_build_area(build_rect: Rect):
             Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
             Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)
         ]
-        return random.sample(all_four_quadrants, 3)
+        amount_of_towns = 2 if build_rect.area < 400 else 3
+        return random.sample(all_four_quadrants, amount_of_towns)
     return [build_rect]
 
 
@@ -286,10 +312,13 @@ def main():
     args = get_arguments()
 
     # start cProfiler
-    profiler = cProfile.Profile()
-    profiler.enable()
+    if args.profile:
+        profiler = cProfile.Profile()
+        profiler.enable()
 
     start = time.time()
+
+    itf = Interface(buffering=True, multithreading=args.multithreaded_building)
 
     # get build area
     build_rect = getBuildArea().toRect()
@@ -298,21 +327,23 @@ def main():
     rects = split_build_area(build_rect)
 
     if len(rects) > 1:
-        # just for indicating complete build area when building multiple towns
-        itf = Interface(buffering=True, multithreading=True, transform=Transform())
-        indicate_build_area(itf, build_rect, block_name="yellow_wool")
-        print("Building ", len(rects), " town(s).")
+        print(f"Building {len(rects)} towns.")
+        if args.indicators:
+            # just for indicating complete build area when building multiple towns
+            indicate_build_area(itf, build_rect, block_name="yellow_wool")
 
     for rect in rects:
-        create_city(rect, args.steps, not args.no_multithreading, args.blueprint)
+        create_city(itf, rect, args.steps, args.indicators, args.blueprint)
 
     if len(rects) > 1:
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data
-    profiler.disable()
-    os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
-    profiler.dump_stats(PROFILE_PATH)
+    if args.profile:
+        profiler.disable()
+        os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
+        profiler.dump_stats(PROFILE_PATH)
+        eprint(f"Profiler data stored at {PROFILE_PATH}")
 
 
 if __name__ == '__main__':

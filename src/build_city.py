@@ -32,7 +32,6 @@ from structures.watchtower import build_watchtower
 from structures.wheelbarrow import build_wheelbarrow
 from structures.well import build_well
 from structures.bench import build_bench
-from structures.creators_statue import creatorsStatue
 from structures.large_boat.large_boat import LargeBoat
 
 
@@ -93,7 +92,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif plot.building_type is BuildingType.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            if random.uniform(0, 1) < 0.25: # Build cell house
+            if random.uniform(0, 1) < 0.5: # Build cell house
                 itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
                 test_house = CellTestHouse(world_data, plot)
                 test_house.build(itf)
@@ -210,10 +209,6 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "bench":
             build_bench(itf, world_data, world, plot)
-
-        if plot.name == "creators_statue":
-            creators_statue = creatorsStatue()
-            creators_statue.build(itf, world, plot)
 
         if plot.name == "large_boat":
             build_large_boat(itf, world_data, plot)
