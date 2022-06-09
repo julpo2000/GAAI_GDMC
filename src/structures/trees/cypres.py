@@ -79,7 +79,8 @@ class WideCypres(Cypres):
         itf.transform = t
         log = self.log if bool(random.getrandbits(1)) else self.stripped
         trunk_height = bottom_trunk_height + bottom_leaves_height + mid_leaves_height + top_leaves_height
-        area = Area(XZ, ivec3(1,trunk_height,1))
+        trunk_ground_penetration = 2
+        area = Area(ivec3(1,-trunk_ground_penetration,1), ivec3(1,trunk_height+trunk_ground_penetration,1))
         placeArea(itf, area, log)
 
 
