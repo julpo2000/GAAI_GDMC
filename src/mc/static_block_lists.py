@@ -7,7 +7,7 @@ TREE_LOGS = ('minecraft:acacia_log', 'minecraft:birch_log',
 
 MUSHROOM_BLOCKS = ('minecraft:mushroom_stem', 'minecraft:red_mushroom_block', 'minecraft:brown_mushroom_block')
 
-TREE_BLOCKS = TREE_LOGS + LEAVES + MUSHROOM_BLOCKS
+TREE_BLOCKS = TREE_LOGS + LEAVES + MUSHROOM_BLOCKS + ('minecraft:bamboo',)
 
 FROZEN_WATER = ('minecraft:ice', 'minecraft:frosted_ice', 'minecraft:blue_ice', 'minecraft:packed_ice')
 

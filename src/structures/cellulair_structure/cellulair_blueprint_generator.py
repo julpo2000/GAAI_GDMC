@@ -217,7 +217,7 @@ class CellBlueprintGenerator:
             for x in range(shape[0]):
                 for z in range(shape[2]):
                     blueprint_cell: BlueprintCell = self.blueprint[x, y, z]
-                    blueprint_cell.roof_substitution = substitutions
+                    blueprint_cell.roof_substitution = self.substitutions2
                     blueprint_cell.floor_substitution = substitutions
                     for i in range(4):
                         blueprint_cell.wall_substitution[i] = self.substitutions1

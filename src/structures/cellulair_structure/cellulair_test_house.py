@@ -36,9 +36,10 @@ class CellTestHouse:
             start_z = random.randrange(0, self.z_size - size_z + 1)
 
             height_array[start_x:start_x+size_x, start_z:start_z+size_z] += 1
-
-        corner = random.choice([(0, 0), (-1, 0), (0, -1), (-1, -1)])
-        height_array[corner[0], corner[1]] = 0
+        
+        if random.getrandbits(1):
+            corner = random.choice([(0, 0), (-1, 0), (0, -1), (-1, -1)])
+            height_array[corner[0], corner[1]] = 0
 
         # first the blueprint generator defines where doors, ladders and overarching architectural features need to go
         self.blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data)
