@@ -28,6 +28,7 @@ def prepare_build_area(itf, world_data: WorldData, world: World):
 
 
 # TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
+# jelmer note: thats cause it places a crap ton of blocks in forests
 def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5):
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
