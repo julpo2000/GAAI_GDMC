@@ -57,7 +57,7 @@ def test_marketplace(itf, world_data):
     struct.build(itf, Rect(size=ivec2(20,20)), world_data)
 
 def test_house(itf, world_data):
-    house.build_in_plot(itf, world_data, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""))
+    house.build_in_plot(itf, world_data, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(0,0), 0, 0, ivec2(), ""))
 
 def test_interior(itf):
     area = Area(size=ivec3(7,10,7))

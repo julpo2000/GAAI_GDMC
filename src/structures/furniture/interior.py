@@ -3,6 +3,8 @@ from dataclasses import dataclass
 import random
 import numpy as np
 from glm import ivec2
+from mc.block import Block
+from mc.geometry import placeRect
 
 from mc.interface import Interface
 from mc.vectorUtil import  Area, Rect, Transform, dropY, rotateSize2D, rotatedAreaTransform
@@ -44,9 +46,9 @@ class Interior:
             Workbench(self.wood_type), Shelf(self.wood_type), Piano(self.wood_type), Bed()]
 
         all_furniture = [furniture for furniture in all_furniture if furniture.size.y <= self.area.size.y]
-        n_furniture = 1 + int(self.area.toRect().area/16)
-        should_replace = n_furniture > len(all_furniture)
-        used_furniture = np.random.choice(all_furniture, n_furniture, should_replace)
+        n_furniture_types = 1 + int(self.area.toRect().area/16)
+        should_replace = n_furniture_types > len(all_furniture)
+        used_furniture = np.random.choice(all_furniture, n_furniture_types, should_replace)
         return used_furniture
 
 
@@ -94,4 +96,6 @@ class Interior:
                 itf.transform.push(t)
                 furniture.object.build(itf)
                 itf.transform.pop(t)
+            # else:
+            #     placeRect(itf, furniture.effective_rect, 0, Block("red_wool"))
         itf.transform.pop(Transform(area.offset))
