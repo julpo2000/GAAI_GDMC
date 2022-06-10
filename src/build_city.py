@@ -179,7 +179,7 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
             build_fishing_platform(itf, world, plot)
 
         if plot.name == "fountain":
-            build_fountain(itf, world, plot)
+            build_fountain(itf, world_data, plot)
 
         if plot.name == "church":
             church = Church()
