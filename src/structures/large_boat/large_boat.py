@@ -17,7 +17,7 @@ from typing import List
 from structures.util import get_random_wood_type
 
 class LargeBoat:
-    SIZE = ivec2(11,46) + ivec2(5,5)
+    SIZE = ivec2(11,46)
 
     def __init__(self, world_data):
         k = random.randint(3,6)
