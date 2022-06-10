@@ -33,6 +33,7 @@ from structures.wheelbarrow import build_wheelbarrow
 from structures.well import build_well
 from structures.bench import build_bench
 from structures.large_boat.large_boat import LargeBoat
+from structures.balloon import build_balloon
 
 
 from prepare_build_area import prepare_build_area
@@ -209,6 +210,9 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
 
         if plot.name == "bench":
             build_bench(itf, world_data, world, plot)
+
+        if plot.name == "balloon":
+            build_balloon(itf, world_data, plot)
 
         if plot.name == "large_boat":
             build_large_boat(itf, world_data, plot)

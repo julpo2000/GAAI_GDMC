@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 
 import requests
 from glm import ivec2
+from structures.balloon import BALLOON_SIZE
 from structures.large_boat.large_boat import LargeBoat
 
 from util.util import eprint
@@ -142,7 +143,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # big mostly pre-build structures placed just after wall_step
         MiscPlotAgent(world, wall_step, MiscPlotSettings("watchtower",
-                      size=ivec2(9,9), start_step=wall_step + 1, max_plots=4,
+                      size=ivec2(9,9), start_step=wall_step + 1, max_plots=random.randint(3,4),
                       outside_wall_only=True, edge_margin=1, max_slope=0.2, max_distance_from_road=200,
                       custom_eval_func=watchtower_eval, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("large_boat",
@@ -173,6 +174,11 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscPlotAgent(world, wall_step, MiscPlotSettings("maze",
                       size=ivec2(17,17), start_step=wall_step + 2, every_n_steps=1, max_plots=1,
                       outside_wall_only=True, edge_margin=5, max_slope=0.1, max_distance_from_road=12)),
+
+        # balloon
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("balloon",
+                      size=BALLOON_SIZE, start_step=wall_step + 1, every_n_steps=10, max_plots=random.randint(1,2),
+                      outside_wall_only=True, edge_margin=30, max_slope=0.1, max_distance_from_road=50, distance_to_own_kind_weight=0.5)),
 
         # smaller decorative pieces
         MiscPlotAgent(world, wall_step, MiscPlotSettings("mine_entrance",

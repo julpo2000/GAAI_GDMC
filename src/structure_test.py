@@ -33,6 +33,7 @@ from structures.statue.statue import Statue
 from structures.statue.statue_objects import HandheldLantern, Hoe, Shield, StoneTorch, Sword, WarBanner
 from structures.trees.cypres import Cypres
 from util.range import Range
+from structures.balloon import build_balloon
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
 
@@ -43,11 +44,12 @@ def main():
     world_data.wood_types.append("spruce")
     print(f"Build area: {build_rect}")
     itf = Interface()
-    floorY = 4 # For superflat
+    floorY = 0 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
     # test_struct(itf, [LargeBoat(world_data) for i in range(10)], spacing=25)
-    test_house(itf, world_data)
+    plot = Plot(Rect(ivec2(0,0),ivec2(3,3)), ivec2(0,0), 0, 0, ivec2(), "")
+    build_balloon(itf, world_data, plot)
     
                 
     itf.sendBufferedBlocks()
@@ -57,7 +59,7 @@ def test_marketplace(itf, world_data):
     struct.build(itf, Rect(size=ivec2(20,20)), world_data)
 
 def test_house(itf, world_data):
-    house.build_in_plot(itf, world_data, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""))
+    house.build_in_plot(itf, world_data, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(0,0), 0, 0, ivec2(), ""))
 
 def test_interior(itf):
     area = Area(size=ivec3(7,10,7))

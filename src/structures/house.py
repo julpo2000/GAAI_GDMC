@@ -4,10 +4,10 @@ from glm import ivec2, ivec3
 
 from util.util import clamp, eprint
 
-from mc.vectorUtil import Area, Rect, Transform, addY, dropY, l1Distance, rectBetween
+from mc.vectorUtil import UP, Area, Rect, Transform, addY, dropY, l1Distance, rectBetween
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRect, placeRectOutline
+from mc.geometry import placeArea, placeLine, placeRect, placeRectOutline
 from mc.model import Model
 from mc.worldData import WorldData
 
@@ -174,12 +174,20 @@ def build(
         _buildFloor(itf, size2D, floor_block)
         if y != size.y: # Don't build walls or furniture for the roof floor
             _buildWalls(itf, size2D, wall_models, substitutions)
-            dummy_furniture = []
+            ladder_dummy = Rect(ivec2(2,0), ivec2(1,2))
+            dummy_furniture = [ladder_dummy]
             if y == 0:
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
-                dummy_furniture = [Rect(ivec2(door_block_x*(BLOCK_LENGTH-1) + WALL_PROTRUSION + (BLOCK_LENGTH-1)//2, WALL_PROTRUSION + 3), ivec2(1,2))]
+                door_dummy = Rect(ivec2(door_block_x*(BLOCK_LENGTH-1), 0), ivec2(1,2))
+                dummy_furniture.append(door_dummy)
             _buildFurniture(itf, size2D, world_data, dummy_furniture)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
+    
+    # Build ladder
+    ladder_start = ivec3(4,0,3)
+    ladder_end = ladder_start + UP * size.y * (BASE_HEIGHT + 1)
+    placeLine(itf, ladder_start, ladder_end, Block("ladder", facing="south"))
+
 
     # Build the porch
     placeArea(itf, Area(ivec3(door_block_x*(BLOCK_LENGTH-1) + 1, -1, 0), ivec3(3, 1, 3)), porch_block)
