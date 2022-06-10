@@ -2,6 +2,7 @@ import math
 from dataclasses import dataclass, field
 from operator import itemgetter
 
+from gdpc.lookup import VINES
 from glm import ivec2, ivec3
 
 from names.generate_names import generate_cityname
@@ -11,7 +12,7 @@ from typing import Union, Optional, List
 from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
 import numpy as np
-from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS
+from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS, RANDOM_SHIT_IN_TREES
 import matplotlib.pyplot as plt
 
 
@@ -43,8 +44,8 @@ class WorldData:
         self.__generate_slope_map()
 
         if self.debug_plot:
-            imgs = [self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
-            labels = ['tree map', 'water map', 'river map', 'slope map', 'structure map']
+            imgs = [self.heightmap, self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
+            labels = ['height map', 'tree map', 'water map', 'river map', 'slope map', 'structure map']
             fig = plt.figure()
             for i in range(len(imgs)):
                 fig.add_subplot(2, 3, i + 1)
@@ -78,12 +79,12 @@ class WorldData:
                     self.tree_map[x, z] = 1
                     self.wood_types.append(surface_blocks[x][z].partition(":")[2].rpartition("_")[0])
 
-                    while surface_blocks[x][z] in (TREE_BLOCKS + ('minecraft:air',)):
+                    while surface_blocks[x][z] in (TREE_BLOCKS + RANDOM_SHIT_IN_TREES + VINES + ('minecraft:air',)):
                         self.heightmap[x][z] -= 1
                         surface_blocks[x][z] = self.world_slice.getBlockAt(x1 + x, self.heightmap[x][z] - 1, z1 + z)
 
         self.wood_types = list(set(self.wood_types))
-        self.wood_types = [wood for wood in self.wood_types if not "mushroom" in wood]
+        self.wood_types = [wood for wood in self.wood_types if not ("mushroom" in wood or wood == "")]
         return surface_blocks
 
     def __generate_feature_maps(self):
