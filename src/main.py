@@ -9,6 +9,9 @@ import os
 import argparse
 import cProfile
 
+import numpy as np
+import matplotlib.pyplot as plt
+
 import requests
 from glm import ivec2
 from structures.large_boat.large_boat import LargeBoat
@@ -17,7 +20,7 @@ from util.util import eprint
 from util.range import Range
 
 try:
-    from mc.vectorUtil import Transform, addY, Rect
+    from mc.vectorUtil import Transform, addY, Rect, set_rect
     from mc.block import Block
     from mc.interface import Interface, getBuildArea
     from mc.geometry import placeRectOutline
@@ -210,7 +213,6 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       inside_wall_only=True, max_distance_from_road=4, road_horizontal_only=True, flat_only=True, distance_to_own_kind_weight=0.0002)),
     ]
     blueprint_simulation = AgentSimulator(agents)
-
     structure_agents: List[Agent] = [
         ResidentialAgent  (world, population_bonus=2),
         IndustryAgent     (world, production=4, workers=4, income=5),
@@ -220,6 +222,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
     print("Starting blueprint agent simulation..")
     blueprint_simulation.run(sim_steps_blueprint)
+    # plot_city_blueprint(world)
 
     print("Starting structure agent simulation..")
     structure_simulation.run(SIMULATION_STEPS_STRUCTURE)
@@ -227,6 +230,20 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
     print("agents are done simulating..")
 
     return world
+
+
+def plot_city_blueprint(world):
+    blueprint = np.ones_like(world.plot_map.map, dtype=np.float64)
+
+    blueprint += world.world_data.slope_map * 3
+    blueprint -= world.world_data.water_map * 2
+    blueprint += world.road_map.map * 7
+    blueprint += world.plot_map.map * 4
+    blueprint += world.wall_map.map * 10
+    blueprint = np.clip(blueprint, 0, 13)
+
+    plt.imshow(blueprint)
+    plt.show()
 
 
 def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
