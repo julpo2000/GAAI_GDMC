@@ -93,7 +93,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif plot.building_type is BuildingType.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
         else:
-            if random.uniform(0, 1) < 0.5: # Build cell house
+            if random.uniform(0, 1) < 0.34: # Build cell house
                 itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
                 test_house = CellTestHouse(world_data, plot)
                 test_house.build(itf)
