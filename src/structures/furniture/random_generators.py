@@ -146,8 +146,9 @@ def random_commerce_item_generator(k=1):
 
         
 def random_workbench_utensil(generator: ContainerItemFactory = GenericItemFactory()):
-    utensils = ["crafting_table", "fletching_table", "barrel", "loom"]
-    if np.random.uniform() < 0.4:
+    utensils = ["crafting_table", "fletching_table", "loom"]
+    if np.random.uniform() < 0.3:
         return Block(np.random.choice(utensils))
     else:
-        return random_chest(generator)
+        containers = ["barrel", "chest"]
+        return random_container(generator, container=np.random.choice(containers))
