@@ -14,7 +14,7 @@ from structures.cellulair_structure.cellulair_test_house import CellTestHouse
 from structures.church import Church
 from structures.maze import Maze
 from structures.build_road import build_road_piece, build_bridge
-from structures.cell_house.cell_house import CellHouse
+from structures.markethouse.markethouse import MarketHouse
 from structures.extra_lantern import build_extra_lantern
 from structures.farms.vinyard import build_vinyard
 from structures.farms.wheat_farm import build_agriculture_farm, build_farm_borders
@@ -91,7 +91,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         if plot.building_type is BuildingType.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
         elif plot.building_type is BuildingType.Commerce:
-            structure = Marketplace() if bool(random.getrandbits(1)) else CellHouse()
+            structure = Marketplace() if bool(random.getrandbits(1)) else MarketHouse()
         else:
             if random.uniform(0, 1) < 0.34: # Build cell house
                 itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))

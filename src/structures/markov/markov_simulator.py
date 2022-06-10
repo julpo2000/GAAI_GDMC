@@ -1,19 +1,17 @@
 import copy
-from enum import Enum, IntEnum
 import random
-from tkinter.tix import CELL
 from typing import List
 from glm import ivec2
 import numpy as np
 from mc.vectorUtil import Rect
-from structures.cell_house.cell_kernels import Cell, CellKernel
+from structures.markov.markov_rule import MarkovSymbol, MarkovRule
 
 
-class CellSimulator:
+class MarkovSimulator:
     _map: np.ndarray
     map_rec: Rect
     n: ivec2
-    agents: List[CellKernel]
+    rules: List[MarkovRule]
 
     @property
     def map(self):
@@ -25,7 +23,7 @@ class CellSimulator:
         self.n = ivec2(value.shape[0], value.shape[1])
         self.map_rect = Rect(size=self.n)
 
-    def __init__(self, agents: List[CellKernel], map: np.ndarray = None, n: ivec2 = None, new_floor: bool = False, has_center=True):
+    def __init__(self, rules: List[MarkovRule], map: np.ndarray = None, n: ivec2 = None, new_floor: bool = False, has_center=True):
         self.n = ivec2(map.shape[0], map.shape[1]) if n is None else n
         self.map_rect = Rect(size=self.n)
 
@@ -40,7 +38,7 @@ class CellSimulator:
                 self._map = map
             
         
-        self.agents = agents
+        self.rules = rules
 
     def place_center(self):
         center = self.n / 2
@@ -49,11 +47,11 @@ class CellSimulator:
     def new_floor(self, map: np.ndarray, has_center: bool):
         floor = np.ones_like(map) * 3
         for point in self.map_rect.inner:
-            if map[point.x,point.y] == Cell.AIR:
-                floor[point.x,point.y] = Cell.NO_LOWER_FLOOR
-            if map[point.x,point.y] == Cell.HAS_LOWER_FLOOR:
+            if map[point.x,point.y] == MarkovSymbol.AIR:
+                floor[point.x,point.y] = MarkovSymbol.NO_LOWER_FLOOR
+            if map[point.x,point.y] == MarkovSymbol.HAS_LOWER_FLOOR:
                 floor[point.x,point.y] = 0
-            if map[point.x,point.y] == Cell.WOOL:
+            if map[point.x,point.y] == MarkovSymbol.WOOL:
                 floor[point.x,point.y] = 15
         if has_center:
             center = self.n / 2
@@ -65,16 +63,16 @@ class CellSimulator:
 
     def run(self, steps=2):
         for i in range(steps):
-            for agent in self.loop_random(self.agents):
-                self.run_agent(agent)
+            for rule in self.loop_random(self.rules):
+                self.run_rule(rule)
         self.clear_to_air()
-    
+        
     def clear_to_air(self):
         for point in self.map_rect.inner:
             if self._map[point.x,point.y] == 8 or self._map[point.x,point.y] == 2:
                 self.set(point, 0)
 
-    def replace_all(self, c: Cell, replace: int):
+    def replace_all(self, c: MarkovSymbol, replace: int):
         for point in self.map_rect.inner:
             if self._map[point.x,point.y] == c:
                 self.set(point, replace)
@@ -82,14 +80,14 @@ class CellSimulator:
     def loop_random(self, l: list):
         return random.sample(l, len(l))
 
-    def run_agent(self, agent: CellKernel):
+    def run_rule(self, rule: MarkovRule):
         for point in self.loop_random(list(self.map_rect.eroded().inner)):
             neighbors = self.get_neighbour_rect(point)
             if neighbors is not None:
-                placement = agent.step(neighbors)
+                placement = rule.step(neighbors)
                 if placement is not None:
                     self.set(point, placement)
-                    if agent.places_once:
+                    if rule.places_once:
                         return
 
     def get_neighbour_rect(self, point: ivec2) -> Rect:

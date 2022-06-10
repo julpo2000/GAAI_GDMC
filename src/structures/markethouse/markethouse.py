@@ -13,8 +13,8 @@ from mc.worldData import WorldData
 
 from agents.plot import Plot
 
-from structures.cell_house.cell_house_model import CellHouseModel, CellParams
-from structures.cell_house.cell_kernels import Cell
+from structures.markethouse.markethouse_model import MarkethouseModel, MarkethouseParams
+from structures.markov.markov_rule import MarkovRule, MarkovSymbol
 from structures.foundation import SolidFoundation
 from structures.furniture.interior import Interior
 from structures.furniture.shelf import Shelf
@@ -23,7 +23,7 @@ from structures.util import bottomToDoorTransform, get_random_wood_type, rotatio
 from structures.furniture.random_generators import random_chest, random_commerce_item_generator
 
 
-class CellHouse:
+class MarketHouse:
     def build(self, itf: Interface, world_data: WorldData, plot: Plot):
         self.create_block_dict(get_random_wood_type(world_data))
         self.generator = random_commerce_item_generator()
@@ -54,9 +54,9 @@ class CellHouse:
 
         # Build house
         plot_size = rect.size
-        p = CellParams()
+        p = MarkethouseParams()
         p.upscaling = random.randint(5,6)
-        house = CellHouseModel(plot_size, params=p)
+        house = MarkethouseModel(plot_size, params=p)
         floor1_foundation, floor1, floor2_foundation, floor2, floor3 = house.build()
         self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
         self.build_floor(itf, floor2_foundation, floor2, 4)
@@ -146,7 +146,7 @@ class CellHouse:
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
                 for y in range(1,height-2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
-            elif block_int == Cell.DOOR:
+            elif block_int == MarkovSymbol.DOOR:
                 stone = self.block_dict[1]
                 for y in range(height):
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
@@ -159,16 +159,16 @@ class CellHouse:
 
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)
-            elif block_int == Cell.WOOL:
+            elif block_int == MarkovSymbol.WOOL:
                 self.place_wool(itf, height, point)
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[MarkovSymbol.WALL])
                 if np.random.uniform() < 0.05:
                     dir = random.choice(["north","east","south","west"])
                     chest = random_chest(self.generator)
                     chest.facing = dir
                     itf.placeBlock(ivec3(point.x,0,point.y), chest)
-            elif block_int == Cell.WOOL_PILLAR:
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[Cell.WALL])
+            elif block_int == MarkovSymbol.WOOL_PILLAR:
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[MarkovSymbol.WALL])
                 self.place_wool(itf, height, point)
 
                 for y in range(height - 2):
@@ -185,6 +185,6 @@ class CellHouse:
 
     def place_wool(self, itf, height, point):
         if (point.x + point.y) % 2 == 0:
-            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[Cell.WOOL])
+            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[MarkovSymbol.WOOL])
         else:
             itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))

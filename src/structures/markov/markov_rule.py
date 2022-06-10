@@ -1,13 +1,12 @@
 import copy
 from enum import Enum, IntEnum
 import random
-from tkinter.tix import CELL
 from typing import List
 from glm import ivec2
 import numpy as np
 from mc.vectorUtil import Rect
 
-class Cell(IntEnum):
+class MarkovSymbol(IntEnum):
     AIR = 0
     WALL = 1
     INNER = 2
@@ -28,20 +27,20 @@ class Cell(IntEnum):
     AIR_OR_WOOL_ROOF = 17
 
 
-class CellKernel:
-    kernel: np.ndarray
+class MarkovRule:
+    rule: np.ndarray
     rect: Rect = Rect(size=ivec2(3,3))
     placement: int
     places_once: bool = True
 
     def rotate(self, rotation):
-        rotated = copy.deepcopy(self.kernel)
+        rotated = copy.deepcopy(self.rule)
         rotated = np.rot90(rotated, k=rotation)
         return rotated
 
     def get(self, point: ivec2, map: np.ndarray = None):
         if map is None:
-            map = self.kernel
+            map = self.rule
         return map[point.x,point.y]
 
     # TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
@@ -52,26 +51,26 @@ class CellKernel:
                 return True
         return False
 
-    def is_rotated_match(self, kernel: np.ndarray, neighbors: np.ndarray):
+    def is_rotated_match(self, rule: np.ndarray, neighbors: np.ndarray):
         for point in self.rect.inner:
-            m = self.get(point, kernel)
+            m = self.get(point, rule)
             n = self.get(point, neighbors)
-            if m == Cell.ALL:
+            if m == MarkovSymbol.ALL:
                 continue
-            if m == Cell.INNER:
+            if m == MarkovSymbol.INNER:
                 if not(n == m or n == 1):
                     return False
-            elif m == Cell.AIR:
-                if not(n == m or n == Cell.HAS_LOWER_FLOOR):
+            elif m == MarkovSymbol.AIR:
+                if not(n == m or n == MarkovSymbol.HAS_LOWER_FLOOR):
                     return False
-            elif m == Cell.ROOF_OR_AIR_OR_WOOL:
-                if not(n == Cell.ROOF_PLANKS or n == Cell.ROOF_SLAB_BOTTOM or n == Cell.ROOF_SLAB_TOP or n == Cell.AIR or n == Cell.WOOL or n == Cell.WOOL_ROOF):
+            elif m == MarkovSymbol.ROOF_OR_AIR_OR_WOOL:
+                if not(n == MarkovSymbol.ROOF_PLANKS or n == MarkovSymbol.ROOF_SLAB_BOTTOM or n == MarkovSymbol.ROOF_SLAB_TOP or n == MarkovSymbol.AIR or n == MarkovSymbol.WOOL or n == MarkovSymbol.WOOL_ROOF):
                     return False
-            elif m == Cell.WALL_OR_GLASS_OR_DOOR_OR_PILLAR:
-                if not(n == Cell.WALL or n == Cell.GLASS or n == Cell.DOOR or n == Cell.PILLAR or n == Cell.WOOL):
+            elif m == MarkovSymbol.WALL_OR_GLASS_OR_DOOR_OR_PILLAR:
+                if not(n == MarkovSymbol.WALL or n == MarkovSymbol.GLASS or n == MarkovSymbol.DOOR or n == MarkovSymbol.PILLAR or n == MarkovSymbol.WOOL):
                     return False
-            elif m == Cell.AIR_OR_WOOL_ROOF:
-                if not(n == Cell.AIR or n == Cell.WOOL_ROOF):
+            elif m == MarkovSymbol.AIR_OR_WOOL_ROOF:
+                if not(n == MarkovSymbol.AIR or n == MarkovSymbol.WOOL_ROOF):
                     return False
             else:
                 if n != m:
@@ -83,8 +82,8 @@ class CellKernel:
             return self.placement
         return None
 
-class MazeCarver1(CellKernel):
-    kernel: np.ndarray = np.array([
+class MazeCarver1(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,1,9],
         [0,0,0],
         [9,0,9],
@@ -92,8 +91,8 @@ class MazeCarver1(CellKernel):
     placement: int = 4
     places_once: bool = True
 
-class MazeCarver2(CellKernel):
-    kernel: np.ndarray = np.array([
+class MazeCarver2(MarkovRule):
+    rule: np.ndarray = np.array([
         [0,4,0],
         [0,0,0],
         [9,9,9],
@@ -101,8 +100,8 @@ class MazeCarver2(CellKernel):
     placement: int = 1
     places_once: bool = False
 
-class MazeEntry(CellKernel):
-    kernel: np.ndarray = np.array([
+class MazeEntry(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,1,9],
         [0,0,0],
         [0,0,0],
@@ -110,188 +109,188 @@ class MazeEntry(CellKernel):
     placement: int = 1
     places_once: bool = True
 
-class ShapeExtender(CellKernel):
-    kernel: np.ndarray = np.array([
+class ShapeExtender(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,1,9],
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.WALL)
+    placement: int = int(MarkovSymbol.WALL)
     places_once: bool = True
 
 
-class ShapeSquarer(CellKernel):
-    kernel: np.ndarray = np.array([
+class ShapeSquarer(MarkovRule):
+    rule: np.ndarray = np.array([
         [1,1,9],
         [1,0,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.WALL)
+    placement: int = int(MarkovSymbol.WALL)
     places_once: bool = True
 
 
-class ShapeFiller(CellKernel):
-    kernel: np.ndarray = np.array([
+class ShapeFiller(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,1,9],
         [1,0,1],
         [9,1,9],
     ])
-    placement: int = int(Cell.WALL)
+    placement: int = int(MarkovSymbol.WALL)
     places_once: bool = False
 
 
-class CornerPillarer(CellKernel):
-    kernel: np.ndarray = np.array([
+class CornerPillarer(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,13,11],
         [13,1,11],
         [11,11,11],
     ])
-    placement: int = int(Cell.PILLAR)
+    placement: int = int(MarkovSymbol.PILLAR)
     places_once: bool = False
 
-class WoolPillarer(CellKernel):
-    kernel: np.ndarray = np.array([
+class WoolPillarer(MarkovRule):
+    rule: np.ndarray = np.array([
         [14,14,0],
         [14,14,0],
         [0,0,0],
     ])
-    placement: int = int(Cell.WOOL_PILLAR)
+    placement: int = int(MarkovSymbol.WOOL_PILLAR)
     places_once: bool = False
 
-class WallPillarer(CellKernel):
-    kernel: np.ndarray = np.array([
+class WallPillarer(MarkovRule):
+    rule: np.ndarray = np.array([
         [11,11,11],
         [13,1,13],
         [9,9,9],
     ])
-    placement: int = int(Cell.PILLAR)
+    placement: int = int(MarkovSymbol.PILLAR)
     places_once: bool = False
 
 
-class ShapeProtruder(CellKernel):
-    kernel: np.ndarray = np.array([
+class ShapeProtruder(MarkovRule):
+    rule: np.ndarray = np.array([
         [1,1,1],
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.WALL)
+    placement: int = int(MarkovSymbol.WALL)
     places_once: bool = True
 
-class WoolProtruder(CellKernel):
-    kernel: np.ndarray = np.array([
+class WoolProtruder(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,1,9],
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.WOOL)
+    placement: int = int(MarkovSymbol.WOOL)
     places_once: bool = True
 
 
-class ShapeEroder(CellKernel):
-    kernel: np.ndarray = np.array([
+class ShapeEroder(MarkovRule):
+    rule: np.ndarray = np.array([
         [1,9,0],
         [9,1,0],
         [0,0,0],
     ])
-    placement: int = int(Cell.AIR)
+    placement: int = int(MarkovSymbol.AIR)
     places_once: bool = True
 
 
-class Waller(CellKernel):
-    kernel: np.ndarray = np.array([
+class Waller(MarkovRule):
+    rule: np.ndarray = np.array([
         [2,2,2],
         [2,1,2],
         [2,2,2],
     ])
-    placement: int = int(Cell.INNER)
+    placement: int = int(MarkovSymbol.INNER)
     places_once: bool = False
 
 
-class WindowStarter(CellKernel):
-    kernel: np.ndarray = np.array([
+class WindowStarter(MarkovRule):
+    rule: np.ndarray = np.array([
         [11,11,11],
         [1,1,1],
         [11,11,11],
     ])
-    placement: int = int(Cell.GLASS)
+    placement: int = int(MarkovSymbol.GLASS)
     places_once: bool = True
 
 
-class WindowExtender(CellKernel):
-    kernel: np.ndarray = np.array([
+class WindowExtender(MarkovRule):
+    rule: np.ndarray = np.array([
         [11,11,9],
         [4,1,1],
         [11,11,9],
     ])
-    placement: int = int(Cell.GLASS)
+    placement: int = int(MarkovSymbol.GLASS)
     places_once: bool = True
 
 
-class WindowBreaker(CellKernel):
-    kernel: np.ndarray = np.array([
+class WindowBreaker(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [4,4,4],
         [9,9,9],
     ])
-    placement: int = int(Cell.WALL)
+    placement: int = int(MarkovSymbol.WALL)
     places_once: bool = True
 
 
-class WindowMerger(CellKernel):
-    kernel: np.ndarray = np.array([
+class WindowMerger(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [4,1,4],
         [9,9,9],
     ])
-    placement: int = int(Cell.GLASS)
+    placement: int = int(MarkovSymbol.GLASS)
     places_once: bool = True
 
 
-class DoorPlacer(CellKernel):
-    kernel: np.ndarray = np.array([
+class DoorPlacer(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [1,1,1],
         [9,9,9],
     ])
-    placement: int = int(Cell.DOOR)
+    placement: int = int(MarkovSymbol.DOOR)
     places_once: bool = True
 
 
-class BottomSlabber(CellKernel):
-    kernel: np.ndarray = np.array([
+class BottomSlabber(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [9,10,17],
         [9,9,9],
     ])
-    placement: int = int(Cell.ROOF_SLAB_BOTTOM)
+    placement: int = int(MarkovSymbol.ROOF_SLAB_BOTTOM)
     places_once: bool = False
 
 
-class TopSlabber(CellKernel):
-    kernel: np.ndarray = np.array([
+class TopSlabber(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [6,17,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.ROOF_SLAB_TOP)
+    placement: int = int(MarkovSymbol.ROOF_SLAB_TOP)
     places_once: bool = False
 
 
-class RoofPlanker(CellKernel):
-    kernel: np.ndarray = np.array([
+class RoofPlanker(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [9,3,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.ROOF_PLANKS)
+    placement: int = int(MarkovSymbol.ROOF_PLANKS)
     places_once: bool = False
 
 
-class RoofRemover(CellKernel):
-    kernel: np.ndarray = np.array([
+class RoofRemover(MarkovRule):
+    rule: np.ndarray = np.array([
         [9,9,9],
         [9,11,9],
         [9,9,9],
     ])
-    placement: int = int(Cell.AIR)
+    placement: int = int(MarkovSymbol.AIR)
     places_once: bool = False

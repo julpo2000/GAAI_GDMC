@@ -3,6 +3,7 @@ import os
 import random
 from glm import ivec2, ivec3
 from agents.plot import Plot
+from agents.world import World
 from mc.block import Block
 from mc.geometry import placeLine
 from mc.interface import Interface, getBuildArea
@@ -11,7 +12,7 @@ from mc.worldData import WorldData
 from structures import house
 from structures.boat import Boat
 from structures.large_boat.large_boat import LargeBoat
-from structures.cell_house.cell_house import CellHouse
+from structures.markethouse.markethouse import MarketHouse
 from structures.church import Church
 from structures.farms.vinyard import build_vinyard
 from structures.furniture.bed import Bed
@@ -42,14 +43,15 @@ def main():
     build_rect = getBuildArea().toRect()
     world_data = WorldData(build_rect.eroded(1), debug_plot=False)
     world_data.wood_types.append("spruce")
+    world = World(build_rect=build_rect, world_data=world_data)
     print(f"Build area: {build_rect}")
     itf = Interface()
-    floorY = 0 # For superflat
+    floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
     # test_struct(itf, [LargeBoat(world_data) for i in range(10)], spacing=25)
     plot = Plot(Rect(ivec2(0,0),ivec2(3,3)), ivec2(0,0), 0, 0, ivec2(), "")
-    build_balloon(itf, world_data, plot)
+    test_maze(world_data, itf, world)
     
                 
     itf.sendBufferedBlocks()
@@ -66,9 +68,9 @@ def test_interior(itf):
     struct = Interior(area, "spruce")
     struct.build(itf, area)
 
-def test_maze(world_data, itf):
+def test_maze(world_data, itf, world):
     struct = Maze()
-    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""), world_data)
+    struct.build(itf, world_data, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""))
 
 def test_church(world_data, itf):
     struct = Church()
@@ -79,7 +81,7 @@ def test_vinyard(world_data, itf):
     build_vinyard(itf, world_data, Plot(Rect(ivec2(1,1),ivec2(36,24)), ivec2(), 0, 0, ivec2(), ""))
 
 def test_cell_house(itf, world_data):
-    house = CellHouse()
+    house = MarketHouse()
     x = random.randint(21,30)
     y = random.randint(21,30)
     size = ivec2(x,y)

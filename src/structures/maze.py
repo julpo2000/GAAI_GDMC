@@ -11,8 +11,8 @@ from agents.world import World
 from structures.foundation import SolidFoundation
 
 from structures.util import bottomToRoadTransform, get_random_wood_type
-from structures.cell_house.cell_kernels import MazeCarver1, MazeCarver2
-from structures.cell_house.cell_simulator import CellSimulator
+from structures.markov.markov_rule import MazeCarver1, MazeCarver2
+from structures.markov.markov_simulator import MarkovSimulator
 
 
 class Maze:
@@ -37,13 +37,13 @@ class Maze:
 
 
     def build_map(self):
-        sim = CellSimulator(n=self.size, agents=[])
+        sim = MarkovSimulator(n=self.size, rules=[])
         prev_sum = 0
         while np.sum(sim.map) != prev_sum:
             prev_sum = np.sum(sim.map)
-            sim.agents = [MazeCarver1()]
+            sim.rules = [MazeCarver1()]
             sim.run(1)
-            sim.agents = [MazeCarver2()]
+            sim.rules = [MazeCarver2()]
             sim.run(1)
         sim.map[0,1] = 1
         sim.map[-1,-2] = 1

@@ -1,6 +1,6 @@
 from math import ceil
-from structures.cell_house.cell_kernels import *
-from structures.cell_house.cell_simulator import *
+from structures.markov.markov_rule import *
+from structures.markov.markov_simulator import *
 import os
 from glm import ivec2, ivec3
 from mc.interface import Interface, getBuildArea
@@ -10,7 +10,7 @@ from mc.block import Block
 
 
 # Determines window patterns
-class CellWindowParams:
+class WindowParams:
     starters: int = 4
     extenders: int = 3
     breakers: int = 2
@@ -19,7 +19,7 @@ class CellWindowParams:
 
 
 # Determines the house shape
-class CellShapeParams:
+class ShapeParams:
     extenders: int = 3
     squarers: int = 5
     protruders: int = 2
@@ -29,17 +29,17 @@ class CellShapeParams:
     steps: int = 4
 
 
-# Combined Cell house parameters
-class CellParams:
+# Combined house parameters
+class MarkethouseParams:
     # Determines to what scale individual building blocks are scaled up to
     upscaling: int = 4
-    window: CellWindowParams = CellWindowParams()
-    shape: CellShapeParams = CellShapeParams()
+    window: WindowParams = WindowParams()
+    shape: ShapeParams = ShapeParams()
 
 
-# Builds up a CellHouse using a CellSimulator and CellParams within a certain plot size
-class CellHouseModel:
-    def __init__(self, plot_size: ivec2, params: CellParams = CellParams()):
+# Builds up a House using a MarkovSimulator and Params within a certain plot size
+class MarkethouseModel:
+    def __init__(self, plot_size: ivec2, params: MarkethouseParams = MarkethouseParams()):
         self.plot_size = plot_size
         # roof hangs over on all sides
         effective_plot_size = plot_size - ivec2(2,2)
@@ -50,47 +50,47 @@ class CellHouseModel:
         self.sim_size = ivec2(sim_x + 2, sim_y + 2)
 
 
-    def house_agents(self, should_halve=False):
+    def house_rules(self, should_halve=False):
         halving = 2 if should_halve else 1 #TODO
-        agents = []
+        rules = []
         # Extenders
         n = ceil(self.params.shape.extenders / halving)
         for i in range(n):
-            agents.append(ShapeExtender())
+            rules.append(ShapeExtender())
         # Squarers
         n = ceil(self.params.shape.squarers / halving)
         for i in range(n):
-            agents.append(ShapeSquarer())
+            rules.append(ShapeSquarer())
         # Protruders
         n = ceil(self.params.shape.protruders / halving)
         for i in range(n):
-            agents.append(ShapeProtruder())
+            rules.append(ShapeProtruder())
         # Wool Protruders
         n = 0 if should_halve else self.params.shape.wool_protruders
         for i in range(n):
-            agents.append(WoolProtruder())
+            rules.append(WoolProtruder())
         # Eroders
         n = ceil(self.params.shape.eroders / halving)
         for i in range(n):
-            agents.append(ShapeEroder())
+            rules.append(ShapeEroder())
         # Fillers
         n = ceil(self.params.shape.fillers / halving)
         for i in range(n):
-            agents.append(ShapeFiller())
-        return agents
+            rules.append(ShapeFiller())
+        return rules
 
 
     def window_agents(self):
-        agents = []
+        rules = []
         for i in range(self.params.window.starters):
-            agents.append(WindowStarter())
+            rules.append(WindowStarter())
         for i in range(self.params.window.extenders):
-            agents.append(WindowExtender())
+            rules.append(WindowExtender())
         for i in range(self.params.window.breakers):
-            agents.append(WindowBreaker())
+            rules.append(WindowBreaker())
         for i in range(self.params.window.mergers):
-            agents.append(WindowMerger())
-        return agents
+            rules.append(WindowMerger())
+        return rules
 
 
     def upscale(self, map: np.ndarray):
@@ -111,20 +111,20 @@ class CellHouseModel:
         return np.pad(map, pad_width=2)
     
 
-    def add_roof(self, bare_roof: CellSimulator) -> CellSimulator:
-        planked_roof = CellSimulator(agents=[RoofPlanker()], map=self.trim_map(self.upscale(bare_roof.map)))
+    def add_roof(self, bare_roof: MarkovSimulator) -> MarkovSimulator:
+        planked_roof = MarkovSimulator(rules=[RoofPlanker()], map=self.trim_map(self.upscale(bare_roof.map)))
         planked_roof.run(1)
         return self.slab_roof(planked_roof)
     
 
-    def slab_roof(self, roof: CellSimulator) -> CellSimulator:  #TODO .run(2)
+    def slab_roof(self, roof: MarkovSimulator) -> MarkovSimulator:  #TODO .run(2)
         # Add bottom slabs
-        roof.agents= [BottomSlabber()]
-        # bottom_slabbed_roof = CellSimulator(agents=[BottomSlabber()], map=roof.map)
+        roof.rules= [BottomSlabber()]
+        # bottom_slabbed_roof = MarkovSimulator(rules=[BottomSlabber()], map=roof.map)
         roof.run(1)
         # Add top slabs
-        roof.agents = [TopSlabber()]
-        # top_slabbed_roof = CellSimulator(agents=[TopSlabber()], map=bottom_slabbed_roof.map)
+        roof.rules = [TopSlabber()]
+        # top_slabbed_roof = MarkovSimulator(rules=[TopSlabber()], map=bottom_slabbed_roof.map)
         roof.run(1)
         return roof
     
@@ -142,42 +142,42 @@ class CellHouseModel:
         return floor1_foundation.map, floor1.map, floor2_foundation.map, floor2.map, floor3.map
 
     def add_pillars(self, map: np.ndarray, include_wall=False):
-        agents=[CornerPillarer(), WoolPillarer()]
+        rules=[CornerPillarer(), WoolPillarer()]
         if include_wall:
-            agents.append(WallPillarer())
-        pillar_sim = CellSimulator(agents, map)
+            rules.append(WallPillarer())
+        pillar_sim = MarkovSimulator(rules, map)
         pillar_sim.run(1)
         return pillar_sim
 
     def build_third_floor(self, floor2_foundation):
-        floor3_planked = CellSimulator(agents=[RoofPlanker()], map=floor2_foundation.map, new_floor=True, has_center=False)
+        floor3_planked = MarkovSimulator(rules=[RoofPlanker()], map=floor2_foundation.map, new_floor=True, has_center=False)
         floor3_planked.run(1)
         floor3 = self.slab_roof(floor3_planked)
         return floor3
 
     def build_second_floor(self, house):
-        floor2 = CellSimulator(agents=self.house_agents(should_halve=True), map=house, new_floor=True)
+        floor2 = MarkovSimulator(rules=self.house_rules(should_halve=True), map=house, new_floor=True)
         floor2.run(ceil(self.params.shape.steps / 2))
         floor2.place_center() # Center might have eroded
 
         floor2_top_slab = self.add_roof(floor2)
         foundation = copy.deepcopy(floor2_top_slab.map)
 
-        floor2_inner = CellSimulator(agents=[Waller()], map=floor2_top_slab.map)
+        floor2_inner = MarkovSimulator(rules=[Waller()], map=floor2_top_slab.map)
         floor2_inner.run(1)
         floor2 = self.add_windows(floor2_inner)
-        floor2_foundation = CellSimulator(agents=[RoofRemover()], map=floor2_top_slab.map)
+        floor2_foundation = MarkovSimulator(rules=[RoofRemover()], map=floor2_top_slab.map)
         floor2_foundation.run(1)
         return floor2,floor2_foundation
 
-    def add_windows(self, sim: CellSimulator) -> CellSimulator:
-        sim.agents = self.window_agents()
-        # windows = CellSimulator(agents=self.window_agents(), map=window_ready.map)
+    def add_windows(self, sim: MarkovSimulator) -> MarkovSimulator:
+        sim.rules = self.window_agents()
+        # windows = MarkovSimulator(rules=self.window_agents(), map=window_ready.map)
         sim.run(self.params.window.steps)
         return sim
 
-    def hollow_room(self, sim: CellSimulator) -> CellSimulator:
-        sim.agents = [Waller()]
+    def hollow_room(self, sim: MarkovSimulator) -> MarkovSimulator:
+        sim.rules = [Waller()]
         sim.run(1)
         return sim
 
@@ -198,15 +198,13 @@ class CellHouseModel:
                 # wall found
                 break
         random_door_pos = random.randint(first_wall+1, last_wall-1) # leave space around door
-        map[x,random_door_pos] = int(Cell.DOOR)
+        map[x,random_door_pos] = int(MarkovSymbol.DOOR)
 
 
     def build_first_floor(self):
-        house = CellSimulator(n=self.sim_size, agents=self.house_agents())
+        house = MarkovSimulator(n=self.sim_size, rules=self.house_rules())
         house.run(self.params.shape.steps)
         house.place_center() # Center might have eroded
-        # house.agents = [WoolProtruder()]
-        # house.run(1)
 
         foundation = copy.deepcopy(house.map)
         small_scale_house = copy.deepcopy(house.map)
@@ -215,12 +213,11 @@ class CellHouseModel:
         house.map = self.upscale(house.map)
         house = self.hollow_room(house)
 
-        # house.agents = [DoorPlacer()]
         house.map = self.trim_map(house.map)
         self.place_door(house.map)
 
         floor1 = self.add_windows(house)
         # new sim needed
-        floor1_foundation = CellSimulator(agents=None, map=self.trim_map(self.upscale(foundation)))
-        floor1_foundation.replace_all(Cell.WOOL, 0)
+        floor1_foundation = MarkovSimulator(rules=None, map=self.trim_map(self.upscale(foundation)))
+        floor1_foundation.replace_all(MarkovSymbol.WOOL, 0)
         return small_scale_house,floor1,floor1_foundation
