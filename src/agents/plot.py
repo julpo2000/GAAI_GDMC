@@ -9,7 +9,7 @@ from glm import ivec2, ivec3
 from mc.vectorUtil import Rect
 from mc.worldData import WorldData
 
-from names.generate_names import generate_streetname
+from names.generate_names import generate_streetname, generate_surname
 
 
 class BuildingType(Enum):
@@ -30,6 +30,8 @@ class Plot:
     name: str
     critical: bool = False
     building_type: Optional[BuildingType] = None
+    house_number: Optional[int] = None
+    family_name: Optional[str] = field(default_factory=generate_surname)
 
 
 @dataclass(frozen=True)
@@ -118,6 +120,7 @@ class Road:
     width: int
     road_pieces: List[RoadPiece] = field(default_factory=list)
     name: str = field(default_factory=generate_streetname)
+    n_houses: int = 1
 
     block_pallete = [
         # ["grass_block", "grass_path", "coarse_dirt"],

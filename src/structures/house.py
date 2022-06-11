@@ -1,6 +1,7 @@
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
+from structures.markethouse.house_sign import get_house_sign
 
 from util.util import clamp, eprint
 
@@ -11,7 +12,8 @@ from mc.geometry import placeArea, placeLine, placeRect, placeRectOutline
 from mc.model import Model
 from mc.worldData import WorldData
 
-from agents.plot import Plot
+from agents.plot import Plot, Road
+from agents.world import World
 
 from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
@@ -43,7 +45,7 @@ DARK_OAK = {"minecraft:spruce_log": "minecraft:dark_oak_log", "minecraft:spruce_
 # ==================================================================================================
 
 
-def build_in_plot(itf: Interface, world_data: WorldData, plot: Plot):
+def build_in_plot(itf: Interface, world: World, plot: Plot):
     """ Returns a rect representing the floor surface that was actually used. """
 
     bottomY = plot.height - BASE_HEIGHT # build the base "below the plot"
@@ -79,10 +81,11 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot: Plot):
     # Build house
     build_default(
         itf,
-        world_data,
+        world,
         Transform(),
         addY(size_in_blocks_2D, height_in_blocks),
         door_block_x,
+        plot
     )
 
     # Extend porch to road
@@ -100,12 +103,13 @@ def build_in_plot(itf: Interface, world_data: WorldData, plot: Plot):
 
 def build_default(
     itf:        Interface,
-    world_data: WorldData,
+    world: World,
     transform:  Transform,
     size:       ivec3, # In house-blocks, not minecraft blocks!
     doorX:      int,
+    plot:       Plot
 ):
-    wood = get_random_wood_type(world_data)
+    wood = get_random_wood_type(world.world_data)
 
     if wood == "oak":
         substitutions = OAK
@@ -122,7 +126,7 @@ def build_default(
 
     build(
         itf                  = itf,
-        world_data           = world_data,
+        world                = world,
         transform            = transform,
         size                 = size,
         door_block_x         = doorX,
@@ -131,13 +135,15 @@ def build_default(
         floor_block          = Block(f"{wood}_planks"),
         porch_block          = Block("polished_andesite"),
         roof_main_block_name = f"{wood}_stairs",
-        substitutions        = substitutions
+        substitutions        = substitutions,
+        plot                 = plot,
+        wood                 = wood,
     )
 
 
 def build(
     itf:                  Interface,
-    world_data:           WorldData,
+    world:                World,
     transform:            Transform,
     size:                 ivec3, # In house-blocks, not minecraft blocks!
     door_block_x:         int,
@@ -146,7 +152,9 @@ def build(
     floor_block:          Block,
     porch_block:          Block,
     roof_main_block_name: str,
-    substitutions:        Dict[str, str]
+    substitutions:        Dict[str, str],
+    plot:                 Plot,
+    wood:                 str,
 ):
     size2D = dropY(size)
     main_rect = Rect(ivec2(0, WALL_PROTRUSION), dropY(size)*(BLOCK_LENGTH-1)+1)
@@ -179,8 +187,9 @@ def build(
             if y == 0:
                 models.wall3Door.build(itf, Transform(ivec3(door_block_x*(BLOCK_LENGTH-1), 0, 0)), substitutions=substitutions)
                 door_dummy = Rect(ivec2(door_block_x*(BLOCK_LENGTH-1), 0), ivec2(1,2))
+                _buildHouseNumberSign(itf, world, door_block_x, plot, wood)
                 dummy_furniture.append(door_dummy)
-            _buildFurniture(itf, size2D, world_data, dummy_furniture)
+            _buildFurniture(itf, size2D, world.world_data, dummy_furniture)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
     
     # Build ladder
@@ -209,13 +218,20 @@ def build(
 
     # Build foundation
     foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
-    foundation.build(itf, world_data, main_rect.dilated(WALL_PROTRUSION), -BASE_HEIGHT-1)
+    foundation.build(itf, world.world_data, main_rect.dilated(WALL_PROTRUSION), -BASE_HEIGHT-1)
 
     # Undo base translation
     if wall_models_base:
         itf.transform.pop(Transform(ivec3(0, BASE_HEIGHT, 0)))
 
     itf.transform.pop(full_transform)
+
+
+def _buildHouseNumberSign(itf: Interface, world: World, door_block_x: int, plot: Plot, wood: str):
+    road: Road = world.roads[plot.road_id - 1]
+    t = ivec3(door_block_x*(BLOCK_LENGTH-1) + 2, 2, 2)
+    sign = get_house_sign(road, plot, world.world_data, wood)
+    itf.placeBlock(t, sign)
 
 
 def _buildWalls(itf: Interface, size: ivec2, wall_models: List[Model], substitutions: Optional[Dict[str, str]] = None):

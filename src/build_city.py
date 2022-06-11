@@ -91,7 +91,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         if plot.building_type is BuildingType.Industry:
             structure = Sawmill() if bool(random.getrandbits(1)) else Blacksmith()
         elif plot.building_type is BuildingType.Commerce:
-            structure = Marketplace() if bool(random.getrandbits(1)) else MarketHouse()
+            structure = Marketplace() if bool(random.getrandbits(1)) else MarketHouse(world)
         else:
             if random.uniform(0, 1) < 0.34: # Build cell house
                 itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
@@ -99,7 +99,7 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
                 test_house.build(itf)
                 itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
             else: # Build regular house
-                used_ground_rect = house.build_in_plot(itf, world_data, plot)
+                used_ground_rect = house.build_in_plot(itf, world, plot)
                 # Redefine the plot used by the house, to allow farms to get closer when expanding.
                 set_rect_slice(world.plot_map.map, plot.rect,  0)
                 set_rect_slice(world.plot_map.map, used_ground_rect, 1)

@@ -11,7 +11,10 @@ from mc.interface import Interface
 from mc.geometry import placeArea
 from mc.worldData import WorldData
 
-from agents.plot import Plot
+from agents.plot import Plot, Road
+from agents.world import World
+from structures.markethouse.house_sign import get_house_sign
+
 
 from structures.markethouse.markethouse_model import MarkethouseModel, MarkethouseParams
 from structures.markov.markov_rule import MarkovRule, MarkovSymbol
@@ -24,11 +27,17 @@ from structures.furniture.random_generators import random_chest, random_commerce
 
 
 class MarketHouse:
+    def __init__(self, world: World):
+        self.world = world
+
     def build(self, itf: Interface, world_data: WorldData, plot: Plot):
-        self.create_block_dict(get_random_wood_type(world_data))
+        self.world_data = world_data
+        self.wood = get_random_wood_type(self.world_data)
+        self.create_block_dict(self.wood)
         self.generator = random_commerce_item_generator()
         self.itf = itf
-        self.world_data = world_data
+        self.plot = plot
+        self.house_number_sign()
 
         ADDITIONAL_ROTATION = 1
         t1, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
@@ -41,16 +50,16 @@ class MarketHouse:
 
         rect = Rect(size=size)
 
-        floor_rect = rect.eroded(1) # The roof overhangs 1 block
+        floor_rect = rect # .eroded(1) # The roof overhangs 1 block # yeah, but the array is padded with zeroes...
 
         # Clear 10 blocks above with air
         # The 10 is a magic number, and we probably clear more air than needed. It would be better
         # if the sections themselves did this.
-        placeArea(itf, floor_rect.toArea(1, 10), Block("air"))
+        placeArea(itf, floor_rect.toArea(0, 10), Block("air"))
 
         # Build foundation
         foundation = SolidFoundation(self.block_dict[1])
-        foundation.build(itf, world_data, floor_rect, -1)
+        foundation.build(itf, self.world_data, floor_rect, -1)
 
         # Build house
         plot_size = rect.size
@@ -63,6 +72,11 @@ class MarketHouse:
         self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
 
         itf.transform = t
+
+    def house_number_sign(self):
+        road: Road = self.world.roads[self.plot.road_id - 1]
+        self.sign = get_house_sign(road, self.plot, self.world_data, self.wood)
+        self.sign.facing="west"
 
     def trim_map(self, map):
         for i in range(4):
@@ -156,6 +170,9 @@ class MarketHouse:
                 itf.placeBlock(ivec3(point.x,1,point.y), block)
                 # clear area in front of door
                 itf.placeBlock(ivec3(point.x-1,0,point.y), Block("air"))
+                # build door sign
+                itf.placeBlock(ivec3(point.x-1,2,point.y), self.sign)
+
 
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)

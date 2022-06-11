@@ -12,7 +12,7 @@ from mc.vectorUtil import Rect, sum_of_rect
 import structures.house as house
 
 from agents.agent import Agent
-from .plot import Plot
+from .plot import Plot, Road
 
 
 class PlotAgent(Agent):
@@ -183,7 +183,10 @@ class PlotAgent(Agent):
                     return i
         return max_perpendicular_length
 
-    def commit_plot(self, new_plot):
+    def commit_plot(self, new_plot: Plot):
+        road: Road = self.world.roads[new_plot.road_id - 1]
+        new_plot.house_number = road.n_houses
+        road.n_houses += 1
         self.world.add_plot(new_plot)
 
     def evaluate_location(self, rect, height):
