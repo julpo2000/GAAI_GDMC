@@ -299,6 +299,9 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
     # generating blueprint of city (road and structure placements)
     world = generate_blueprint(itf, world_rect, world_data, sim_steps_blueprint)
 
+    # Give the player the chronicle
+    generate_chronicle(world)
+
     # Build the city!
     if blueprint:
         world.build_debug_blueprint(itf)
@@ -306,8 +309,7 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
         # build everything :)
         build_city(itf, world_data, world)
 
-    # Give the player the chronicle
-    generate_chronicle(world)
+    
 
     itf.sendBufferedBlocks()
 
@@ -322,6 +324,7 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
 def generate_chronicle(world: World):
     book = Chronicle(world)
     nbt = book.generate()
+    World.chronicle = nbt
     run_command(f"give @a written_book{nbt}")
 
 

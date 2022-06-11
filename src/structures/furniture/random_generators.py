@@ -1,3 +1,4 @@
+from agents.world import World
 from mc.block import Block
 import numpy as np
 from typing import List
@@ -104,7 +105,10 @@ def random_container(generator: ContainerItemFactory = GenericItemFactory(), con
         id = generator.generate()
         slot = random.randint(0,26)
         count = random.randint(1,16)
-        item = container_item_format(id, slot, count)
+        other_data = None
+        if id == "written_book":
+            other_data = f"tag:{World.chronicle}"
+        item = container_item_format(id, slot, count, other_data)
         items.append(item)
     container = Block(container)
     return container_with_items(container, items)

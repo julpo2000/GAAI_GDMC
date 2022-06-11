@@ -10,6 +10,7 @@ class ContainerItemFactory:
 
 class GenericItemFactory(ContainerItemFactory):
     items = {
+        "written_book" : 2,
         "stick" : 1,
         "cobblestone" : 1,
         "arrow" : 1,

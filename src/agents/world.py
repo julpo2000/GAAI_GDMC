@@ -32,6 +32,8 @@ def get_block_type(buildingType: BuildingType):
 
 
 class World:
+    chronicle: str
+
     def __init__(self, build_rect: Rect, world_data: WorldData):
         self.build_rect = build_rect
         self.world_data = world_data
