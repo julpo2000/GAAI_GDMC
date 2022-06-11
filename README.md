@@ -34,3 +34,6 @@ To run the program, take the following steps:
 3. Use the in-game `/setbuildarea` command to set the area in which to build a
    city.
 4. Execute `./src/main.py`.
+
+There are a few optional command-line arguments that affect the generation.
+Use `./src/main.py --help` for a full listing.
