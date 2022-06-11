@@ -55,7 +55,7 @@ class MarketHouse:
         # Clear 10 blocks above with air
         # The 10 is a magic number, and we probably clear more air than needed. It would be better
         # if the sections themselves did this.
-        placeArea(itf, floor_rect.toArea(0, 10), Block("air"))
+        placeArea(itf, floor_rect.toArea(1, 10), Block("air"))
 
         # Build foundation
         foundation = SolidFoundation(self.block_dict[1])
