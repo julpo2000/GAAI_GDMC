@@ -14,6 +14,8 @@ import matplotlib.pyplot as plt
 
 import requests
 from glm import ivec2
+from chronicle.chronicle import Chronicle
+from mc.interface import run_command
 from structures.balloon import BALLOON_SIZE
 from structures.large_boat.large_boat import LargeBoat
 
@@ -304,6 +306,9 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
         # build everything :)
         build_city(itf, world_data, world)
 
+    # Give the player the chronicle
+    generate_chronicle(world)
+
     itf.sendBufferedBlocks()
 
     if itf.multithreading:
@@ -313,6 +318,11 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
     itf.transform = t
 
     print(f"City Generation Total time: {time.time() - start} seconds")
+
+def generate_chronicle(world: World):
+    book = Chronicle(world)
+    nbt = book.generate()
+    run_command(f"give @a written_book{nbt}")
 
 
 def split_build_area(build_rect: Rect):

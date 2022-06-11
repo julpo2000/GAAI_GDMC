@@ -2,9 +2,9 @@ import random
 import copy
 from glm import ivec2, ivec3
 import numpy as np
-from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Rect, Transform, addY, line_to_voxels
+from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Rect, Transform, addY, line_to_voxels, dropY
 from mc.block import Block
-from mc.interface import Interface
+from mc.interface import Interface, run_command
 from mc.geometry import placeArea, placeCornerPillars, placeLine
 from gdpc.lookup import COLORS
 from models import ship_main, ship_ladder, ship_bow, ship_stern, ship_sail, ship_cannon, ship_crowsnest
@@ -42,7 +42,8 @@ class LargeBoat:
         }
 
 
-    def build(self, itf: Interface):
+    def build(self, itf: Interface, plot):
+        self.plot = plot
         self.itf = itf
         t = copy.deepcopy(itf.transform)
 
@@ -73,8 +74,9 @@ class LargeBoat:
             return 2
 
     def captains_log(self):
-        cl = CaptainsLog(self.cargo_log, self.world_data)
-        book = cl.compose_log()
+        cl = CaptainsLog(self.cargo_log, self.world_data, self.plot.rect.middle + self.world_data.build_rect.offset)
+        book = cl.generate()
+        run_command(f"give @a written_book{book}")
         # nbt = f"Book:{{id:written_book,Count:1,tag:{book}}}"
         formatted_item = container_item_format("written_book", slot=13, count=1, other_data=f"tag:{book}")
         chest = container_with_items(Block("chest", facing="north"), [formatted_item])

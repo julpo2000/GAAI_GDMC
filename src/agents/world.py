@@ -41,6 +41,7 @@ class World:
         self.walled_in_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
         self.farm_map = NormalMappedMatrix(build_rect)
+        self.start_year = random.randint(1400,1600)
 
         self.road_agents = []
 

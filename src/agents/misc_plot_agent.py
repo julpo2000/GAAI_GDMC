@@ -158,6 +158,7 @@ class MiscPlotAgent(Agent):
 
         # only use the best found plot, eval is done based on slope_score or with custom_eval_func
         (best_plot, best_eval) = max(options, key=itemgetter(1))
+        best_plot.year_built = self.world.start_year + n
         self.commit_plot(best_plot)
 
 

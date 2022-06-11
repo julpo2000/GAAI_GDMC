@@ -1,41 +1,50 @@
 from dataclasses import dataclass
-from gdpc.toolbox import writeBook
+
+from glm import ivec2
+from language.book import Book
+from language.dictionary import Dictionary
+from language.grammar import Grammar
 from names.generate_names import Person, generate_surname, generate_cityname
 from util.range import Range
 import random
 from mc.worldData import WorldData
 from structures.container_item.container_item_factory import *
 from typing import List
+from mc.vectorUtil import vecString
 
 @dataclass
 class Cargo:
     name: str
     count: int
 
-class CaptainsLog:
-    book: str = ""
+class CaptainsLog(Book):
     date: int = 1
 
-    def __init__(self, cargo_log, world_data):
+
+    def __init__(self, cargo_log, world_data, ship_position: ivec2):
+        self.ship_position = ship_position
         self.cargo_log: dict[object,int] = cargo_log
         self.captain: Person = Person.get_random()
         self.shipname: str = generate_surname(Range(4,12))
         self.world_data: WorldData = world_data
         self.cargos: List[Cargo] = []
         for cargo_generator in self.cargo_log:
-            cargo_name = self.get_cargo_name_from_generator(cargo_generator)
+            cargo_name = Dictionary.get_item_name_from_generator(cargo_generator)
             count = self.cargo_log[cargo_generator]
             self.cargos.append(Cargo(name=cargo_name, count=count))
+        self.title = "Captain's log"
+        self.author = self.captain.fullname
+        self.description = f"The voyage of HMS {self.shipname}"
+        super().__init__()
 
-    def compose_log(self):
+
+    def generate(self) -> str:
         self.captains_introdution()
         for cargo in self.cargos:
             self.journey_entry(cargo)
         self.arrival_home()
-        self.remove_invalid_chars()
-        formatted_book = writeBook(self.book, title="Captain's log", author=self.captain.fullname, description=f"The voyage of HMS {self.shipname}")
-        # TODO remove godawful final page
-        return formatted_book
+        return super().generate()
+
 
     def arrival_home(self):
         self.describe_arrival_conditions(self.world_data.city_name)
@@ -43,20 +52,8 @@ class CaptainsLog:
         self.write(f"On our journey we collected the following cargo. It is now stored below decks:")
         self.newpage()
         for cargo in self.cargos:
-            self.writeln(f"{self.pluraliser('barrel', cargo.count)} of {cargo.name}.")
+            self.writeln(f"{Grammar.noun_counter('barrel', cargo.count)} of {cargo.name}.")
         self.newpage()
-
-    def remove_invalid_chars(self):
-        self.book = self.book.replace("'", "")
-
-    def writeln(self, text):
-        self.book += f"{text}\n"
-
-    def write(self, text):
-        self.book += f"{text} "
-
-    def newpage(self):
-        self.book += "\f"
 
 
     def captains_introdution(self):
@@ -64,49 +61,22 @@ class CaptainsLog:
         self.write(f"My name is {self.captain.fullname}.") 
         self.write(f"I am {random.randint(20,60)} years old.")
         self.write(f"I was born in {self.captain.city}, but nowadays I live in the city of {self.world_data.city_name}.")
-        self.write(f"I am the captain of this vessel: the HMS {self.shipname}. This book logs her journey.")
+        self.write(f"I am the captain of this vessel: the HMS {self.shipname}, currently located at {vecString(self.ship_position)}")
+        self.write("This book logs her journey.")
         self.newpage()
         self.writeln(f"Day {self.date}:")
         self.write(f"We left the harbour of {self.world_data.city_name} on a trade mission.")
         self.newpage()
 
 
-    def get_cargo_name_from_generator(self, generator: object):
-        cargo_names: dict = {
-            LeatherworkerItemFactory: "leather goods",
-            FarmerItemFactory: "farm goods",
-            ToolItemFactory: "tools",
-            ArmoryItemFactory: "armour",
-            FletcherItemFactory: "fletching goods",
-            FurnitureItemFactory: "furniture",
-            FlowerItemFactory: "flowers",
-            WoolItemFactory: "wool",
-            BeekeeperItemFactory: "honey goods",
-            MinerItemFactory: "mining equipment",
-            WoodcutterItemFactory: "forester equipment",
-            MeatItemFactory: "meat",
-            FishItemFactory: "fish",
-            VegetableItemFactory: "fresh produce",
-        }
-        return cargo_names[generator]
 
 
-    def positive_adjective(self):
-        adjectives = ["excellent", "superb", "spiffing", "magnificent", "unmatched"]
-        return np.random.choice(adjectives)
-
-
-    def pluraliser(self, word, count):
-        if (count == 1):
-            return f"{count} {word}"
-        return f"{count} {word}s"
-            
 
     def journey_entry(self, cargo: Cargo):
         city = generate_cityname()
         self.describe_arrival_conditions(city)
-        self.write(f"The city of {city} is famous for its {self.positive_adjective()} {cargo.name}.")
-        self.write(f"Thus, we stocked up on {self.pluraliser('barrel', cargo.count)} of {cargo.name}.")
+        self.write(f"The city of {city} is famous for its {Dictionary.positive_adjective()} {cargo.name}.")
+        self.write(f"Thus, we stocked up on {Grammar.noun_counter('barrel', cargo.count)} of {cargo.name}.")
         self.newpage()
 
 
@@ -123,7 +93,7 @@ class CaptainsLog:
         self.date += days
 
         self.writeln(f"Day {self.date}:")
-        self.write(f"After a journey of {miles} nautical miles and {self.pluraliser('day', days)}, we arrived at the harbour of {city}.")
+        self.write(f"After a journey of {miles} nautical miles and {Grammar.noun_counter('day', days)}, we arrived at the harbour of {city}.")
         if has_delay:
             if delay > 0:
                 cause = self.random_bad_cause()
@@ -131,7 +101,7 @@ class CaptainsLog:
             else:
                 cause = self.random_good_cause()
                 arrival_time = "earlier"
-            self.write(f"We arrived {self.pluraliser('day', abs(delay))} {arrival_time} than planned due to {cause}.") 
+            self.write(f"We arrived {Grammar.noun_counter('day', abs(delay))} {arrival_time} than planned due to {cause}.") 
         else:
             self.write("We arrived precisely on schedule.")
         self.newpage()

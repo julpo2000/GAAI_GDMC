@@ -32,6 +32,7 @@ class Plot:
     building_type: Optional[BuildingType] = None
     house_number: Optional[int] = None
     family_name: Optional[str] = field(default_factory=generate_surname)
+    year_built: Optional[int] = None
 
 
 @dataclass(frozen=True)

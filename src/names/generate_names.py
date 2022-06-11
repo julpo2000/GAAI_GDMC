@@ -15,31 +15,34 @@ class Person:
     city: str
     street: str
     number: int
+    is_male: bool
 
     @property
     def fullname(self) -> bool:
         return self.firstname + " " + self.surname
 
     def get_random() -> Person:
-        firstname = generate_firstname()
         surname = generate_surname()
         city = generate_cityname()
         street = generate_streetname()
         number = random.randint(1,99)
-        return Person(firstname, surname, city, street, number)
-        
-
+        is_male = bool(random.getrandbits(1))
+        firstname = generate_firstname(is_male=is_male)
+        return Person(firstname, surname, city, street, number, is_male)
+    
     def __str__(self):
         return f"{self.firstname} {self.surname} from {self.city}, {self.street} {self.number}"
     
 
-def generate_firstname(length: Range = Range(3,12)):
-    if random.random() < 0.5:
+
+def generate_firstname(length: Range = Range(3,12), is_male: bool = None):
+    if is_male is None:
+        is_male = bool(random.getrandbits(1))
+    if is_male:
         firstname = generate_from_file("mannenvoornamen", length)
     else:
         firstname = generate_from_file("vrouwenvoornamen", length)
     return firstname
-
 
 def generate_surname(length: Range = Range(4,14)):
     return generate_from_file("achternamen", length)

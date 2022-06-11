@@ -28,7 +28,7 @@ class PlotAgent(Agent):
 
         self.non_buildable_area = NormalMappedMatrix(true_world_rect=self.world.build_rect)
 
-    def step(self, _) -> None:
+    def step(self, n) -> None:
         self.non_buildable_area.map = deepcopy(self.world.plot_map.map)
         self.non_buildable_area.map += self.world.road_map.map
         self.non_buildable_area.map += self.world.wall_map.map
@@ -49,6 +49,7 @@ class PlotAgent(Agent):
         (best_plot, best_eval) = max(options, key=itemgetter(1))
         # print("best plot eval: ", best_eval)
         if best_eval > self.minimum_eval:
+            best_plot.year_built = self.world.start_year + n
             print("making plot")
             self.commit_plot(best_plot)
 

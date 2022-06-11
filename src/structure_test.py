@@ -49,9 +49,9 @@ def main():
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    # test_struct(itf, [LargeBoat(world_data) for i in range(10)], spacing=25)
-    plot = Plot(Rect(ivec2(0,0),ivec2(3,3)), ivec2(0,0), 0, 0, ivec2(), "")
-    test_maze(world_data, itf, world)
+    plot = Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(12,0), 0, 0, ivec2(), "")
+    boat = LargeBoat(world_data)
+    boat.build(itf, plot)
     
                 
     itf.sendBufferedBlocks()
@@ -60,8 +60,8 @@ def test_marketplace(itf, world_data):
     struct = Marketplace()
     struct.build(itf, Rect(size=ivec2(20,20)), world_data)
 
-def test_house(itf, world_data):
-    house.build_in_plot(itf, world_data, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(0,0), 0, 0, ivec2(), ""))
+def test_house(itf, world):
+    house.build_in_plot(itf, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(12,0), 0, 0, ivec2(), ""))
 
 def test_interior(itf):
     area = Area(size=ivec3(7,10,7))
@@ -80,8 +80,8 @@ def test_vinyard(world_data, itf):
     itf.transform.push(Transform(addY(world_data.build_rect.begin, 0)))
     build_vinyard(itf, world_data, Plot(Rect(ivec2(1,1),ivec2(36,24)), ivec2(), 0, 0, ivec2(), ""))
 
-def test_cell_house(itf, world_data):
-    house = MarketHouse()
+def test_markethouse(itf, world, world_data):
+    house = MarketHouse(world)
     x = random.randint(21,30)
     y = random.randint(21,30)
     size = ivec2(x,y)
