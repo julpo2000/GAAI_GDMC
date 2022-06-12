@@ -1,5 +1,5 @@
 # This file contains models created using modelPull.py. It's not intended to be readable.
-# Code folding is recommended.
+# Code folding is recommended. (In VS Code: Ctrl-K Ctrl-0.)
 
 from glm import ivec3
 
