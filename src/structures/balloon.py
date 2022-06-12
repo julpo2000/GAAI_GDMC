@@ -1,17 +1,24 @@
-from glm import ivec2, ivec3
 import random
-from mc.vectorUtil import Transform, UP
+
+import numpy as np
+from glm import ivec2, ivec3
+from gdpc.lookup import COLORS
+
+from mc.vectorUtil import Area, Transform, UP
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeLine
+from mc.geometry import placeArea
 from mc.worldData import WorldData
-from gdpc.lookup import COLORS
+
 from agents.plot import Plot
-import numpy as np
+
 from structures.util import get_random_wood_type
+
 from models import balloon
 
+
 BALLOON_SIZE = ivec2(3,3)
+
 
 def build_balloon(itf: Interface, world_data: WorldData, plot: Plot):
     # substitutions
@@ -31,12 +38,14 @@ def build_balloon(itf: Interface, world_data: WorldData, plot: Plot):
     ground_level = world_data.heightmap[plot.rect.offset.x + 1, plot.rect.offset.y + 1]
     t = Transform(ivec3(plot.rect.offset.x+1,ground_level,plot.rect.offset.y+1))
     itf.transform.push(t)
-    # build vine ladder
-    height = random.randint(50,90)
-    placeLine(itf, ivec3(), UP * height, Block("vine"))
     # build model
+    height = random.randint(50,90)
     model_t = Transform(ivec3(-8,0,-5))
     itf.transform.push(model_t)
-    balloon.build(itf, Transform(UP * height), substitute)
+    balloon.build(itf, Transform(height * UP), substitute)
     itf.transform.pop(model_t)
+    # build ladder
+    placeArea(itf, Area(ivec3(0,0,1), ivec3(1, height+1, 1)), Block(f"{wood}_trapdoor", facing="south", otherData="half=top,open=true"))
+    placeArea(itf, Area(ivec3(0,0,0), ivec3(1, height+4, 1)), Block("ladder"))
+    placeArea(itf, Area(ivec3(0, height+1, 1), ivec3(1, 3, 1)), Block(f"{wood}_planks"))
     itf.transform.pop(t)
