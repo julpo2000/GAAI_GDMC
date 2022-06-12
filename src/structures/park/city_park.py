@@ -1,9 +1,9 @@
-import random
-
 import numpy as np
-from gdpc.lookup import SHORTFLOWERS, TALLFLOWERS, GRASSES
 from scipy import ndimage
+
 from glm import ivec3
+from gdpc.lookup import SHORTFLOWERS, TALLFLOWERS, GRASSES
+
 from util.util import eprint
 
 from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
@@ -28,20 +28,24 @@ INITIAL_SEED_RADIUS        = 4    # Must be at least 2
 INITIAL_SEED_DENSITY       = 0.02
 PREFERRED_LANTERN_MARGIN = 3    # Preferred amount of blocks between the lantern and the edges.
 
-
 BITMASK_LANTERN = 1
+
 
 # ==================================================================================================
 # Implementation
 # ==================================================================================================
 
 
+# Most of this code is duplicated from wheat_farm.py. In case you ever feel like fixing the
+# duplication, wheat_farm.py is the canonical version.
+
+
 def build_city_park(itf: Interface, world_data: WorldData, world: World, plot: Plot):
     park_points_t = _expand_park(plot, world_data, world)
     if park_points_t is None:
-        eprint("A farm failed to expand. This should be an extremely rare occurance.")
+        eprint("A city park failed to expand. This should be an extremely rare occurance.")
         return
-    # world.farm_map.map[tuple(np.transpose(park_points_t[:,[0,2]]))] = 1
+    world.expanded_plot_map.map[tuple(np.transpose(park_points_t[:,[0,2]]))] = 1
     _build_park(itf, park_points_t)
 
 
@@ -51,7 +55,7 @@ def _expand_park(plot: Plot, world_data: WorldData, world: World):
     assert (
         plot.rect.size.x + 2*(EXPANSION_DISTANCE_FREE - INITIAL_SEED_RADIUS) >= 0 and
         plot.rect.size.y + 2*(EXPANSION_DISTANCE_FREE - INITIAL_SEED_RADIUS) >= 0
-    ), "Plot is too small for a farm!"
+    ), "Plot is too small for a city park!"
 
     expansion_distance_total = EXPANSION_DISTANCE_FREE + EXPANSION_DISTANCE_FLAT
 
@@ -61,7 +65,7 @@ def _expand_park(plot: Plot, world_data: WorldData, world: World):
     # Determine forbidden points
     other_plot_map = np.copy(world.plot_map.map)
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
-    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map | world.farm_map.map
+    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.expanded_plot_map.map | world.road_map.map | world.wall_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
     forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
     allowed_map = 1 - forbidden_map

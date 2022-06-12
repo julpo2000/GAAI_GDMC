@@ -39,9 +39,10 @@ class World:
         self.world_data = world_data
         self.road_map = NormalMappedMatrix(build_rect)
         self.plot_map = NormalMappedMatrix(build_rect)
+        self.water_plot_map = NormalMappedMatrix(build_rect)
+        self.expanded_plot_map = NormalMappedMatrix(build_rect)
         self.wall_map = NormalMappedMatrix(build_rect)
         self.walled_in_map = NormalMappedMatrix(build_rect)
-        self.water_plot_map = NormalMappedMatrix(build_rect)
         self.farm_map = NormalMappedMatrix(build_rect)
         self.start_year = random.randint(1400,1600)
 

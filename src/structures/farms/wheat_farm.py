@@ -28,8 +28,7 @@ INITIAL_SEED_RADIUS        = 4    # Must be at least 2
 INITIAL_SEED_DENSITY       = 0.025
 PREFERRED_SCARECROW_MARGIN = 3    # Preferred amount of blocks between the scarecrow and the edges.
 
-HYDRATION_RANGE         = 4 # Range from water at which farmland blocks are hydrated. Don't change.
-
+HYDRATION_RANGE     = 4 # Range from water at which farmland blocks are hydrated. Don't change.
 CROP_MAX_GROWTH_AGE = {"wheat": 7, "potatoes": 7, "beetroots": 3}
 
 BITMASK_WATER     = 1
@@ -47,7 +46,9 @@ def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, 
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
         return
-    world.farm_map.map[tuple(np.transpose(farm_points_t[:,[0,2]]))] = 1
+    map_indices = tuple(np.transpose(farm_points_t[:,[0,2]]))
+    world.farm_map.map[map_indices] = 1
+    world.expanded_plot_map.map[map_indices] = 1
     _build_farm(itf, farm_points_t, world_data, world, farm_type)
 
 
@@ -67,7 +68,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     # Determine forbidden points
     other_plot_map = np.copy(world.plot_map.map)
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
-    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.road_map.map | world.wall_map.map | world.farm_map.map
+    forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.expanded_plot_map.map | world.road_map.map | world.wall_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
     forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
     allowed_map = 1 - forbidden_map
