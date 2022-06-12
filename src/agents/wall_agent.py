@@ -37,6 +37,9 @@ WALL_REQUIRED_PLOT_MARGIN = 2*WALL_THICCNESS - 1 + WALL_INSIDE_MARGIN + WALL_BUI
 # ==================================================================================================
 
 
+# A ton of quantities that scale with the build area are defined in terms of the number returned by
+# this function. DON'T CHANGE IT UNLESS YOU KNOW WHAT YOU'RE DOING.
+# Yes, this is terrible spaghetti code.
 def best_wall_step(world_rect: Rect):
     """ Returns the step at which the wall should be built, given [world_rect]. """
     # Scale linearly with the sum of the world rect dimensions. Not sure if that makes sense tbh.
