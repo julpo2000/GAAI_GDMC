@@ -22,11 +22,11 @@ import models
 # ==================================================================================================
 
 
-EXPANSION_DISTANCE_FREE    = 2
-EXPANSION_DISTANCE_FLAT    = 8    # Must be at least 2
+EXPANSION_DISTANCE_FREE    = 6
+EXPANSION_DISTANCE_FLAT    = 7    # Must be at least 2
 INITIAL_SEED_RADIUS        = 4    # Must be at least 2
-INITIAL_SEED_DENSITY       = 0.02
-PREFERRED_LANTERN_MARGIN = 3    # Preferred amount of blocks between the lantern and the edges.
+INITIAL_SEED_DENSITY       = 0.025
+PREFERRED_LANTERN_MARGIN   = 4    # Preferred amount of blocks between the lantern and the edges.
 
 BITMASK_LANTERN = 1
 
