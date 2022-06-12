@@ -137,8 +137,8 @@ def build_wall(
             full_height = top_height + WALL_PARAPET_HEIGHT
             height_diff = full_height - height + 1
             # Height thresholds for the outer thick-thin-thick pattern
-            height_threshold_1 = int(np.ceil (np.random.uniform(0.0, 0.25) * height_diff))
-            height_threshold_2 = int(np.floor(np.random.uniform(0.5, 0.75) * height_diff))
+            height_threshold_1 = int(np.ceil (np.random.uniform(0.0,  0.22) * height_diff))
+            height_threshold_2 = int(np.floor(np.random.uniform(0.55, 0.78) * height_diff))
             placeCuboid(
                 itf,
                 addY(point, bottom_height),
