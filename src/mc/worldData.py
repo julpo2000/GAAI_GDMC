@@ -1,19 +1,18 @@
-import math
+from typing import Union, Optional, List
 from dataclasses import dataclass, field
 from operator import itemgetter
 
-from gdpc.lookup import VINES
+import numpy as np
+import matplotlib.pyplot as plt
 from glm import ivec2, ivec3
+from gdpc.worldLoader import WorldSlice
+from gdpc.lookup import VINES
 
 from names.generate_names import generate_cityname
 
 from .vectorUtil import Area, Rect, Transform, addY, dropY, sum_of_rect
-from typing import Union, Optional, List
-from gdpc.worldLoader import WorldSlice
 from .interface import getWorldSlice
-import numpy as np
 from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS, RANDOM_SHIT_IN_TREES
-import matplotlib.pyplot as plt
 
 
 @dataclass
