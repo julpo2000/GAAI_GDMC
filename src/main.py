@@ -14,18 +14,14 @@ import matplotlib.pyplot as plt
 
 import requests
 from glm import ivec2
-from chronicle.chronicle import Chronicle
-from mc.interface import run_command
-from structures.balloon import BALLOON_SIZE
-from structures.large_boat.large_boat import LargeBoat
 
 from util.util import eprint
 from util.range import Range
 
 try:
-    from mc.vectorUtil import Transform, addY, Rect, set_rect
+    from mc.vectorUtil import Transform, addY, Rect
     from mc.block import Block
-    from mc.interface import Interface, getBuildArea
+    from mc.interface import Interface, getBuildArea, run_command
     from mc.geometry import placeRectOutline
     from mc.worldData import WorldData
 
@@ -44,12 +40,16 @@ try:
     from agents.structure.industry_agent import IndustryAgent
     from agents.structure.residential_agent import ResidentialAgent
 
+    from chronicle.chronicle import Chronicle
+
     from structures.church import Church
     from structures.statue.statue import Statue
     from structures.trees.cypres import Cypres
     from structures.wheelbarrow import WHEELBARROW_DOOR_X, WHEELBARROW_SIZE
     from structures.well import WELL_SIZE
     from structures.bench import BENCH_SIZE
+    from structures.balloon import BALLOON_SIZE
+    from structures.large_boat.large_boat import LargeBoat
 
     from build_city import build_city
     from prepare_build_area import remove_surface_lava
