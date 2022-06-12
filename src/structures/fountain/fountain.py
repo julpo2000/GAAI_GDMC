@@ -19,7 +19,6 @@ FOUNTAIN_GROUND_PENETRATION = 1
 FOUNTAIN_MODELS = [
     models.fountainA,
     models.fountainA_alt,
-    models.fountainA_short,
     models.fountainB,
     models.fountainB_alt,
     models.fountainB_compact,
