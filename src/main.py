@@ -38,7 +38,7 @@ try:
     from agents.plot_agent import PlotAgent
     from agents.water_plot_agent import WaterPlotAgent
     from agents.misc_plot_agent import MiscPlotAgent, MiscPlotSettings
-    from agents.misc_plot_evals import watchtower_eval, decorative_tree_eval, extra_lantern_eval
+    from agents.misc_plot_evals import watchtower_eval, near_normal_plot_eval, extra_lantern_eval
     from agents.wall_agent import WallAgent, best_wall_step
     from agents.structure.commerce_agent import CommerceAgent
     from agents.structure.industry_agent import IndustryAgent
@@ -182,6 +182,19 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
                       size=BALLOON_SIZE, start_step=wall_step + 1, every_n_steps=10, max_plots=random.randint(1,2),
                       outside_wall_only=True, edge_margin=30, max_slope=0.1, max_distance_from_road=50, distance_to_own_kind_weight=0.5)),
 
+        # Trees
+    ] + 3 * [ # Clearly this is good coding style
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+5)), every_n_steps=1,
+                      max_distance_from_road=10, slope_weight=None, custom_eval_func=near_normal_plot_eval)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+2)), every_n_steps=1,
+                      max_distance_from_road=5, slope_weight=None)),
+        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+3)), every_n_steps=1,
+                      inside_wall_only=True, max_distance_from_road=50, slope_weight=None)),
+    ] + [
+
         # smaller decorative pieces
         MiscPlotAgent(world, wall_step, MiscPlotSettings("mine_entrance",
                       size=ivec2(7,7), start_step=wall_step + 3, every_n_steps=5, max_plots=2,
@@ -192,15 +205,6 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         MiscPlotAgent(world, wall_step, MiscPlotSettings("statue",
                       size=Statue.SIZE+1, start_step=wall_step, every_n_steps=5, max_plots=3,
                       inside_wall_only=True, flat_only=True, max_distance_from_road=4)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=wall_step + 5, every_n_steps=1,
-                      max_distance_from_road=10, custom_eval_func=decorative_tree_eval, slope_weight=None)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(3*wall_step+2)), every_n_steps=1,
-                      max_distance_from_road=5, slope_weight=None)),
-        MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(3*wall_step+5)), every_n_steps=1,
-                      inside_wall_only=True, max_distance_from_road=50, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("city_park",
                       size=ivec2(15,10), start_step=wall_step + 1, every_n_steps=2, max_plots=3,
                       inside_wall_only=True, edge_margin=4, max_distance_from_road=10)),
@@ -309,7 +313,7 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
         # build everything :)
         build_city(itf, world_data, world)
 
-    
+
 
     itf.sendBufferedBlocks()
 

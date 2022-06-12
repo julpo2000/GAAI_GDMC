@@ -28,8 +28,7 @@ def watchtower_eval(self: MiscPlotAgent, rect: Rect):
     return score
 
 
-def decorative_tree_eval(self: MiscPlotAgent, rect: Rect):
-    # only allow decorative trees close to a house plot
+def near_normal_plot_eval(self: MiscPlotAgent, rect: Rect):
     for plot in self.world.plots:
         distance1 = distance(rect.middle, plot.rect.middle)
         if distance1 < 18:
