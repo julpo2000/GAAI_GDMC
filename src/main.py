@@ -179,7 +179,7 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
 
         # balloon
         MiscPlotAgent(world, wall_step, MiscPlotSettings("balloon",
-                      size=BALLOON_SIZE, start_step=wall_step + 1, every_n_steps=10, max_plots=random.randint(1,2),
+                      size=BALLOON_SIZE, start_step=wall_step + 1, every_n_steps=10, max_plots=random.randint(1, wall_step//16 + 1),
                       outside_wall_only=True, edge_margin=30, max_slope=0.1, max_distance_from_road=50, distance_to_own_kind_weight=0.5)),
 
         # Trees
