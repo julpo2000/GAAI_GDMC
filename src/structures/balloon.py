@@ -48,4 +48,7 @@ def build_balloon(itf: Interface, world_data: WorldData, plot: Plot):
     placeArea(itf, Area(ivec3(0,0,1), ivec3(1, height+1, 1)), Block(f"{wood}_trapdoor", facing="south", otherData="half=top,open=true"))
     placeArea(itf, Area(ivec3(0,0,0), ivec3(1, height+4, 1)), Block("ladder"))
     placeArea(itf, Area(ivec3(0, height+1, 1), ivec3(1, 3, 1)), Block(f"{wood}_planks"))
+    # place lantern
+    lantern_x = random.choice([-1,1])
+    itf.placeBlock(ivec3(lantern_x, 0, 0), Block("lantern"))
     itf.transform.pop(t)
