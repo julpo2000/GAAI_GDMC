@@ -1,14 +1,16 @@
 import copy
 import random
-from threading import main_thread
+
 from glm import ivec2, ivec3
-import numpy as np
-from mc.vectorUtil import BACK, DOWN, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Rect, Transform, addY
+
+from util.range import Range
+
+from mc.vectorUtil import BACK, FORWARD, LEFT, RIGHT, UP, XYZ, XZ, Area, Transform
 from mc.block import Block, mix_blocks_into_palette
 from mc.interface import Interface
-from mc.geometry import placeArea, placeCornerPillars, placeLine
+from mc.geometry import placeArea, placeCornerPillars
+
 from structures.trees.bee_nest import get_bee_nest
-from util.range import Range
 
 
 class Cypres:
