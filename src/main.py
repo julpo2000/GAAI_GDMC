@@ -185,13 +185,13 @@ def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, 
         # Trees
     ] + 3 * [ # Clearly this is good coding style
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+5)), every_n_steps=1,
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(2*wall_step  )), every_n_steps=1,
                       max_distance_from_road=10, slope_weight=None, custom_eval_func=near_normal_plot_eval)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+2)), every_n_steps=1,
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(2*wall_step-5)), every_n_steps=1,
                       max_distance_from_road=5, slope_weight=None)),
         MiscPlotAgent(world, wall_step, MiscPlotSettings("decorative_tree",
-                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(wall_step+3)), every_n_steps=1,
+                      size=Cypres.SIZE, start_step=max(wall_step+5, sim_steps_blueprint-(2*wall_step-2)), every_n_steps=1,
                       inside_wall_only=True, max_distance_from_road=50, slope_weight=None)),
     ] + [
 
