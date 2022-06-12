@@ -1,7 +1,7 @@
 import random
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Rect, Area, addY, flipXAreaTransform, flipZAreaTransform
+from mc.vectorUtil import Rect, Area, Transform, addY, flipXAreaTransform
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea
@@ -19,12 +19,12 @@ WHEELBARROW_SIZE   = ivec2(6,4)
 WHEELBARROW_DOOR_X = 3
 
 CARGO_PALETTES = (
-    2 * [["hay_block"]] +
-    2 * [["melon", "pumpkin"]] +
-    1 * [6 * ["iron_ore"] + 5 * ["coal_ore"] + 2 * ["gold_ore"] + 1 * ["diamond_ore"]] +
-    1 * [2 * ["cobblestone", "granite", "diorite", "andesite"] + 1 * ["polished_granite", "polished_diorite", "polished_andesite"]] +
-    1 * [2 * ["bricks"] + 1 * ["clay"]] +
-    1 * [3 * ["hopper", "anvil", "redstone_lamp"] + 2 * ["barrel"]]
+    3 * [["hay_block"]] +
+    3 * [["melon", "pumpkin"]] +
+    2 * [6 * ["iron_ore"] + 5 * ["coal_ore"] + 2 * ["gold_ore"] + 1 * ["diamond_ore"]] +
+    2 * [2 * ["cobblestone", "granite", "diorite", "andesite"] + 1 * ["polished_granite", "polished_diorite", "polished_andesite"]] +
+    2 * [2 * ["bricks"] + 1 * ["clay"]] +
+    2 * [3 * ["hopper", "anvil", "redstone_lamp"] + 2 * ["chest"]]
 )
 
 
@@ -56,6 +56,6 @@ def build_wheelbarrow(itf: Interface, world_data: WorldData, plot: Plot):
     cargo_block = Block(random.choice(CARGO_PALETTES))
 
     for point in points:
-        itf.placeBlock(point, cargo_block)
+        itf.placeBlock(Transform(point, rotation=2), cargo_block)
 
     itf.transform.pop(transform)
