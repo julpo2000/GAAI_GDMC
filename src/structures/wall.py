@@ -181,10 +181,17 @@ def build_wall(
         )
 
     # Place towers
+    tower_size = models.simple_wall_tower_bottom.size
+    tower_thickness = (max(tower_size.x, tower_size.z) + 1) // 2
+    tower_forbidden_map = world.road_map.map | ravine_map
+    if tower_thickness > 1:
+        tower_forbidden_map = ndimage.binary_dilation(tower_forbidden_map, iterations=tower_thickness-1)
     tower_substitutions = tower_substitution(world)
     for i in range(WALL_LADDER_TOWER_SPACING, len(core_points[0])-WALL_LADDER_TOWER_SPACING, 2*WALL_LADDER_TOWER_SPACING):
         point_a = ivec2(core_points[0][i]  , core_points[1][i]  )
         point_b = ivec2(core_points[0][i+1], core_points[1][i+1])
+
+        if tower_forbidden_map[point_a.x, point_a.y]: continue # Don't build a tower too close to a road or ravine
 
         top_height = int(top_height_map[point_a.x, point_a.y])
         if top_height < core_heights[i]: continue # There's no wall here.
@@ -196,7 +203,6 @@ def build_wall(
 
         rotation = direction_to_rotation(inner_direction)
 
-        tower_size = models.simple_wall_tower_bottom.size
         tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))
 
         transform, size = rotationTransform(tower_rect, rotation)
