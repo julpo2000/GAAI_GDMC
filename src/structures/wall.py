@@ -74,12 +74,14 @@ def build_wall(
 
     core_points = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
 
-    # Mark points that are too close to a road or that are too low (ravines) as forbidden
-    road_dilation = WALL_THICCNESS - 1 - WALL_ROAD_OVERLAP
-    if road_dilation > 0:
-        forbidden_map = ndimage.binary_dilation(road_map, iterations=road_dilation)
+    # Mark certain points as forbidden
     ravine_map = heightmap < np.mean(heightmap) - max(2*np.std(heightmap), 1.5*WALL_HEIGHT)
-    forbidden_map |= ndimage.binary_dilation(ravine_map, iterations=WALL_THICCNESS-1)
+    forbidden_map = world_data.structure_map | ravine_map
+    if WALL_THICCNESS > 1:
+        forbidden_map = ndimage.binary_dilation(forbidden_map, iterations=WALL_THICCNESS-1)
+    road_dilation = WALL_THICCNESS - 1 - WALL_ROAD_OVERLAP
+    dilated_road_map = ndimage.binary_dilation(road_map, iterations=road_dilation) if road_dilation > 0 else road_map
+    forbidden_map |= dilated_road_map
 
     # Remove forbidden points. We do this before smoothing top heights to ensure that both ends of
     # the resulting wall gaps will get a similar height.
