@@ -1,5 +1,3 @@
-import numpy as np
-
 from util.range import Range
 
 from .a_star import AStarRoadPath
@@ -30,7 +28,7 @@ class RoadSpecialAgent(RoadAgent):
             if spot[1] / size**2 < -0.03:  # minumum eval the spot should have to be worth expending to
                 continue
 
-            if (location.x, location.y) in [tuple(coord) for coord in np.argwhere(self.world.plot_map.map).tolist()]:
+            if self.world.plot_map.map[location.x, location.y]:
                 continue
             closest_road, closest_node, closest_distance, is_head_node, is_new_road = find_closest_road_node(self.world, location)
             # print("leggo A star to:", location + self.world.build_rect.offset, " with eval: ", spot[1] / size**2, " distance: ", closest_distance)
