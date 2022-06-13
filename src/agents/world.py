@@ -17,20 +17,6 @@ from agents.plot import Plot, Road, BuildingType
 from agents.wall import Wall
 
 
-def get_block_type(buildingType: BuildingType):
-    if buildingType is BuildingType.Farm:
-        return "brown_wool"
-    if buildingType is BuildingType.Residential:
-        return "lime_wool"
-    if buildingType is BuildingType.Industry:
-        return "yellow_wool"
-    if buildingType is BuildingType.Commerce:
-        return "blue_wool"
-    if buildingType is BuildingType.Entertainment:
-        return "magenta_wool"
-    raise ValueError("Invalid building type")
-
-
 class World:
     chronicle: str
 
