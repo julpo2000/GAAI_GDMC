@@ -33,41 +33,55 @@ class RoadSpecialAgent(RoadAgent):
             if (location.x, location.y) in [tuple(coord) for coord in np.argwhere(self.world.plot_map.map).tolist()]:
                 continue
             closest_road, closest_node, closest_distance, is_head_node, is_new_road = find_closest_road_node(self.world, location)
-            # print("leggo A star to:", location + self.world.build_rect.offset, " with eval: ", spot[1] / size**2, " distance: ", closest_distance)
 
             if self.max_exploration_distance > closest_distance > self.min_exploration_distance:
-                AStarAgent = AStarRoadPath(road_map=self.world.road_map.map, building_map=self.world.plot_map.map,
-                                           world_data=self.world.world_data,
-                                           start=closest_node, goal=location, width=closest_road.width,
-                                           avoid_roads=False, avoid_plots=False, diagonal=True)
-                path = AStarAgent.get_path()
-
-                if path is None:
-                    print("no A* path found")
-                    continue
-
-                road_pieces, all_pixels = generate_road_pieces_from_path(path, closest_road.width,
-                                                                         start_from_head=is_head_node,
-                                                                         world_data=self.world.world_data)
-
-                if not self.collides(all_pixels, bulldoze=True):
-                    self.world.process_new_road_pixels(all_pixels)
-                    # print("made road from", closest_node + self.world.build_rect.offset, " to: ", location + self.world.build_rect.offset)
-
-                    if is_new_road:
-                        road = Road(id=len(self.world.roads) + 1, width=closest_road.width, road_pieces=road_pieces)
-                        new_agent = RoadExtenderAgent(self.world, extension_range=self.extension_range,
-                                                      nodes=None, pixels=all_pixels,
-                                                      road_width=closest_road.width, minimum_eval=self.minimum_eval,
-                                                      road=road)
-                        self.world.road_agents.append(new_agent)
-                    else:
-                        if is_head_node:
-                            for piece in road_pieces:
-                                closest_road.road_pieces.append(piece)
-                        else:
-                            for piece in road_pieces:
-                                closest_road.road_pieces.insert(0, piece)
+                result = self.extend_road_to_location(location, closest_road, closest_node, is_head_node, is_new_road)
+                if result:
+                    return
                 else:
                     continue
-                return
+
+    def extend_road_to_location(self, location, closest_road, closest_node, is_head_node, is_new_road, bulldoze=True,
+                                inter_city_road=False, average_road_length=15):
+
+        avoid_plots = False if inter_city_road else False
+        AStarAgent = AStarRoadPath(road_map=self.world.road_map.map, building_map=self.world.plot_map.map,
+                                   world_data=self.world.world_data,
+                                   start=closest_node, goal=location, width=closest_road.width,
+                                   avoid_roads=False, avoid_plots=avoid_plots, diagonal=True)
+        path = AStarAgent.get_path()
+
+        if path is None:
+            print("no A* path found")
+            return False
+
+        road_pieces, all_pixels = generate_road_pieces_from_path(path, closest_road.width,
+                                                                 start_from_head=is_head_node,
+                                                                 world_data=self.world.world_data,
+                                                                 average_road_length=average_road_length)
+
+        if inter_city_road:
+            return Road(id=len(self.world.roads) + 1, width=closest_road.width, road_pieces=road_pieces)
+
+        if not self.collides(all_pixels, bulldoze=bulldoze):
+            self.world.process_new_road_pixels(all_pixels)
+
+            if is_new_road:
+                road = Road(id=len(self.world.roads) + 1, width=closest_road.width, road_pieces=road_pieces)
+                new_agent = RoadExtenderAgent(self.world, extension_range=self.extension_range,
+                                              nodes=None, pixels=all_pixels,
+                                              road_width=closest_road.width, minimum_eval=self.minimum_eval,
+                                              road=road)
+                self.world.road_agents.append(new_agent)
+            else:
+                if is_head_node:
+                    for piece in road_pieces:
+                        closest_road.road_pieces.append(piece)
+                else:
+                    for piece in road_pieces:
+                        closest_road.road_pieces.insert(0, piece)
+
+            return True
+        return False
+
+

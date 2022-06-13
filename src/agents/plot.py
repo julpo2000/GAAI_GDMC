@@ -35,7 +35,7 @@ class Plot:
     year_built: Optional[int] = None
 
 
-@dataclass(frozen=True)
+@dataclass
 class RoadPiece:
     nodes: Tuple[ivec2, ivec2]
     pixels: Tuple[ivec2]

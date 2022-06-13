@@ -16,12 +16,12 @@ class Path:
     is_bridge: bool = False
 
 
-def generate_road_pieces_from_path(total_path, width, start_from_head, world_data: WorldData):
+def generate_road_pieces_from_path(total_path, width, start_from_head, world_data: WorldData, average_road_length=15):
     paths = []
     road_pieces = []
     all_pixels = []
 
-    average_road_length = 15
+    average_road_length = average_road_length
     min_bridge_length = 3
     bridge_margin = 2
 

@@ -39,6 +39,7 @@ try:
     from agents.structure.commerce_agent import CommerceAgent
     from agents.structure.industry_agent import IndustryAgent
     from agents.structure.residential_agent import ResidentialAgent
+    from agents.inter_city_road import inter_city_road
 
     from chronicle.chronicle import Chronicle
 
@@ -51,7 +52,7 @@ try:
     from structures.balloon import BALLOON_SIZE
     from structures.large_boat.large_boat import LargeBoat
 
-    from build_city import build_city
+    from build_city import build_city, build_roads
     from prepare_build_area import remove_surface_lava
 
 except requests.ConnectionError: # pylint: disable=broad-except
@@ -324,6 +325,7 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
     itf.transform = t
 
     print(f"City Generation Total time: {time.time() - start} seconds")
+    return world
 
 def generate_chronicle(world: World):
     book = Chronicle(world)
@@ -343,7 +345,7 @@ def split_build_area(build_rect: Rect):
             Rect(offset=build_rect.offset + ivec2(size.x + margin - 1, 0), size=size - margin),
             Rect(offset=build_rect.offset + ivec2(0, size.y + margin - 1), size=size - margin)
         ]
-        amount_of_towns = 2 if build_rect.area < 400 else 3
+        amount_of_towns = 2 if build_rect.area < 400000 else 3
         return random.sample(all_four_quadrants, amount_of_towns)
     return [build_rect]
 
@@ -372,10 +374,17 @@ def main():
             # just for indicating complete build area when building multiple towns
             indicate_build_area(itf, build_rect, block_name="yellow_wool")
 
+    cities = []
     for rect in rects:
-        create_city(itf, rect, args.steps, args.indicators, args.blueprint)
+        world = create_city(itf, rect, args.steps, args.indicators, args.blueprint)
+        cities.append(world)
 
     if len(rects) > 1:
+        world, world_data = inter_city_road(cities, build_rect)
+        transform = Transform(addY(world.build_rect.offset, y=0))
+        itf.transform.push(transform)
+        build_roads(itf, world_data, world)
+        itf.transform.pop(transform)
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data
