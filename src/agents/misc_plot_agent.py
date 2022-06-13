@@ -200,6 +200,7 @@ class MiscPlotAgent(Agent):
 
 
     def commit_plot(self, new_plot: Plot):
+        # new_plot.generate_family_name() # <- NOTE: Enable this if we need family names for misc plots (costs some performance)
         # adds plot to the World plot list and map, basically adding it to the current blueprint
         # this can still be removed later
         self.world.add_misc_plot(new_plot, bulldoze=self.settings.critically_important)
