@@ -46,7 +46,7 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
                 if len(new_pixels) == 0:
                     new_pixels.append(piece.nodes[0])
                     new_pixels.append(piece.nodes[1])
-                    piece.pixels = tuple(new_pixels)
+                piece.pixels = tuple(new_pixels)
 
         else:
             print("ROAD IS NOT MADE OF ROAD :(")
