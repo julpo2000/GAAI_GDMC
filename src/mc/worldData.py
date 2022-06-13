@@ -24,7 +24,7 @@ class WorldData:
 
     biomes: List[str] = field(init=False)
     wood_types: List[str] = field(init=False)
-    city_name: str = generate_cityname()
+    city_name: str = field(default_factory=generate_cityname)
 
     surface_blocks: List[List[str]] = field(init=False)
     tree_map: np.ndarray = field(init=False)
