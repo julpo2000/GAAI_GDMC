@@ -1,18 +1,20 @@
-import copy
 import random
-from enum import IntEnum
+
 import numpy as np
-from glm import ivec3, ivec2
+from glm import ivec3
+
+from mc.block import Block
+from mc.geometry import placeArea, placeList
+from mc.interface import Interface
+from mc.vectorUtil import Transform, Area, UP
+from mc.worldData import WorldData
 
 from agents.plot import Plot
-from mc.block import Block
-from mc.geometry import placeRect, placeArea, placeList
-from mc.interface import Interface
-from mc.vectorUtil import Rect, Transform, l1Distance, Area, UP, addY
-from mc.worldData import WorldData
+
 from structures.cellulair_structure.cellulair_blueprint_generator import CellBlueprintGenerator
 from structures.cellulair_structure.cellulair_stack_generator import CellStackGenerator
 from structures.foundation import SolidFoundation
+from structures.chimney import build_chimney
 
 
 class CellTestHouse:
@@ -28,7 +30,7 @@ class CellTestHouse:
 
         height_array = np.ones((self.x_size, self.z_size), dtype=np.int8)
 
-        for i in range((self.x_size + self.z_size) // 2):
+        for _ in range((self.x_size + self.z_size) // 2):
             size_x = self.x_size // 3 + 1
             size_z = self.z_size // 3 + 1
 
@@ -36,7 +38,7 @@ class CellTestHouse:
             start_z = random.randrange(0, self.z_size - size_z + 1)
 
             height_array[start_x:start_x+size_x, start_z:start_z+size_z] += 1
-        
+
         if random.getrandbits(1):
             corner = random.choice([(0, 0), (-1, 0), (0, -1), (-1, -1)])
             height_array[corner[0], corner[1]] = 0
@@ -88,6 +90,10 @@ class CellTestHouse:
         for interior in self.interiors:
             interior.build(itf)
 
+        # Build chimney (hacked in afterwards by Arthur)
+        stack_height_max = max(len(stack.cells) for stack in self.stacks)
+        chimney_stack_candidates = [stack for stack in self.stacks if len(stack.cells) == stack_height_max]
+        chimney_stack = random.choice(chimney_stack_candidates)
+        build_chimney(itf, chimney_stack.roof.roof_quarters[random.randrange(0,4)].transform * ivec3(2,2,2), 3)
+
         itf.transform.pop(padding_and_centering_offset)
-
-

@@ -1,7 +1,6 @@
 from copy import copy
 from enum import IntEnum
-import random
-from typing import Dict
+from typing import Dict, List
 from glm import ivec2, ivec3
 import numpy as np
 from mc.vectorUtil import XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform, flipZAreaTransform
@@ -51,7 +50,7 @@ class CellStackGenerator:
 
     # a stack is basically a list of cells which are place on top of each other with a roof
     def generate_stacks(self):
-        stacks = []
+        stacks: List[Stack] = []
         for point in self.height_rect.inner:
             if self._get_height(point) > 0:
                 stacks.append(self._generate_structure_stack(point))
@@ -207,9 +206,3 @@ class CellStackGenerator:
                 ExtendedCardinal.SOUTHWEST: self._get_height(point + ivec2(1, 1))
                 }
         return info
-
-
-
-
-
-
