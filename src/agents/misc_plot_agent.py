@@ -25,15 +25,17 @@ class MiscPlotSettings:
     every_n_steps: int = 1
     max_plots:     int = math.inf
 
-    edge_margin:            int   = 0
-    water_only:             bool  = False
-    inside_wall_only:       bool  = False
-    outside_wall_only:      bool  = False
-    flat_only:              bool  = False
-    road_horizontal_only:   bool  = False
-    road_vertical_only:     bool  = False
-    max_distance_from_road: int   = 1000
-    max_slope:              float = math.inf
+    edge_margin:              int   = 0
+    water_only:               bool  = False
+    inside_wall_only:         bool  = False
+    outside_wall_only:        bool  = False
+    flat_only:                bool  = False
+    road_horizontal_only:     bool  = False
+    road_vertical_only:       bool  = False
+    max_distance_from_road:   int   = 1000
+    max_slope:                float = math.inf
+    distance_to_own_kind_min: Optional[int] = None
+    distance_to_own_kind_max: Optional[int] = None
 
     slope_weight:                Optional[float] = -1.0
     distance_to_own_kind_weight: Optional[float] = None
@@ -208,24 +210,33 @@ class MiscPlotAgent(Agent):
 
     def evaluate_rect(self, rect: Rect):
         """ Returns the evaluation score of [rect] """
+        settings = self.settings
+
         score = 0.0
 
-        if self.settings.custom_eval_func is not None:
-            custom_score = self.settings.custom_eval_func(self, rect)
+        if settings.custom_eval_func is not None:
+            custom_score = settings.custom_eval_func(self, rect)
             if custom_score == -math.inf: return -math.inf
             score += custom_score
 
         slope = self.get_average_slope(rect)
-        if slope > self.settings.max_slope:
+        if slope > settings.max_slope:
             return -math.inf
 
-        if self.settings.slope_weight is not None:
-            score += self.settings.slope_weight * slope
+        if settings.slope_weight is not None:
+            score += settings.slope_weight * slope
 
-        if self.settings.distance_to_own_kind_weight is not None:
-            distances = [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is self.settings.name]
+        if settings.distance_to_own_kind_min is not None or settings.distance_to_own_kind_max is not None or settings.distance_to_own_kind_weight is not None:
+            distances = [l1Distance(rect.middle, plot.rect.middle) for plot in self.world.misc_plots if plot.name is settings.name]
             if distances:
-                score += self.settings.distance_to_own_kind_weight * min(distances)
+                distance = min(distances)
+                if (
+                    (settings.distance_to_own_kind_min is not None and distance < settings.distance_to_own_kind_min) or
+                    (settings.distance_to_own_kind_max is not None and distance > settings.distance_to_own_kind_max)
+                ):
+                    return -math.inf
+                if settings.distance_to_own_kind_weight is not None:
+                    score += settings.distance_to_own_kind_weight * distance
 
         # TODO: Consider closeness of height at door position to average height
 
