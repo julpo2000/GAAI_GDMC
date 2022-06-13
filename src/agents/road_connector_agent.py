@@ -1,10 +1,12 @@
-from glm import ivec2
+from itertools import chain
 
-from mc.vectorUtil import line_to_pixels
+from glm import ivec2
+import astar
+
+from mc.vectorUtil import l1Distance, line_to_pixels
 
 from util.range import Range
 
-from .a_star import AStarNumpyArray
 from .road_agent import RoadAgent
 from .road_extender_agent import RoadExtenderAgent
 from .plot import RoadPiece
@@ -98,18 +100,46 @@ class RoadConnectorAgent(RoadAgent):
         for node1 in all_nodes:
             for node2 in all_nodes:
                 if node1 != node2:
-                    direct_distance = self.direct_distance(node1, node2)
+                    direct_distance = l1Distance(node1, node2)
                     if direct_distance > 80:
                         continue
+                    # This could be further optimized by computing the road distances for all
+                    # node pairs at once with a specialized algorithm.
                     improvement_factor = self.road_distance(node1, node2) / direct_distance
                     if improvement_factor > self.min_improvement_factor:
                         connector_options.append(((node1, node2), direct_distance))
 
         return connector_options
 
-    def direct_distance(self, start: ivec2, end: ivec2):
-        len = abs(start.x - end.x) + abs(start.y - end.y)
-        return len
-
     def road_distance(self, start: ivec2, end: ivec2):
-        return AStarNumpyArray(self.world.road_map.map, start, end).get_path_length()
+        def astar_neighbors(node: ivec2):
+            # This could be further optimized by realizing that, for each subgenerator, there's only
+            # at most one road piece per road that connects to [node].
+            # Of course it would be /way/ more optimal if road nodes just stored their neighbors.
+            return chain(
+                (
+                    road_piece.nodes[0]
+                    for road in self.world.roads
+                    for road_piece in road.road_pieces
+                    if road_piece.nodes[1] == node
+                ),
+                (
+                    road_piece.nodes[1]
+                    for road in self.world.roads
+                    for road_piece in road.road_pieces
+                    if road_piece.nodes[0] == node
+                )
+            )
+
+        path = astar.find_path(
+            start,
+            end,
+            neighbors_fnct               = astar_neighbors,
+            distance_between_fnct        = l1Distance,
+            heuristic_cost_estimate_fnct = l1Distance
+        )
+
+        if not path: return 0
+
+        path = list(path)
+        return sum(l1Distance(path[i], path[i+1]) for i in range(len(path)-1))
