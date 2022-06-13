@@ -185,7 +185,7 @@ class MiscPlotAgent(Agent):
         if settings.road_vertical_only   and not self.world.is_rect_vertical_to_road(rect):   return None, None
 
         evaluation = self.evaluate_rect(rect)
-        if evaluation == -math.inf:
+        if evaluation == -math.inf or evaluation < settings.min_total_eval:
             return None, None
 
         if door_vec is not None:
