@@ -37,9 +37,10 @@ class MiscPlotSettings:
     distance_to_own_kind_min: Optional[int] = None
     distance_to_own_kind_max: Optional[int] = None
 
+    road_distance_weight:        Optional[float] = None
     slope_weight:                Optional[float] = -1.0
     distance_to_own_kind_weight: Optional[float] = None
-    custom_eval_func:            Optional[Callable[['MiscPlotAgent', Rect], float]] = None
+    custom_eval_func:            Optional[Callable[['MiscPlotAgent', Rect], float]] = None # TODO: If we need it, we could also support a list of eval funcs
     min_total_eval:              float = -math.inf
 
     critically_important: bool = False
@@ -222,6 +223,10 @@ class MiscPlotAgent(Agent):
         slope = self.get_average_slope(rect)
         if slope > settings.max_slope:
             return -math.inf
+
+        if settings.road_distance_weight is not None:
+            point_a, point_b = self.world.find_road_point_closest_to_rect(rect)
+            score += settings.road_distance_weight * l1Distance(point_a, point_b)
 
         if settings.slope_weight is not None:
             score += settings.slope_weight * slope
