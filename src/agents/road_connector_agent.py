@@ -1,4 +1,5 @@
-from itertools import chain
+from typing import List
+from itertools import chain, combinations
 
 from glm import ivec2
 import astar
@@ -87,7 +88,7 @@ class RoadConnectorAgent(RoadAgent):
 
     def get_connector_possibilities(self):
         connector_options = []
-        all_nodes = []
+        all_nodes: List[ivec2] = []
         for road in self.world.roads:
             all_nodes.append(road.road_pieces[0].nodes[0])
             for road_piece in road.road_pieces:
@@ -97,17 +98,17 @@ class RoadConnectorAgent(RoadAgent):
         if len(all_nodes) < 5:
             return
 
-        for node1 in all_nodes:
-            for node2 in all_nodes:
-                if node1 != node2:
-                    direct_distance = l1Distance(node1, node2)
-                    if direct_distance > 80:
-                        continue
-                    # This could be further optimized by computing the road distances for all
-                    # node pairs at once with a specialized algorithm.
-                    improvement_factor = self.road_distance(node1, node2) / direct_distance
-                    if improvement_factor > self.min_improvement_factor:
-                        connector_options.append(((node1, node2), direct_distance))
+        for (node1, node2) in combinations(all_nodes, 2):
+            if node1 == node2:
+                continue
+            direct_distance = l1Distance(node1, node2)
+            if direct_distance > 80:
+                continue
+            # This could be further optimized by computing the road distances for all
+            # node pairs at once with a specialized algorithm.
+            improvement_factor = self.road_distance(node1, node2) / direct_distance
+            if improvement_factor > self.min_improvement_factor:
+                connector_options.append(((node1, node2), direct_distance))
 
         return connector_options
 
