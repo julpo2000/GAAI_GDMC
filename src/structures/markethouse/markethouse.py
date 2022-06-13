@@ -31,6 +31,9 @@ class MarketHouse:
         self.world = world
 
     def build(self, itf: Interface, world_data: WorldData, plot: Plot):
+        # TODO: This building sometimes exeeds its plot by 1 block and I don't know why
+        #placeArea(itf, plot.rect.toArea(80, 1), Block("purple_wool"))
+
         self.world_data = world_data
         self.wood = get_random_wood_type(self.world_data)
         self.create_block_dict(self.wood)
@@ -43,14 +46,13 @@ class MarketHouse:
         t1, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
         t2, size    = rotationTransform(Rect(size=size), ADDITIONAL_ROTATION)
         transform = t1 @ t2
-        size = rotateSize2D(size, ADDITIONAL_ROTATION)
 
         t = copy.deepcopy(itf.transform)
         itf.transform.push(transform)
 
         rect = Rect(size=size)
 
-        floor_rect = rect # .eroded(1) # The roof overhangs 1 block # yeah, but the array is padded with zeroes...
+        floor_rect = rect.eroded(1) # The roof overhangs 1 block # yeah, but the array is padded with zeroes... # Well yeah, but this is only used for the air and the foundation, which do in fact need it.
 
         # Clear 10 blocks above with air
         # The 10 is a magic number, and we probably clear more air than needed. It would be better
