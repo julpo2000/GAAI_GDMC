@@ -33,7 +33,7 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
 
         road = RoadSpecialAgent.extend_road_to_location(road_agent, location, closest_road, closest_node, is_head_node,
                                                  is_new_road, bulldoze=True, inter_city_road=True,
-                                                        average_road_length=8)
+                                                        average_road_length=15)
 
         if type(road) == Road:
             print("ROAD IS OF MADE OF ROAD :)")
