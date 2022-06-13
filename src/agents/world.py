@@ -2,8 +2,11 @@ from typing import List
 import random
 
 import numpy as np
+from scipy import ndimage
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
+
+from util.util import circle_mask_array
 
 from mc.vectorUtil import Area, find_point_closest_to_rect, is_rect_horizontal_to_points, is_rect_vertical_to_points, Rect, Transform, addY
 from mc.block import Block
@@ -13,8 +16,18 @@ from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
 from mc.map_matrix import NormalMappedMatrix
 from mc.worldData import WorldData
 
-from agents.plot import Plot, Road, BuildingType
+from agents.plot import Plot, Road
 from agents.wall import Wall
+
+
+ROAD_SERVICE_DISTANCE = 9
+
+
+_road_service_structure = circle_mask_array(
+    (2*ROAD_SERVICE_DISTANCE+1, 2*ROAD_SERVICE_DISTANCE+1),
+    (ROAD_SERVICE_DISTANCE, ROAD_SERVICE_DISTANCE),
+    ROAD_SERVICE_DISTANCE
+)
 
 
 class World:
@@ -23,7 +36,8 @@ class World:
     def __init__(self, build_rect: Rect, world_data: WorldData):
         self.build_rect = build_rect
         self.world_data = world_data
-        self.road_map = NormalMappedMatrix(build_rect)
+        self.road_map = NormalMappedMatrix(build_rect) # DO NOT EDIT THIS DIRECTLY, else road_service_map will become out-of-date. Use process_road_pixels instead. Or call regenerate_road_serviced_map manually.
+        self.road_serviced_map = NormalMappedMatrix(build_rect)
         self.plot_map = NormalMappedMatrix(build_rect)
         self.water_plot_map = NormalMappedMatrix(build_rect)
         self.expanded_plot_map = NormalMappedMatrix(build_rect)
@@ -177,6 +191,10 @@ class World:
     def process_new_road_pixels(self, new_pixels: List[ivec2]):
         for px in new_pixels:
             self.road_map.set(px, 1)
+        self.regenerate_road_serviced_map()
+
+    def regenerate_road_serviced_map(self):
+        self.road_serviced_map.map = ndimage.binary_dilation(self.road_map.map, _road_service_structure)
 
     def get_road_from_id(self, road_id: int):
         for road in self.roads:

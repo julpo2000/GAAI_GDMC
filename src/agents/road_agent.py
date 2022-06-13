@@ -1,17 +1,12 @@
-import math
 from typing import List
+import math
 from glm import ivec2
 
 from agents.agent import Agent
 
 
 class RoadAgent(Agent):
-    def __init__(self, world):
-        super().__init__(world)
-        self.service_distance = 10
-        self.max_develop_distance = 40
-
-    def step(self, n: int) -> None:
+    def step(self, _: int) -> None:
         raise NotImplementedError()
 
     def collides(self, road_pixels: List[ivec2], bulldoze=False):
@@ -52,8 +47,8 @@ class RoadAgent(Agent):
 
         return False
 
-    def is_serviced(self, point: ivec2):
-        return self.world.road_map.point_dist_to_non_zero(point) < self.service_distance
+    def is_serviced(self, point: ivec2) -> bool:
+        return self.world.road_serviced_map.map[point.x, point.y] != 0
 
     def evaluate_road_pixels(self, road_pixels, nodes):
         slope_score = 0
