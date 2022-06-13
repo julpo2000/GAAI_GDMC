@@ -1,7 +1,7 @@
 from typing import Dict, List, Optional
 import random
 from glm import ivec2, ivec3
-from structures.markethouse.house_sign import get_house_sign
+
 
 from util.util import clamp, eprint
 
@@ -18,7 +18,9 @@ from agents.world import World
 from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.foundation import SolidFoundation
 from structures.roof import BasicRoof
+from structures.chimney import build_chimney
 from structures.furniture.interior import Interior
+from structures.markethouse.house_sign import get_house_sign
 
 import models
 
@@ -28,10 +30,11 @@ import models
 # ==================================================================================================
 
 
-BLOCK_LENGTH = 5 # Length of a single house block
-FLOOR_HEIGHT = 5 # Height of each house floor; distance between floors
-BASE_HEIGHT  = 3 # Excluding blocks above door height
-WALL_PROTRUSION = 2 # The number of blocks that the wall extends outwards; thickness-1
+BLOCK_LENGTH      = 5 # Length of a single house block
+FLOOR_HEIGHT      = 5 # Height of each house floor; distance between floors
+BASE_HEIGHT       = 3 # Height of the house base, excluding blocks above door height
+WALL_PROTRUSION   = 2 # Number of blocks that the wall extends outwards; thickness-1
+CHIMNEY_EXTENSION = 1 # Number of blocks the chimney extends above the top of the roof
 
 OAK = {"minecraft:spruce_log": "minecraft:oak_log", "minecraft:spruce_stairs": "minecraft:oak_stairs", "minecraft:spruce_fence": "minecraft:oak_fence", "minecraft:spruce_button": "minecraft:oak_button", "minecraft:spruce_wall_sign": "minecraft:oak_wall_sign", "minecraft:spruce_door": "minecraft:oak_door"}
 BIRCH = {"minecraft:spruce_log": "minecraft:birch_log", "minecraft:spruce_stairs": "minecraft:birch_stairs", "minecraft:spruce_fence": "minecraft:birch_fence", "minecraft:spruce_button": "minecraft:birch_button", "minecraft:spruce_wall_sign": "minecraft:birch_wall_sign", "minecraft:spruce_door": "minecraft:birch_door"}
@@ -191,7 +194,7 @@ def build(
                 dummy_furniture.append(door_dummy)
             _buildFurniture(itf, size2D, world.world_data, dummy_furniture)
         itf.transform.pop(Transform(ivec3(0, y * FLOOR_HEIGHT, 0)))
-    
+
     # Build ladder
     ladder_start = ivec3(4,0,3)
     ladder_end = ladder_start + UP * size.y * (BASE_HEIGHT + 1)
@@ -215,6 +218,16 @@ def build(
 
     # Remove the buttons around the roof
     placeRectOutline(itf, main_rect.dilated(2), size.y * FLOOR_HEIGHT - 1, Block("air"))
+
+    # Build chimney
+    chimney_x_offset = random.choice([-3,-2,2,3])
+    roof_height = main_rect.size.x//2
+    chimney_y = size.y * FLOOR_HEIGHT + roof_height - abs(chimney_x_offset)
+    build_chimney(
+        itf,
+        ivec3(main_rect.middle.x + chimney_x_offset, chimney_y, main_rect.end.y-2),
+        abs(chimney_x_offset) + 1 + CHIMNEY_EXTENSION
+    )
 
     # Build foundation
     foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
