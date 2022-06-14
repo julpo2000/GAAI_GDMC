@@ -33,7 +33,10 @@ class StreetBuildingDescriber(Describer):
 
     def describe_industry(self):
         prn = Grammar.pronoun(self.occupant.is_male)
+        obj_prn = Grammar.pronoun(self.occupant.is_male, Case.OBJ)
         self.write(f"{prn} started a industrial facility in town and {prn} processes goods that are delivered here from the nearby city of {self.book.nearby_city()}.")
+        count = random.randint(1,4)
+        self.write(f"{prn} has {Grammar.noun_counter('employee', count)} working for {obj_prn}.")
         
 
     def describe_commerce(self):
