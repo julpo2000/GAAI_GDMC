@@ -17,7 +17,6 @@ from structures.markethouse.house_sign import get_house_sign
 
 
 from structures.markethouse.markethouse_model import MarkethouseModel, MarkethouseParams
-from structures.markov.markov_rule import MarkovRule, MarkovSymbol
 from structures.foundation import SolidFoundation
 from structures.furniture.interior import Interior
 from structures.furniture.shelf import Shelf
@@ -162,7 +161,7 @@ class MarketHouse:
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
                 for y in range(1,height-2):
                     itf.placeBlock(ivec3(point.x,y,point.y), block)
-            elif block_int == MarkovSymbol.DOOR:
+            elif block_int == 5:
                 stone = self.block_dict[1]
                 for y in range(height):
                     itf.placeBlock(ivec3(point.x,y,point.y), stone)
@@ -178,16 +177,16 @@ class MarketHouse:
 
             elif block_int == 7:
                 itf.placeBlock(ivec3(point.x,-1,point.y), block)
-            elif block_int == MarkovSymbol.WOOL:
+            elif block_int == 14:
                 self.place_wool(itf, height, point)
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[MarkovSymbol.WALL])
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
                 if np.random.uniform() < 0.05:
                     dir = random.choice(["north","east","south","west"])
                     chest = random_chest(self.generator)
                     chest.facing = dir
                     itf.placeBlock(ivec3(point.x,0,point.y), chest)
-            elif block_int == MarkovSymbol.WOOL_PILLAR:
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[MarkovSymbol.WALL])
+            elif block_int == 16:
+                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
                 self.place_wool(itf, height, point)
 
                 for y in range(height - 2):
@@ -204,6 +203,6 @@ class MarketHouse:
 
     def place_wool(self, itf, height, point):
         if (point.x + point.y) % 2 == 0:
-            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[MarkovSymbol.WOOL])
+            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[14])
         else:
             itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))

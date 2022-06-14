@@ -4,7 +4,7 @@ from typing import List
 from glm import ivec2
 import numpy as np
 from mc.vectorUtil import Rect
-from structures.markov.markov_rule import MarkovSymbol, MarkovRule
+from structures.markov.markov_rule import MarkovRule
 
 
 class MarkovSimulator:
@@ -47,11 +47,11 @@ class MarkovSimulator:
     def new_floor(self, map: np.ndarray, has_center: bool):
         floor = np.ones_like(map) * 3
         for point in self.map_rect.inner:
-            if map[point.x,point.y] == MarkovSymbol.AIR:
-                floor[point.x,point.y] = MarkovSymbol.NO_LOWER_FLOOR
-            if map[point.x,point.y] == MarkovSymbol.HAS_LOWER_FLOOR:
+            if map[point.x,point.y] == 0:
+                floor[point.x,point.y] = 8
+            if map[point.x,point.y] == 3:
                 floor[point.x,point.y] = 0
-            if map[point.x,point.y] == MarkovSymbol.WOOL:
+            if map[point.x,point.y] == 14:
                 floor[point.x,point.y] = 15
         if has_center:
             center = self.n / 2
@@ -72,10 +72,11 @@ class MarkovSimulator:
             if self._map[point.x,point.y] == 8 or self._map[point.x,point.y] == 2:
                 self.set(point, 0)
 
-    def replace_all(self, c: MarkovSymbol, replace: int):
-        for point in self.map_rect.inner:
-            if self._map[point.x,point.y] == c:
-                self.set(point, replace)
+    def replace_all(self, c: int, replace: int):
+        self._map[self._map == c] = replace
+        # for point in self.map_rect.inner:
+        #     if self._map[point.x,point.y] == c:
+        #         self.set(point, replace)
 
     def loop_random(self, l: list):
         return random.sample(l, len(l))

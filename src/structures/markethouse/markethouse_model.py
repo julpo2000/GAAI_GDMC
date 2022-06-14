@@ -13,9 +13,9 @@ from mc.block import Block
 class WindowParams:
     starters: int = 4
     extenders: int = 3
-    breakers: int = 2
-    mergers: int = 1
-    steps: int = 5
+    breakers: int = 0
+    mergers: int = 0
+    steps: int = 1
 
 
 # Determines the house shape
@@ -150,8 +150,9 @@ class MarkethouseModel:
         return pillar_sim
 
     def build_third_floor(self, floor2_foundation):
-        floor3_planked = MarkovSimulator(rules=[RoofPlanker()], map=floor2_foundation.map, new_floor=True, has_center=False)
-        floor3_planked.run(1)
+        floor3_planked = MarkovSimulator(rules=[], map=floor2_foundation.map, new_floor=True, has_center=False)
+        floor3_planked.replace_all(3,10)
+        floor3_planked.clear_to_air()
         floor3 = self.slab_roof(floor3_planked)
         return floor3
 
@@ -171,9 +172,16 @@ class MarkethouseModel:
         return floor2,floor2_foundation
 
     def add_windows(self, sim: MarkovSimulator) -> MarkovSimulator:
-        sim.rules = self.window_agents()
+        # sim.rules = self.window_agents()
+        # # windows = MarkovSimulator(rules=self.window_agents(), map=window_ready.map)
+        # sim.run(self.params.window.steps)
+
+        sim.rules = [WindowStarter()]
         # windows = MarkovSimulator(rules=self.window_agents(), map=window_ready.map)
-        sim.run(self.params.window.steps)
+        sim.run(10)
+        sim.rules = [WindowExtender()]
+        sim.run(1)
+
         return sim
 
     def hollow_room(self, sim: MarkovSimulator) -> MarkovSimulator:
@@ -198,7 +206,7 @@ class MarkethouseModel:
                 # wall found
                 break
         random_door_pos = random.randint(first_wall+1, last_wall-1) # leave space around door
-        map[x,random_door_pos] = int(MarkovSymbol.DOOR)
+        map[x,random_door_pos] = int(5)
 
 
     def build_first_floor(self):
@@ -219,5 +227,5 @@ class MarkethouseModel:
         floor1 = self.add_windows(house)
         # new sim needed
         floor1_foundation = MarkovSimulator(rules=None, map=self.trim_map(self.upscale(foundation)))
-        floor1_foundation.replace_all(MarkovSymbol.WOOL, 0)
+        floor1_foundation.replace_all(14, 0)
         return small_scale_house,floor1,floor1_foundation

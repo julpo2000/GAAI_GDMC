@@ -1,30 +1,28 @@
-from enum import IntEnum
-
+# from enum import IntEnum
 from glm import ivec2
 import numpy as np
-
 from mc.vectorUtil import Rect
 
 
-class MarkovSymbol(IntEnum):
-    AIR = 0
-    WALL = 1
-    INNER = 2
-    HAS_LOWER_FLOOR = 3
-    GLASS = 4
-    DOOR = 5
-    ROOF_SLAB_BOTTOM = 6
-    ROOF_SLAB_TOP = 7
-    NO_LOWER_FLOOR = 8
-    ALL = 9
-    ROOF_PLANKS = 10
-    ROOF_OR_AIR_OR_WOOL = 11
-    PILLAR = 12
-    WALL_OR_GLASS_OR_DOOR_OR_PILLAR = 13
-    WOOL = 14
-    WOOL_ROOF = 15
-    WOOL_PILLAR = 16
-    AIR_OR_WOOL_ROOF = 17
+# class MarkovSymbol(IntEnum):
+#     AIR = 0
+#     WALL = 1
+#     INNER = 2
+#     HAS_LOWER_FLOOR = 3
+#     GLASS = 4
+#     DOOR = 5
+#     ROOF_SLAB_BOTTOM = 6
+#     ROOF_SLAB_TOP = 7
+#     NO_LOWER_FLOOR = 8
+#     ALL = 9
+#     ROOF_PLANKS = 10
+#     ROOF_OR_AIR_OR_WOOL = 11
+#     PILLAR = 12
+#     WALL_OR_GLASS_OR_DOOR_OR_PILLAR = 13
+#     WOOL = 14
+#     WOOL_ROOF = 15
+#     WOOL_PILLAR = 16
+#     AIR_OR_WOOL_ROOF = 17
 
 
 class MarkovRule:
@@ -53,25 +51,25 @@ class MarkovRule:
         for point in self.rect.inner:
             m = self.get(point, rule)
 
-            if m == MarkovSymbol.ALL:
+            if m == 9:
                 continue
 
             n = self.get(point, neighbors)
 
-            if m == MarkovSymbol.INNER:
+            if m == 0:
+                if not(n == m or n == 3):
+                    return False
+            elif m == 2:
                 if not(n == m or n == 1):
                     return False
-            elif m == MarkovSymbol.AIR:
-                if not(n == m or n == MarkovSymbol.HAS_LOWER_FLOOR):
+            elif m == 11:
+                if not(n == 10 or n == 6 or n == 7 or n == 0 or n == 14 or n == 15):
                     return False
-            elif m == MarkovSymbol.ROOF_OR_AIR_OR_WOOL:
-                if not(n == MarkovSymbol.ROOF_PLANKS or n == MarkovSymbol.ROOF_SLAB_BOTTOM or n == MarkovSymbol.ROOF_SLAB_TOP or n == MarkovSymbol.AIR or n == MarkovSymbol.WOOL or n == MarkovSymbol.WOOL_ROOF):
+            elif m == 13:
+                if not(n == 1 or n == 4 or n == 5 or n == 12 or n == 14):
                     return False
-            elif m == MarkovSymbol.WALL_OR_GLASS_OR_DOOR_OR_PILLAR:
-                if not(n == MarkovSymbol.WALL or n == MarkovSymbol.GLASS or n == MarkovSymbol.DOOR or n == MarkovSymbol.PILLAR or n == MarkovSymbol.WOOL):
-                    return False
-            elif m == MarkovSymbol.AIR_OR_WOOL_ROOF:
-                if not(n == MarkovSymbol.AIR or n == MarkovSymbol.WOOL_ROOF):
+            elif m == 17:
+                if not(n == 0 or n == 15):
                     return False
             else:
                 if n != m:
@@ -116,7 +114,7 @@ class ShapeExtender(MarkovRule):
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.WALL)
+    placement: int = int(1)
     places_once: bool = True
 
 
@@ -126,7 +124,7 @@ class ShapeSquarer(MarkovRule):
         [1,0,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.WALL)
+    placement: int = int(1)
     places_once: bool = True
 
 
@@ -136,7 +134,7 @@ class ShapeFiller(MarkovRule):
         [1,0,1],
         [9,1,9],
     ])
-    placement: int = int(MarkovSymbol.WALL)
+    placement: int = int(1)
     places_once: bool = False
 
 
@@ -146,7 +144,7 @@ class CornerPillarer(MarkovRule):
         [13,1,11],
         [11,11,11],
     ])
-    placement: int = int(MarkovSymbol.PILLAR)
+    placement: int = int(12)
     places_once: bool = False
 
 class WoolPillarer(MarkovRule):
@@ -155,7 +153,7 @@ class WoolPillarer(MarkovRule):
         [14,14,0],
         [0,0,0],
     ])
-    placement: int = int(MarkovSymbol.WOOL_PILLAR)
+    placement: int = int(16)
     places_once: bool = False
 
 class WallPillarer(MarkovRule):
@@ -164,7 +162,7 @@ class WallPillarer(MarkovRule):
         [13,1,13],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.PILLAR)
+    placement: int = int(12)
     places_once: bool = False
 
 
@@ -174,7 +172,7 @@ class ShapeProtruder(MarkovRule):
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.WALL)
+    placement: int = int(1)
     places_once: bool = True
 
 class WoolProtruder(MarkovRule):
@@ -183,7 +181,7 @@ class WoolProtruder(MarkovRule):
         [9,0,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.WOOL)
+    placement: int = int(14)
     places_once: bool = True
 
 
@@ -193,7 +191,7 @@ class ShapeEroder(MarkovRule):
         [9,1,0],
         [0,0,0],
     ])
-    placement: int = int(MarkovSymbol.AIR)
+    placement: int = int(0)
     places_once: bool = True
 
 
@@ -203,7 +201,7 @@ class Waller(MarkovRule):
         [2,1,2],
         [2,2,2],
     ])
-    placement: int = int(MarkovSymbol.INNER)
+    placement: int = int(2)
     places_once: bool = False
 
 
@@ -213,7 +211,7 @@ class WindowStarter(MarkovRule):
         [1,1,1],
         [11,11,11],
     ])
-    placement: int = int(MarkovSymbol.GLASS)
+    placement: int = 4
     places_once: bool = True
 
 
@@ -223,8 +221,8 @@ class WindowExtender(MarkovRule):
         [4,1,1],
         [11,11,9],
     ])
-    placement: int = int(MarkovSymbol.GLASS)
-    places_once: bool = True
+    placement: int = 4
+    places_once: bool = False
 
 
 class WindowBreaker(MarkovRule):
@@ -233,7 +231,7 @@ class WindowBreaker(MarkovRule):
         [4,4,4],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.WALL)
+    placement: int = int(1)
     places_once: bool = True
 
 
@@ -243,7 +241,7 @@ class WindowMerger(MarkovRule):
         [4,1,4],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.GLASS)
+    placement: int = 4
     places_once: bool = True
 
 
@@ -253,7 +251,7 @@ class DoorPlacer(MarkovRule):
         [1,1,1],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.DOOR)
+    placement: int = int(5)
     places_once: bool = True
 
 
@@ -263,7 +261,7 @@ class BottomSlabber(MarkovRule):
         [9,10,17],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.ROOF_SLAB_BOTTOM)
+    placement: int = int(6)
     places_once: bool = False
 
 
@@ -273,7 +271,7 @@ class TopSlabber(MarkovRule):
         [6,17,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.ROOF_SLAB_TOP)
+    placement: int = int(7)
     places_once: bool = False
 
 
@@ -283,7 +281,7 @@ class RoofPlanker(MarkovRule):
         [9,3,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.ROOF_PLANKS)
+    placement: int = int(10)
     places_once: bool = False
 
 
@@ -293,5 +291,5 @@ class RoofRemover(MarkovRule):
         [9,11,9],
         [9,9,9],
     ])
-    placement: int = int(MarkovSymbol.AIR)
+    placement: int = int(0)
     places_once: bool = False

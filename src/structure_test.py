@@ -2,7 +2,7 @@
 import os
 import random
 from glm import ivec2, ivec3
-from agents.plot import Plot
+from agents.plot import Plot, Road
 from agents.world import World
 from mc.block import Block
 from mc.geometry import placeLine
@@ -36,6 +36,7 @@ from structures.trees.cypres import Cypres
 from util.range import Range
 from structures.balloon import build_balloon
 script_dir = os.path.dirname(os.path.realpath(__file__))
+from timeit import default_timer as timer
 
 
 
@@ -49,9 +50,7 @@ def main():
     floorY = 4 # For superflat
     itf.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    plot = Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(12,0), 0, 0, ivec2(), "")
-    boat = LargeBoat(world_data)
-    boat.build(itf, plot)
+    test_markethouse(itf, world, world_data)
     
                 
     itf.sendBufferedBlocks()
@@ -82,11 +81,18 @@ def test_vinyard(world_data, itf):
 
 def test_markethouse(itf, world, world_data):
     house = MarketHouse(world)
-    x = random.randint(21,30)
-    y = random.randint(21,30)
+    x = 22 # random.randint(21,30)
+    y = 22 # random.randint(21,30)
     size = ivec2(x,y)
     rect = Rect(size=size)
-    house.build(itf, rect, world_data)
+    world.roads.append(Road(0, 1))
+    start = timer()
+    for i in range(5):
+        print(i)
+        house.build(itf, world_data, Plot(rect, ivec2(), 0, 0, ivec2(), ""))
+        itf.transform.push(Transform(LEFT * 22))
+    end = timer()
+    print(end - start, " seconds")
 
 
 def test_tree(itf):
