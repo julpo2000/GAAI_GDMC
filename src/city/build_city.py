@@ -1,5 +1,8 @@
 import random
 
+import numpy as np
+
+from mc.block import Block
 from mc.interface import Interface
 from mc.vectorUtil import Transform, addY, set_rect_slice
 from mc.worldData import WorldData
@@ -39,7 +42,6 @@ from structures.balloon import build_balloon
 from city.prepare_build_area import prepare_build_area
 
 
-
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
     prepare_build_area(itf, world_data, world)
@@ -68,11 +70,17 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 
 def build_roads(itf: Interface, world_data: WorldData, world: World):
     # first place normal roads
-    for road in world.roads:
+    for road in world.roads[::-1]:
+        if np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))]):
+            palettes = road.block_palletes_inside_wall
+        else:
+            palettes = road.block_palletes_outside_wall
+        palette = palettes[(road.id - 1) % len(palettes)]
+
         for roadpiece in road.road_pieces:
             if roadpiece.is_bridge:
                 continue
-            build_road_piece(itf, world_data, road, roadpiece)
+            build_road_piece(itf, world_data, road, roadpiece, Block(palette))
 
     # place bridges
     for road in world.roads:

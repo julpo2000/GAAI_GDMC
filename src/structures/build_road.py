@@ -1,38 +1,30 @@
-from operator import itemgetter, attrgetter
+from typing import List, Union
+from operator import itemgetter
 
-from gdpc.lookup import VINES
-from glm import ivec2, ivec3
 import numpy as np
 from scipy import ndimage
+from glm import ivec2, ivec3
+from gdpc.lookup import VINES
+
+from util.range import Range
 
 from agents.plot import RoadPiece, Road
-from mc.nbt_util import sign_nbt
-from mc.static_block_lists import TREE_BLOCKS, AIR_BLOCKS
-from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Rect, Transform, addY, Area, direction_to_rotation, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
+
+from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Transform, addY, Area, direction_to_rotation, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
 from mc.block import Block
 from mc.interface import Interface
-from mc.geometry import placeArea, placeRectOutline, placeXStripedArea, placeList, placeLine
-import matplotlib.pyplot as plt
-
-from util.util import stdoutToStderr
-with stdoutToStderr(): # GDPC outputting to stdout on import messes with some scripts
-    from gdpc import interface # Import interface for runCommand
-
-import concurrent.futures # asynchronous for runCommand
-
+from mc.geometry import placeList, placeLine
+from mc.nbt_util import sign_nbt
+from mc.static_block_lists import TREE_BLOCKS
 from mc.worldData import WorldData
+
 from structures.foundation import GroundExtendingFoundation
-from util.range import Range
 
 import models
 
 
-def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece):
-
+def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece, road_block: Block):
     locations = roadpiece.get_final_pixel_heights(world_data=world_data)
-    placeList(itf, locations, Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)]))
-    for location in locations:
-        GroundExtendingFoundation().build_column(itf, world_data, location + DOWN)
 
     for px in locations:
         area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
@@ -44,6 +36,10 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         blocks_to_replace = world_data.get_non_air_blocks(roof_area)
         blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + ("minecraft:snow",) + VINES, inverse=True)
         placeList(itf, blocks_to_replace2, Block("stone_bricks"))
+
+    for location in locations:
+        itf.placeBlock(location, road_block)
+        GroundExtendingFoundation().build_column(itf, world_data, location + DOWN)
 
     # Place lamp posts. TODO: perhaps this should be done at the planning stage.
     # there's this beautiful roadpiece.center_pixels field, but it's not always set :'(
@@ -132,7 +128,7 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
         if added_height > 0:
             block = Block("oak_planks")
         else:
-            block = Block(road.block_pallete[(road.id - 1) % len(road.block_pallete)])
+            block = Block(road.block_palletes_inside_wall[(road.id - 1) % len(road.block_palletes_inside_wall)])
         px.y += added_height
         itf.placeBlock(px, block)
 
