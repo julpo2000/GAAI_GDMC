@@ -53,15 +53,15 @@ class MarketHouse:
 
         floor_rect = rect.eroded(1) # The roof overhangs 1 block # yeah, but the array is padded with zeroes... # Well yeah, but this is only used for the air and the foundation, which do in fact need it.
         # I don't understand why
-        floor_rect.offset += ivec2(1,0)
-        floor_rect.size   += ivec2(0,-1)
+        floor_rect.offset += ivec2(1,1)
+        floor_rect.size   += ivec2(-1,0)
 
         # Clear 10 blocks above with air
         # The 10 is a magic number, and we probably clear more air than needed. It would be better
         # if the sections themselves did this.
         air_floor_rect = copy.deepcopy(floor_rect)
-        air_floor_rect.offset += ivec2(0,-1)
-        air_floor_rect.size   += ivec2(0, 1)
+        air_floor_rect.offset += ivec2(-1,0)
+        air_floor_rect.size   += ivec2( 1,0)
         placeArea(itf, air_floor_rect.toArea(1, 10), Block("air"))
 
         # Build foundation
