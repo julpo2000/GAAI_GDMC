@@ -122,11 +122,11 @@ class WallAgent(Agent):
         straight_direction = vec2(last - first)
 
         def astar_neighbors(point: ivec2):
-            return [
+            return (
                 point
                 for point in neighbors(point, valid_wall_rect, diagonal=True)
                 if not dilated_plot_map[point.x, point.y] # No building on top of plots!
-            ]
+            )
 
         def astar_distance_between(point_a: ivec2, point_b: ivec2):
             cost_base = distance(point_a, point_b) # sqrt(2) for diagonals

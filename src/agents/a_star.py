@@ -51,11 +51,11 @@ class AStarNumpyArray(AStar):
 
     @abstractmethod
     def neighbors(self, node: ivec2):
-        return [
+        return (
             node
             for node in neighbors(node, Rect(size=ivec2(*self.map.shape)))
             if self.map[node.x, node.y] > 0
-        ]
+        )
 
     @abstractmethod
     def distance_between(self, n1, n2):
@@ -85,10 +85,10 @@ class AStarRoadPath(AStar):
         self.building_map = building_map
         self.road_map = road_map
         self.water_map = self.world_data.water_map
-        for i in range(width - 1):
-            self.building_map = ndimage.binary_dilation(self.building_map)
-            # self.road_map = ndimage.binary_dilation(self.road_map)
-            self.water_map = ndimage.binary_dilation(self.water_map)
+        if width > 1:
+            self.building_map = ndimage.binary_dilation(self.building_map, iterations=width-1)
+            # self.road_map = ndimage.binary_dilation(self.road_map, iterations=width-1)
+            self.water_map = ndimage.binary_dilation(self.water_map, iterations=width-1)
 
         self.start = start
         self.goal = goal
@@ -99,14 +99,14 @@ class AStarRoadPath(AStar):
     @abstractmethod
     def neighbors(self, node):
         margin = 6
-        return [
+        return (
             node
             for node in neighbors(node, Rect(size=ivec2(*self.building_map.shape)).eroded(margin), diagonal=self.diagonal)
             if (
                 not (self.avoid_plots and self.building_map[node.x, node.y] > 0) and
                 not (self.avoid_roads and self.road_map[node.x, node.y] > 0)
             )
-        ]
+        )
 
     @abstractmethod
     def distance_between(self, n1, n2):
