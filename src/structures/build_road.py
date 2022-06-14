@@ -83,7 +83,7 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         )
 
 
-def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece):
+def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece, road_block: Block):
     # yes this code is a nightmare, don't worry about it.
     min_x = min(roadpiece.pixels, key=itemgetter(0)).x
     max_x = max(roadpiece.pixels, key=itemgetter(0)).x
@@ -128,7 +128,7 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
         if added_height > 0:
             block = Block("oak_planks")
         else:
-            block = Block(road.block_palletes_inside_wall[(road.id - 1) % len(road.block_palletes_inside_wall)])
+            block = road_block
         px.y += added_height
         itf.placeBlock(px, block)
 
