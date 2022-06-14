@@ -3,10 +3,11 @@ import random
 import numpy as np
 from glm import ivec3
 
+from agents.world import World
 from mc.block import Block
 from mc.geometry import placeArea, placeList
 from mc.interface import Interface
-from mc.vectorUtil import Transform, Area, UP
+from mc.vectorUtil import Transform, Area, UP, addY
 from mc.worldData import WorldData
 
 from agents.plot import Plot
@@ -18,7 +19,7 @@ from structures.chimney import build_chimney
 
 
 class CellTestHouse:
-    def __init__(self, world_data: WorldData, plot: Plot):
+    def __init__(self, world: World, world_data: WorldData, plot: Plot):
         self.world_data = world_data
         self.plot = plot
 
@@ -44,7 +45,7 @@ class CellTestHouse:
             height_array[corner[0], corner[1]] = 0
 
         # first the blueprint generator defines where doors, ladders and overarching architectural features need to go
-        self.blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data)
+        self.blueprint_generator = CellBlueprintGenerator(height_array, self.plot, self.world_data, world)
         blueprint, height_map, self.interiors, self.porch = self.blueprint_generator.make_blueprint()
 
         # then the stack generator deals with implementing the blueprint, dealing with all the model transforms
@@ -89,6 +90,9 @@ class CellTestHouse:
 
         for interior in self.interiors:
             interior.build(itf)
+
+        sign = self.blueprint_generator.sign
+        itf.placeBlock(addY(sign[1], 2), block=sign[0])
 
         # Build chimney (hacked in afterwards by Arthur)
         stack_height_max = max(len(stack.cells) for stack in self.stacks)
