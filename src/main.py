@@ -52,8 +52,8 @@ try:
     from structures.balloon import BALLOON_SIZE
     from structures.large_boat.large_boat import LargeBoat
 
-    from build_city import build_city, build_roads
-    from prepare_build_area import remove_surface_lava
+    from city.build_city import build_city, build_roads
+    from city.prepare_build_area import remove_surface_lava
 
 except requests.ConnectionError: # pylint: disable=broad-except
     eprint(                                                                     # <- 72'th character
