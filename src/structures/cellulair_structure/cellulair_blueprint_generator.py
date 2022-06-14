@@ -277,9 +277,9 @@ class CellBlueprintGenerator:
                 rect = Rect(offset=offset, size=ivec2(3, 3))
                 self.porch += [addY(point, - 1) for point in rect.inner]
 
-                local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
-                test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
-                self.porch += [addY(point, -1) for point in test]
+                # local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
+                # test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
+                # self.porch += [addY(point, -1) for point in test]
 
     def _make_address_sign(self, plot, world, k):
         road = world.get_road_from_id(plot.road_id)
