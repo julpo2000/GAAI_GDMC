@@ -123,9 +123,12 @@ class WallAgent(Agent):
 
         def astar_neighbors(point: ivec2):
             return (
-                point
-                for point in neighbors(point, valid_wall_rect, diagonal=True)
-                if not dilated_plot_map[point.x, point.y] # No building on top of plots!
+                neighbor
+                for neighbor in neighbors(point, valid_wall_rect, diagonal=True)
+                if (
+                    not dilated_plot_map[neighbor.x, neighbor.y] and # No building on top of plots!
+                    glm.dot(vec2(neighbor - point), straight_direction) >= 0 # Never go back!
+                )
             )
 
         def astar_distance_between(point_a: ivec2, point_b: ivec2):
@@ -149,18 +152,13 @@ class WallAgent(Agent):
             # Try to not obliterate the natives
             cost_structure = 25 if dilated_structure_map[point_b.x, point_b.y] else 0
 
-            # Never go back!
-            direction = vec2(point_b - point_a)
-            is_backward = glm.dot(direction, straight_direction) < 0
-            cost_backward = 100 if is_backward else 0
-
             # We prefer being convex over concave: more space for the same amount of wall!
             # This computation uses the fact that the the convex hull points go counter-clockwise,
             # so the outside of the wall is to the right of first->last.
             is_concave = glm.dot(vec2(point_b - first), perpendicular(straight_direction)) < 0
             cost_concave = .15 if is_concave else 0
 
-            return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_structure + cost_backward + cost_concave
+            return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_structure + cost_concave
 
         path = astar.find_path(
             start          = first,
