@@ -90,8 +90,6 @@ class PlotAgent(Agent):
             # print("unable to find spot next to road")
             return None, 0
 
-        height = random_road_piece.get_pixel_height(self.world.world_data, road_edge)
-
         door_location = road_edge + build_direction
 
         # check how long the side of the house facing the road can be
@@ -123,6 +121,8 @@ class PlotAgent(Agent):
         if max_build_depth < self.minimal_house_depth:
             # print("house depth too low")
             return None, 0
+
+        height = random_road_piece.get_pixel_height(self.world.world_data, road_edge)
 
         best_rect = None
         best_evaluation = -math.inf
