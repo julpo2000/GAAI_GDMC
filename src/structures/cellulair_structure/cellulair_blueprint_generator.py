@@ -512,7 +512,7 @@ class CellBlueprintGenerator:
                 ladder_side = i
 
         # gonna place at least some ladders
-        if ladder_side is not -1:
+        if ladder_side != -1:
             for floor in range(lowest_floor, top_height + 1):
                 blueprint_cell = self.blueprint[point.x, floor, point.y]
                 layout_coord = self._point_to_floor_plan_coord(point, ladder_side)
