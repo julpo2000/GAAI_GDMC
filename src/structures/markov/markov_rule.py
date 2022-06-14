@@ -34,9 +34,7 @@ class MarkovRule:
     places_once: bool = True
 
     def rotate(self, rotation):
-        rotated = copy.deepcopy(self.rule)
-        rotated = np.rot90(rotated, k=rotation)
-        return rotated
+        return np.rot90(self.rule, k=rotation)
 
     def get(self, point: ivec2, map: np.ndarray = None):
         if map is None:
