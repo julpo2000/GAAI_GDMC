@@ -182,16 +182,15 @@ def _place_farm_stack(itf: Interface, point: ivec3, farm_type: str):
     plant_type = Block(crop_names)
     farmland = Block("farmland", otherData="moisture=7")
 
-    itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
-    itf.placeBlock(Transform(point        ), farmland     )
-    itf.placeBlock(Transform(point +    UP), plant_type   )
+    itf.placeBlock(point        , farmland  )
+    itf.placeBlock(point +    UP, plant_type)
 
 
 def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, world: World, farm_type: str):
     water = Block("minecraft:oak_slab", otherData="type=top, waterlogged=true")
 
-    itf.placeBlock(Transform(point + -1*UP), Block("dirt")) # Just in case
-    itf.placeBlock(Transform(point        ), water        )
+    itf.placeBlock(point + -1*UP, Block("dirt")) # Just in case
+    itf.placeBlock(point        , water        )
 
     # Surround with farm stacks to avoid spillage. We can safely extend one block, since it is
     # guaranteed that there is no water at the edge of the farm area.
@@ -200,6 +199,7 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, worl
             if dx == 0 and dz == 0: continue
             neighbor = point + ivec3(dx, 0, dz)
             if world_data.heightmap[neighbor.x, neighbor.z] - 1 >= point.y: continue
+            itf.placeBlock(neighbor + -1*UP, Block("dirt"))
             _place_farm_stack(itf, neighbor, farm_type)
             world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y + 1
             world.farm_map.map[neighbor.x, neighbor.z] = 1
