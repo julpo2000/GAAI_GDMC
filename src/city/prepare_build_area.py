@@ -6,19 +6,17 @@ from glm import ivec2, ivec3
 from nbt.nbt import TAG_Compound
 from scipy import ndimage
 
-from mc.geometry import placeList, placeRect, placeLine, placeCuboid
-from mc.vectorUtil import Transform, addY, vecString, line_to_pixels, Area, Rect, dropY
-from mc.interface import Interface, getBuildArea
+from mc.geometry import placeList
+from mc.vectorUtil import Transform, addY
+from mc.interface import Interface
 from mc.worldData import WorldData
 from agents.world import World
-from util.range import Range
 import numpy as np
 from mc.block import Block
 from mc.static_block_lists import LAVA_BLOCKS, TREE_BLOCKS, TREE_LOGS, LEAVES, RANDOM_SHIT_IN_TREES
 from gdpc.lookup import VINES
 
 from models import oak_tree1, spruce_tree1, birch_tree1, acacia_tree1
-import matplotlib.pyplot as plt
 
 
 def prepare_build_area(itf, world_data: WorldData, world: World):
@@ -29,12 +27,15 @@ def prepare_build_area(itf, world_data: WorldData, world: World):
 
 # TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
 # jelmer note: thats cause it places a crap ton of blocks in forests
-def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5):
+def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5, tree_removal_mask=None):
     transform = Transform(addY(world.build_rect.offset, y=0))
     itf.transform.push(transform)
 
     structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
     tree_remove_area1 = ndimage.binary_dilation(structures_map, iterations=margin)
+
+    if tree_removal_mask is not None:
+        tree_remove_area1 = tree_remove_area1 * tree_removal_mask
 
     tree_remove_area2 = tree_remove_area1 * world_data.tree_map
     tree_remove_area2 = ndimage.binary_dilation(tree_remove_area2, iterations=12)

@@ -5,13 +5,11 @@ from typing import List
 
 from agents.a_star import AStarRoadPath
 from agents.plot import Road
-from agents.road_special_agent import RoadSpecialAgent
-from agents.road_util import find_closest_road_node, generate_road_pieces_from_path
+from agents.road_util import generate_road_pieces_from_path
 from agents.world import World
-from mc.vectorUtil import Rect, l1Distance
+from mc.vectorUtil import Rect, l1Distance, set_rect
 from mc.worldData import WorldData
-from util.range import Range
-import matplotlib.pyplot as plt
+import numpy as np
 
 
 def inter_city_road(worlds: List[World], world_rect: Rect):
@@ -50,7 +48,13 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
         else:
             print("Inter-city road unsuccessful")
 
-    return world, world_data
+    tree_removal_mask = np.ones_like(unbuildable_map)
+    for subworld in worlds:
+        rect = deepcopy(subworld.build_rect)
+        rect.offset -= deepcopy(world.build_rect.offset)
+        set_rect(tree_removal_mask, rect, 0)
+
+    return world, world_data, tree_removal_mask
 
 
 def combine_worlds(worlds: List[World], world_data):
@@ -68,7 +72,6 @@ def combine_worlds(worlds: List[World], world_data):
         combined_world.wall_map.map[offset.x:offset.x + world.build_rect.size.x, offset.y:offset.y + world.build_rect.size.y] += world.wall_map.map
         combined_world.walled_in_map.map[offset.x:offset.x + world.build_rect.size.x, offset.y:offset.y + world.build_rect.size.y] += world.walled_in_map.map
     return combined_world
-
 
 
 def find_roads_to_connect_between_towns(worlds: List[World], build_rect_offset):
@@ -127,6 +130,6 @@ def build_road_between_points(world, point1, point2, width=3, average_road_lengt
                                                              world_data=world.world_data,
                                                              average_road_length=average_road_length)
 
-
+    world.process_new_road_pixels(all_pixels)
     return Road(id=len(world.roads) + 1, width=width, road_pieces=road_pieces)
 

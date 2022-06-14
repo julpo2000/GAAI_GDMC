@@ -53,7 +53,7 @@ try:
     from structures.large_boat.large_boat import LargeBoat
 
     from city.build_city import build_city, build_roads
-    from city.prepare_build_area import remove_surface_lava
+    from city.prepare_build_area import remove_surface_lava, bulldoze_and_replace_tree_removal
 
 except requests.ConnectionError: # pylint: disable=broad-except
     eprint(                                                                     # <- 72'th character
@@ -380,7 +380,8 @@ def main():
         cities.append(world)
 
     if len(rects) > 1:
-        world, world_data = inter_city_road(cities, build_rect)
+        world, world_data, tree_removal_mask = inter_city_road(cities, build_rect)
+        bulldoze_and_replace_tree_removal(itf, world_data, world, tree_removal_mask=tree_removal_mask)
         transform = Transform(addY(world.build_rect.offset, y=0))
         itf.transform.push(transform)
         build_roads(itf, world_data, world, enforce_outside_wall_palette=True)
