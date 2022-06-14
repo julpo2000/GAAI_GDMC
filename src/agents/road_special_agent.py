@@ -39,15 +39,12 @@ class RoadSpecialAgent(RoadAgent):
                 else:
                     continue
 
-    def extend_road_to_location(self, location, closest_road, closest_node, is_head_node, is_new_road, bulldoze=True,
-                                inter_city_road=False, average_road_length=15, soft_avoid_map=None):
+    def extend_road_to_location(self, location, closest_road, closest_node, is_head_node, is_new_road, bulldoze=True):
 
-        avoid_plots = False if inter_city_road else False
         AStarAgent = AStarRoadPath(road_map=self.world.road_map.map, building_map=self.world.plot_map.map,
                                    world_data=self.world.world_data,
                                    start=closest_node, goal=location, width=closest_road.width,
-                                   avoid_roads=False, avoid_plots=avoid_plots, diagonal=True,
-                                   soft_avoid_map=soft_avoid_map)
+                                   avoid_roads=False, avoid_plots=False, diagonal=True)
         path = AStarAgent.get_path()
 
         if path is None:
@@ -56,11 +53,7 @@ class RoadSpecialAgent(RoadAgent):
 
         road_pieces, all_pixels = generate_road_pieces_from_path(path, closest_road.width,
                                                                  start_from_head=is_head_node,
-                                                                 world_data=self.world.world_data,
-                                                                 average_road_length=average_road_length)
-
-        if inter_city_road:
-            return Road(id=len(self.world.roads) + 1, width=closest_road.width, road_pieces=road_pieces)
+                                                                 world_data=self.world.world_data)
 
         if not self.collides(all_pixels, bulldoze=bulldoze):
             self.world.process_new_road_pixels(all_pixels)
