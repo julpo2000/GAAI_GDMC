@@ -71,7 +71,7 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
 def build_roads(itf: Interface, world_data: WorldData, world: World):
     # first place normal roads
     for road in world.roads[::-1]:
-        if np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))]):
+        if road.width >= 4 or np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))]):
             palettes = road.block_palletes_inside_wall
         else:
             palettes = road.block_palletes_outside_wall
