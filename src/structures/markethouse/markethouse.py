@@ -44,7 +44,7 @@ class MarketHouse:
         ADDITIONAL_ROTATION = 1
         t1, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height - 1)
         t2, size    = rotationTransform(Rect(size=size), ADDITIONAL_ROTATION)
-        transform = t1 @ t2
+        transform = t1 @ t2 @ Transform(ivec3(-1,0,-1))
 
         t = copy.deepcopy(itf.transform)
         itf.transform.push(transform)
@@ -52,11 +52,17 @@ class MarketHouse:
         rect = Rect(size=size)
 
         floor_rect = rect.eroded(1) # The roof overhangs 1 block # yeah, but the array is padded with zeroes... # Well yeah, but this is only used for the air and the foundation, which do in fact need it.
+        # I don't understand why
+        floor_rect.offset += ivec2(1,0)
+        floor_rect.size   += ivec2(0,-1)
 
         # Clear 10 blocks above with air
         # The 10 is a magic number, and we probably clear more air than needed. It would be better
         # if the sections themselves did this.
-        placeArea(itf, floor_rect.toArea(1, 10), Block("air"))
+        air_floor_rect = copy.deepcopy(floor_rect)
+        air_floor_rect.offset += ivec2(0,-1)
+        air_floor_rect.size   += ivec2(0, 1)
+        placeArea(itf, air_floor_rect.toArea(1, 10), Block("air"))
 
         # Build foundation
         foundation = SolidFoundation(self.block_dict[1])
