@@ -85,18 +85,18 @@ class AStarRoadPath(AStar):
         self.building_map = building_map
         self.road_map = road_map
         self.water_map = self.world_data.water_map
+        self.soft_avoid_map = soft_avoid_map
         if width > 1:
             self.building_map = ndimage.binary_dilation(self.building_map, iterations=width-1)
             # self.road_map = ndimage.binary_dilation(self.road_map, iterations=width-1)
             self.water_map = ndimage.binary_dilation(self.water_map, iterations=width-1)
+            self.soft_avoid_map = ndimage.binary_dilation(soft_avoid_map, iterations=width-1)
 
         self.start = start
         self.goal = goal
         self.avoid_roads = avoid_roads
         self.avoid_plots = avoid_plots
         self.diagonal = diagonal
-
-        self.soft_avoid_map = soft_avoid_map
 
     @abstractmethod
     def neighbors(self, node):
