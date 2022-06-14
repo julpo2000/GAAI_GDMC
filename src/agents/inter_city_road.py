@@ -25,11 +25,11 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
 
     unbuildable_map = copy(world.plot_map.map)
     unbuildable_map += world.road_map.map + world.world_data.structure_map + world.wall_map.map +\
-                       world.farm_map.map + world.expanded_plot_map.map + world.water_plot_map.map + \
+                       world.farm_map.map + world.water_plot_map.map + \
                        world.walled_in_map.map
 
-    avoid_if_possible_map = world.world_data.structure_map + world.wall_map.map + 2*world.plot_map.map +\
-                       world.farm_map.map + world.expanded_plot_map.map + world.water_plot_map.map
+    avoid_if_possible_map = world.world_data.structure_map + 5*world.wall_map.map + 2*world.plot_map.map +\
+                       world.farm_map.map + world.water_plot_map.map
 
     for point1, point2 in roads_to_lay:
         road = build_road_between_points(world, point1, point2, soft_avoid_map=avoid_if_possible_map*5)
