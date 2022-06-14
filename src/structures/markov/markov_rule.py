@@ -1,10 +1,10 @@
-import copy
-from enum import Enum, IntEnum
-import random
-from typing import List
+from enum import IntEnum
+
 from glm import ivec2
 import numpy as np
+
 from mc.vectorUtil import Rect
+
 
 class MarkovSymbol(IntEnum):
     AIR = 0
@@ -52,9 +52,12 @@ class MarkovRule:
     def is_rotated_match(self, rule: np.ndarray, neighbors: np.ndarray):
         for point in self.rect.inner:
             m = self.get(point, rule)
-            n = self.get(point, neighbors)
+
             if m == MarkovSymbol.ALL:
                 continue
+
+            n = self.get(point, neighbors)
+
             if m == MarkovSymbol.INNER:
                 if not(n == m or n == 1):
                     return False
