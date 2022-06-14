@@ -26,6 +26,9 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
     unbuildable_map += world.road_map.map + world.world_data.structure_map + world.wall_map.map +\
                        world.farm_map.map + world.expanded_plot_map.map + world.water_plot_map.map
 
+    avoid_if_possible_map = world.world_data.structure_map + world.wall_map.map + 2*world.plot_map.map +\
+                       world.farm_map.map + world.expanded_plot_map.map + world.water_plot_map.map
+
     for world1, world2, location, closest_road, closest_node, is_head_node, is_new_road in roads_to_lay:
         closest_road.width = 3
         location += world1.build_rect.offset - world.build_rect.offset
@@ -33,7 +36,7 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
 
         road = RoadSpecialAgent.extend_road_to_location(road_agent, location, closest_road, closest_node, is_head_node,
                                                  is_new_road, bulldoze=True, inter_city_road=True,
-                                                        average_road_length=15)
+                                                        average_road_length=15, soft_avoid_map=avoid_if_possible_map*5)
 
         if type(road) == Road:
             print("ROAD IS OF MADE OF ROAD :)")

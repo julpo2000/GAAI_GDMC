@@ -79,7 +79,7 @@ class AStarNumpyArray(AStar):
 
 class AStarRoadPath(AStar):
     def __init__(self, road_map: np.array, building_map, world_data: WorldData, start: ivec2, goal: ivec2, width=2,
-                 avoid_roads=False, avoid_plots=True, diagonal=False):
+                 avoid_roads=False, avoid_plots=True, diagonal=False, soft_avoid_map=None):
         self.world_data = world_data
 
         self.building_map = building_map
@@ -95,6 +95,8 @@ class AStarRoadPath(AStar):
         self.avoid_roads = avoid_roads
         self.avoid_plots = avoid_plots
         self.diagonal = diagonal
+
+        self.soft_avoid_map = soft_avoid_map
 
     @abstractmethod
     def neighbors(self, node):
@@ -115,12 +117,12 @@ class AStarRoadPath(AStar):
         road_cost = 2 if self.road_map[n2.x, n2.y] == 0 else 1
         water_cost = 0 if self.water_map[n2.x, n2.y] == 0 else 20
         height_difference_cost = 4*abs(self.world_data.heightmap[n1.x, n1.y] - self.world_data.heightmap[n2.x, n2.y])**2
-        # print("slope cost: ", slope_cost)
-        # print("road_cost: ", road_cost)
-        # print("water_cost: ", water_cost)
-        # print("height_difference_cost", height_difference_cost)
 
-        return base_cost + slope_cost + road_cost + water_cost + height_difference_cost
+        extra_cost = 0
+        if self.soft_avoid_map is not None:
+            extra_cost = self.soft_avoid_map[n2.x, n2.y]
+
+        return base_cost + slope_cost + road_cost + water_cost + height_difference_cost + extra_cost
 
     @abstractmethod
     def heuristic_cost_estimate(self, current, goal):

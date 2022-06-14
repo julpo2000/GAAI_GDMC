@@ -40,13 +40,14 @@ class RoadSpecialAgent(RoadAgent):
                     continue
 
     def extend_road_to_location(self, location, closest_road, closest_node, is_head_node, is_new_road, bulldoze=True,
-                                inter_city_road=False, average_road_length=15):
+                                inter_city_road=False, average_road_length=15, soft_avoid_map=None):
 
         avoid_plots = False if inter_city_road else False
         AStarAgent = AStarRoadPath(road_map=self.world.road_map.map, building_map=self.world.plot_map.map,
                                    world_data=self.world.world_data,
                                    start=closest_node, goal=location, width=closest_road.width,
-                                   avoid_roads=False, avoid_plots=avoid_plots, diagonal=True)
+                                   avoid_roads=False, avoid_plots=avoid_plots, diagonal=True,
+                                   soft_avoid_map=soft_avoid_map)
         path = AStarAgent.get_path()
 
         if path is None:
