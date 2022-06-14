@@ -36,7 +36,7 @@ from structures.large_boat.large_boat import LargeBoat
 from structures.balloon import build_balloon
 
 
-from prepare_build_area import prepare_build_area
+from city.prepare_build_area import prepare_build_area
 
 
 
