@@ -335,7 +335,7 @@ def generate_chronicle(world: World):
 
 
 def split_build_area(build_rect: Rect):
-    if max(build_rect.size) > 600:
+    if max(build_rect.size) > 599:
         print("Large build area detected..")
         size = build_rect.size / 2
         margin = max(build_rect.size) // 15
@@ -399,7 +399,7 @@ if __name__ == '__main__':
     main()
 
 
-# /setbuildarea ~ 0 ~ ~300 ~60 ~300
+# /setbuildarea ~ 0 ~ ~300 ~200 ~300
 # /setbuildarea ~-128 0 ~-128 ~128 255 ~128
 # /setbuildarea ~-216 0 ~-216 ~216 255 ~216
 # /setbuildarea ~-500 0 ~-500 ~500 255 ~500
