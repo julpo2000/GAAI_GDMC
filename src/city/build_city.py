@@ -8,7 +8,7 @@ from mc.vectorUtil import Transform, addY, set_rect_slice
 from mc.worldData import WorldData
 
 from agents.world import World
-from agents.plot import Plot, BuildingType
+from agents.plot import Plot, BuildingType, Road
 
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
@@ -68,25 +68,29 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     itf.transform.pop(transform)
 
 
+def get_road_palette(road: Road, world: World, enforce_outside_wall_palette: bool = False):
+    if not enforce_outside_wall_palette and (road.width >= 4 or np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))])):
+        palettes = road.block_palletes_inside_wall
+    else:
+        palettes = road.block_palletes_outside_wall
+    return palettes[(road.id - 1) % len(palettes)]
+
+
 def build_roads(itf: Interface, world_data: WorldData, world: World, enforce_outside_wall_palette: bool = False):
     # first place normal roads
     for road in world.roads[::-1]:
-        if not enforce_outside_wall_palette and (road.width >= 4 or np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))])):
-            palettes = road.block_palletes_inside_wall
-        else:
-            palettes = road.block_palletes_outside_wall
-        palette = palettes[(road.id - 1) % len(palettes)]
-
+        palette = get_road_palette(road, world, enforce_outside_wall_palette)
         for roadpiece in road.road_pieces:
             if roadpiece.is_bridge:
                 continue
             build_road_piece(itf, world_data, road, roadpiece, Block(palette))
 
     # place bridges
-    for road in world.roads:
+    for road in world.roads[::-1]:
+        palette = get_road_palette(road, world, enforce_outside_wall_palette)
         for roadpiece in road.road_pieces:
             if roadpiece.is_bridge:
-                build_bridge(itf, world_data, road, roadpiece)
+                build_bridge(itf, world_data, road, roadpiece, Block(palette))
 
 
 def build_houses(itf: Interface, world_data: WorldData, world: World):
