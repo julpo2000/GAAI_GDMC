@@ -90,7 +90,8 @@ class AStarRoadPath(AStar):
             self.building_map = ndimage.binary_dilation(self.building_map, iterations=width-1)
             # self.road_map = ndimage.binary_dilation(self.road_map, iterations=width-1)
             self.water_map = ndimage.binary_dilation(self.water_map, iterations=width-1)
-            self.soft_avoid_map = ndimage.binary_dilation(soft_avoid_map, iterations=width-1)
+            for _ in range(width-1):
+                self.soft_avoid_map = ndimage.grey_dilation(self.soft_avoid_map, footprint=[[0,1,0],[1,1,1],[0,1,0]])
 
         self.start = start
         self.goal = goal
