@@ -67,7 +67,7 @@ class GroundExtendingFoundation(ColumnWiseFoundation):
     def build_column(self, itf: Interface, world_data: WorldData, vec: ivec3):
         world_data_vec = world_data.to_map_space_3D(itf.transform, vec)
         top_block_name = world_data.surface_blocks[world_data_vec.x][world_data_vec.z]
-        if top_block_name in ["minecraft:water, minecraft:lava"]:
+        if top_block_name in ["minecraft:water", "minecraft:lava"]:
             top_block_name = "minecraft:grass_block"
         block_name = top_block_name
         if top_block_name == "minecraft:grass_block":
