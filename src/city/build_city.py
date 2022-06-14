@@ -223,10 +223,11 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "bench":
             build_bench(itf, world_data, world, plot)
 
-        if plot.name == "balloon":
-            build_balloon(itf, world_data, plot)
-
         if plot.name == "large_boat":
             build_large_boat(itf, world_data, plot)
+
+    for plot in world.misc_plots:
+        if plot.name == "balloon":
+            build_balloon(itf, world_data, world, plot) # Must be after all other expanding plots!
 
     build_farm_borders(itf, world_data, world)

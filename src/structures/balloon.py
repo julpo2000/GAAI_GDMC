@@ -4,13 +4,14 @@ import numpy as np
 from glm import ivec2, ivec3
 from gdpc.lookup import COLORS
 
-from mc.vectorUtil import Area, Transform, UP
+from mc.vectorUtil import Area, Transform, UP, set_rect_slice
 from mc.block import Block
 from mc.interface import Interface
 from mc.geometry import placeArea
 from mc.worldData import WorldData
 
 from agents.plot import Plot
+from agents.world import World
 
 from structures.util import get_random_wood_type
 
@@ -20,7 +21,9 @@ from models import balloon
 BALLOON_SIZE = ivec2(3,3)
 
 
-def build_balloon(itf: Interface, world_data: WorldData, plot: Plot):
+def build_balloon(itf: Interface, world_data: WorldData, world: World, plot: Plot):
+    # Mark covered points so the intercity road can avoid them
+    set_rect_slice(world.expanded_plot_map.map, plot.rect.dilated(9), 1) # This margin is slightly larger than needed.
     # substitutions
     color = np.random.choice(COLORS[1:])
     wood = get_random_wood_type(world_data)
