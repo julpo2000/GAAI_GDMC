@@ -126,12 +126,15 @@ class Road:
     name: str = field(default_factory=generate_streetname)
     n_houses: int = 1
 
-    block_pallete = [
+    block_palletes_inside_wall = [
         # ["grass_block", "grass_path", "coarse_dirt"],
         ["dead_tube_coral_block", "dead_bubble_coral_block", "dead_fire_coral_block", "dead_brain_coral_block", "dead_horn_coral_block"],
         ["andesite", "polished_andesite", "stone"],
         ["stone_bricks", "stone", "cobblestone"]
-        ]
+    ]
+    block_palletes_outside_wall = [
+        25 * ["grass_path"] + ["cobblestone", "mossy_cobblestone"]
+    ]
 
     def get_head_node(self):
         return self.road_pieces[-1].nodes[1]
