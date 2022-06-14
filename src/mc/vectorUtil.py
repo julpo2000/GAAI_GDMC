@@ -501,16 +501,12 @@ def flipZAreaTransform(area: Area):
 
 
 def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
-    delta = vec2(line.max - line.min)
+    delta = np.array(line.max - line.min)
     max_delta = int(max(abs(delta)))
     if max_delta == 0:
-        return np.array([[]])
-    pixels = np.zeros((max_delta + 1, 2), dtype=np.signedinteger)
-    # This loop could perhaps be further optimized with numpy
-    for i in range(max_delta + 1):
-        pixel = np.array(line.min, dtype=float) + ( (i * delta) / max_delta )
-        pixel = np.rint(pixel).astype(np.signedinteger)
-        pixels[i] = pixel
+        return np.array([])
+    pixels = delta[np.newaxis,:] * np.arange(max_delta + 1)[:,np.newaxis] / max_delta + np.array(line.min)
+    pixels = np.rint(pixels).astype(np.signedinteger)
 
     if width > 1:
         min_pixel = np.array([min(line.max.x, line.min.x), min(line.max.y, line.min.y)])
@@ -529,16 +525,12 @@ def line_to_pixels_numpy(line: Range[ivec2], width: int = 1):
     return pixels
 
 def line_to_voxels_numpy(line: Range[ivec3], width: int = 1):
-    delta = vec3(line.max - line.min)
+    delta = np.array(line.max - line.min)
     max_delta = int(max(abs(delta)))
     if max_delta == 0:
-        return np.array([[]])
-    voxels = np.zeros((max_delta + 1, 3), dtype=np.signedinteger)
-    # This loop could perhaps be further optimized with numpy
-    for i in range(max_delta + 1):
-        voxel = np.array(line.min, dtype=float) + ( (i * delta) / max_delta )
-        voxel = np.rint(voxel).astype(np.signedinteger)
-        voxels[i] = voxel
+        return np.array([])
+    voxels = delta[np.newaxis,:] * np.arange(max_delta + 1)[:,np.newaxis] / max_delta + np.array(line.min)
+    voxels = np.rint(voxels).astype(np.signedinteger)
 
     if width > 1:
         min_voxel = np.array([min(line.max.x, line.min.x), min(line.max.y, line.min.y), min(line.max.z, line.min.z)])
@@ -557,13 +549,13 @@ def line_to_voxels_numpy(line: Range[ivec3], width: int = 1):
 
     return voxels
 
-def line_to_pixels(line: Range[ivec2], width: int = 1) -> List[ivec2]:
+def line_to_pixels(line: Range[ivec2], width: int = 1):
     pixel_array = line_to_pixels_numpy(line, width)
-    return [ivec2(*pixel) for pixel in pixel_array]
+    return [ivec2(pixel[0], pixel[1]) for pixel in pixel_array]
 
 def line_to_voxels(line: Range[ivec3], width: int = 1) -> List[ivec3]:
-    pixel_array = line_to_voxels_numpy(line, width)
-    return [ivec3(*pixel) for pixel in pixel_array]
+    voxel_array = line_to_voxels_numpy(line, width)
+    return [ivec3(pixel[0], pixel[1], pixel[2]) for pixel in voxel_array]
 
 def rect_slice(array: np.ndarray, rect: Rect):
     return array[rect.begin.x:rect.end.x, rect.begin.y:rect.end.y]
@@ -626,5 +618,3 @@ def find_rectangles_in_array(array: np.ndarray, exact_size: ivec2):
 
 def set_rect(array: np.ndarray, rect: Rect, value: int = 1):
     array[rect.offset.x:rect.offset.x + rect.size.x, rect.offset.y:rect.offset.y + rect.size.y] = value
-
-
