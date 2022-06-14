@@ -383,7 +383,7 @@ def main():
         world, world_data = inter_city_road(cities, build_rect)
         transform = Transform(addY(world.build_rect.offset, y=0))
         itf.transform.push(transform)
-        build_roads(itf, world_data, world)
+        build_roads(itf, world_data, world, enforce_outside_wall_palette=True)
         itf.transform.pop(transform)
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
