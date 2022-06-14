@@ -31,8 +31,11 @@ class Plot:
     critical: bool = False
     building_type: Optional[BuildingType] = None
     house_number: Optional[int] = None
-    family_name: Optional[str] = field(default_factory=generate_surname)
+    family_name: Optional[str] = None
     year_built: Optional[int] = None
+
+    def generate_family_name(self):
+        self.family_name = generate_surname()
 
 
 @dataclass

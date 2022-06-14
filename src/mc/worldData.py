@@ -1,4 +1,4 @@
-from typing import Union, Optional, List
+from typing import List, Tuple
 from dataclasses import dataclass, field
 from operator import itemgetter
 
@@ -10,9 +10,9 @@ from gdpc.lookup import VINES
 
 from names.generate_names import generate_cityname
 
-from .vectorUtil import Area, Rect, Transform, addY, dropY, sum_of_rect
+from .vectorUtil import Rect, Transform, addY, dropY, sum_of_rect
 from .interface import getWorldSlice
-from .static_block_lists import TREE_LOGS, TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS, RANDOM_SHIT_IN_TREES
+from .static_block_lists import TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS, RANDOM_SHIT_IN_TREES
 
 
 @dataclass
@@ -46,10 +46,10 @@ class WorldData:
             imgs = [self.heightmap, self.tree_map, self.water_map, self.river_map, self.slope_map, self.structure_map]
             labels = ['height map', 'tree map', 'water map', 'river map', 'slope map', 'structure map']
             fig = plt.figure()
-            for i in range(len(imgs)):
+            for i, (img, label) in enumerate(zip(imgs, labels)):
                 fig.add_subplot(2, 3, i + 1)
-                plt.imshow(imgs[i], origin='lower')
-                plt.title(labels[i])
+                plt.imshow(img, origin='lower')
+                plt.title(label)
             plt.show()
 
     def __grid_search_biomes(self):
@@ -126,7 +126,7 @@ class WorldData:
         return self.get_good_build_locations(size, step_resolution, margin, top_n=1)[0][0]
 
     def get_good_build_locations(self, size=30, step_resolution=15, margin=0, top_n=10):
-        options = []
+        options: List[Tuple[ivec2, float]] = []
 
         if margin == 0:
             margin = round(self.slope_map.shape[0] * 0.2)

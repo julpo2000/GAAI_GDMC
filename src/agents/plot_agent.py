@@ -9,10 +9,10 @@ from mc.vectorUtil import to_axis_vector, perpendicular
 from mc.map_matrix import NormalMappedMatrix
 from mc.vectorUtil import Rect, sum_of_rect
 
-import structures.house as house
+from structures import house
 
 from agents.agent import Agent
-from .plot import Plot, Road
+from agents.plot import Plot, Road
 
 
 class PlotAgent(Agent):
@@ -90,8 +90,6 @@ class PlotAgent(Agent):
             # print("unable to find spot next to road")
             return None, 0
 
-        height = random_road_piece.get_pixel_height(self.world.world_data, road_edge)
-
         door_location = road_edge + build_direction
 
         # check how long the side of the house facing the road can be
@@ -123,6 +121,8 @@ class PlotAgent(Agent):
         if max_build_depth < self.minimal_house_depth:
             # print("house depth too low")
             return None, 0
+
+        height = random_road_piece.get_pixel_height(self.world.world_data, road_edge)
 
         best_rect = None
         best_evaluation = -math.inf
@@ -185,6 +185,7 @@ class PlotAgent(Agent):
         return max_perpendicular_length
 
     def commit_plot(self, new_plot: Plot):
+        new_plot.generate_family_name()
         road: Road = self.world.roads[new_plot.road_id - 1]
         new_plot.house_number = road.n_houses
         road.n_houses += 1

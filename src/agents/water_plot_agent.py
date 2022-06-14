@@ -73,7 +73,8 @@ class WaterPlotAgent(Agent):
 
         return Plot(rect, door=None, road_id=None, height=height, road_edge=None, name="boat1"), evaluation
 
-    def commit_plot(self, new_plot):
+    def commit_plot(self, new_plot: Plot):
+        new_plot.generate_family_name()
         self.world.add_water_plot(new_plot)
 
     def evaluate_location(self, rect):

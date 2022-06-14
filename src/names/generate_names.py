@@ -2,11 +2,26 @@ from dataclasses import dataclass
 import os
 import pickle
 import random
+
 from util.range import Range
+
+
+####################################################################################################
+
+
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
-class Person:
-    pass
+_name_chance_table_dict = {}
+
+def init():
+    for filename in ["mannenvoornamen", "vrouwenvoornamen", "achternamen", "plaatsnamen", "straatnamen"]:
+        with open(f"{script_dir}/{filename}.pkl", "rb") as names_file:
+            _name_chance_table_dict[filename] = pickle.load(names_file)
+init()
+
+
+####################################################################################################
+
 
 @dataclass
 class Person:
@@ -21,7 +36,8 @@ class Person:
     def fullname(self) -> bool:
         return self.firstname + " " + self.surname
 
-    def get_random() -> Person:
+    @staticmethod
+    def get_random() -> 'Person':
         surname = generate_surname()
         city = generate_cityname()
         street = generate_streetname()
@@ -29,10 +45,10 @@ class Person:
         is_male = bool(random.getrandbits(1))
         firstname = generate_firstname(is_male=is_male)
         return Person(firstname, surname, city, street, number, is_male)
-    
+
     def __str__(self):
         return f"{self.firstname} {self.surname} from {self.city}, {self.street} {self.number}"
-    
+
 
 
 def generate_firstname(length: Range = Range(3,12), is_male: bool = None):
@@ -56,12 +72,11 @@ def generate_streetname(length: Range = Range(6,12)):
     return generate_from_file("straatnamen", length)
 
 
-def generate_from_file(filename, length: Range):
-    names_file = open(f"{script_dir}/{filename}.pkl", "rb")
-    names = pickle.load(names_file)
+def generate_from_file(filename: str, length: Range):
+    chance_table = _name_chance_table_dict[filename]
     name = None
     while not name or len(name) > length.max or len(name) < length.min:
-        name = generate_name_part(names)
+        name = generate_name_part(chance_table)
     return name.title()
 
 
@@ -83,9 +98,9 @@ def generate_name_part(chance_table):
 def random_letter(chance_table, previous_letter):
     while previous_letter not in chance_table:
         previous_letter = previous_letter[1:]
-    
-    letters = [ letter for letter in chance_table[previous_letter] ]
+
+    letters = list(chance_table[previous_letter])
     letters.remove("*")
 
-    weights = [ chance_table[previous_letter][letter] for letter in letters ]
+    weights = [chance_table[previous_letter][letter] for letter in letters]
     return random.choices(letters, weights)[0]

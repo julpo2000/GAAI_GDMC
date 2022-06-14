@@ -15,33 +15,32 @@ from mc.worldData import WorldData
 from agents.plot import RoadPiece
 
 
+# This function is called an ungodly amount of times. Optimizations here are very impactful.
 def neighbors(point: ivec2, bounding_rect: Rect, diagonal: bool = False, stride: int = 1):
     """ Returns the neighbors of [point] within [bounding_rect]. Useful for custom astar calls. """
-
-    points: List[ivec2] = []
 
     # The common case of [diagonal]=False might be sped up by computing these booleans only for the
     # diagonal part.
 
-    left   = point.x - stride >= bounding_rect.begin.x
-    bottom = point.y - stride >= bounding_rect.begin.y
-    right  = point.x + stride < bounding_rect.end.x
-    top    = point.y + stride < bounding_rect.end.y
+    end = bounding_rect.end
 
-    if left:   points.append(ivec2(point.x - stride, point.y         ))
-    if bottom: points.append(ivec2(point.x         , point.y - stride))
-    if right:  points.append(ivec2(point.x + stride, point.y         ))
-    if top:    points.append(ivec2(point.x         , point.y + stride))
+    left   = point.x - stride >= bounding_rect.offset.x
+    bottom = point.y - stride >= bounding_rect.offset.y
+    right  = point.x + stride <  end.x
+    top    = point.y + stride <  end.y
+
+    if left:   yield ivec2(point.x - stride, point.y         )
+    if bottom: yield ivec2(point.x         , point.y - stride)
+    if right:  yield ivec2(point.x + stride, point.y         )
+    if top:    yield ivec2(point.x         , point.y + stride)
 
     if not diagonal:
-        return points
+        return
 
-    if left and bottom:  points.append(ivec2(point.x - stride, point.y - stride))
-    if left and top:     points.append(ivec2(point.x - stride, point.y + stride))
-    if right and bottom: points.append(ivec2(point.x + stride, point.y - stride))
-    if right and top:    points.append(ivec2(point.x + stride, point.y + stride))
-
-    return points
+    if left  and bottom: yield ivec2(point.x - stride, point.y - stride)
+    if left  and top:    yield ivec2(point.x - stride, point.y + stride)
+    if right and bottom: yield ivec2(point.x + stride, point.y - stride)
+    if right and top:    yield ivec2(point.x + stride, point.y + stride)
 
 
 class AStarNumpyArray(AStar):
