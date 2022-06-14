@@ -20,6 +20,9 @@ class StreetBuildingDescriber(Describer):
 
     def describe(self) -> None:
         type = self.book.get_plot_name(self.plot)
+        # skip half of residential for story-sake
+        if type == "residential" and bool(random.getrandbits(1)):
+            return
         self.describe_move()
         if type == "industrial":
             self.describe_industry()
