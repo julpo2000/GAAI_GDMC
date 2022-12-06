@@ -1,42 +1,39 @@
+import math
 from copy import copy, deepcopy
 from itertools import combinations
 from typing import List
 
+from agents.a_star import AStarRoadPath
 from agents.plot import Road
-from agents.road_special_agent import RoadSpecialAgent
-from agents.road_util import find_closest_road_node
+from agents.road_util import generate_road_pieces_from_path
 from agents.world import World
-from mc.vectorUtil import Rect
+from mc.vectorUtil import Rect, l1Distance, set_rect
 from mc.worldData import WorldData
-from util.range import Range
-import matplotlib.pyplot as plt
+import numpy as np
 
 
 def inter_city_road(worlds: List[World], world_rect: Rect):
     print("Collecting total WorldData to generate inter-city roads")
     world_data = WorldData(build_rect=world_rect, debug_plot=False)
 
-    print("Fake city color: :p ")
+    print("Ignore this city color: :p")
     world = combine_worlds(worlds, world_data)
-    road_agent = RoadSpecialAgent(world, 0, extension_range=Range(0, 0))
 
-    roads_to_lay = find_roads_to_connect_between_towns(worlds)
+    roads_to_lay = find_roads_to_connect_between_towns(worlds, world.build_rect.offset)
 
     unbuildable_map = copy(world.plot_map.map)
     unbuildable_map += world.road_map.map + world.world_data.structure_map + world.wall_map.map +\
-                       world.farm_map.map + world.expanded_plot_map.map + world.water_plot_map.map
+                       world.farm_map.map + world.water_plot_map.map + \
+                       world.walled_in_map.map
 
-    for world1, world2, location, closest_road, closest_node, is_head_node, is_new_road in roads_to_lay:
-        closest_road.width = 3
-        location += world1.build_rect.offset - world.build_rect.offset
-        closest_node += world2.build_rect.offset - world.build_rect.offset
+    avoid_if_possible_map = world.world_data.structure_map + 5*world.wall_map.map + 2*world.plot_map.map +\
+                       world.farm_map.map + world.water_plot_map.map
 
-        road = RoadSpecialAgent.extend_road_to_location(road_agent, location, closest_road, closest_node, is_head_node,
-                                                 is_new_road, bulldoze=True, inter_city_road=True,
-                                                        average_road_length=15)
+    for point1, point2 in roads_to_lay:
+        road = build_road_between_points(world, point1, point2, soft_avoid_map=avoid_if_possible_map*5)
 
         if type(road) == Road:
-            print("ROAD IS OF MADE OF ROAD :)")
+            print("Inter-city road successful")
             world.roads += [road]
             for piece in road.road_pieces:
                 new_pixels = []
@@ -49,9 +46,15 @@ def inter_city_road(worlds: List[World], world_rect: Rect):
                 piece.pixels = tuple(new_pixels)
 
         else:
-            print("ROAD IS NOT MADE OF ROAD :(")
+            print("Inter-city road unsuccessful")
 
-    return world, world_data
+    tree_removal_mask = np.ones_like(unbuildable_map)
+    for subworld in worlds:
+        rect = deepcopy(subworld.build_rect)
+        rect.offset -= deepcopy(world.build_rect.offset)
+        set_rect(tree_removal_mask, rect, 0)
+
+    return world, world_data, tree_removal_mask
 
 
 def combine_worlds(worlds: List[World], world_data):
@@ -71,19 +74,62 @@ def combine_worlds(worlds: List[World], world_data):
     return combined_world
 
 
-def find_roads_to_connect_between_towns(worlds: List[World]):
+def find_roads_to_connect_between_towns(worlds: List[World], build_rect_offset):
+    possible_nodes = []
+    for city in worlds:
+        road_nodes = []
+        for road in city.roads:
+            for piece in road.road_pieces:
+                # we only accept road nodes that are not walled in
+                if city.walled_in_map.get(piece.nodes[0]) == 0:
+                    road_nodes.append(piece.nodes[0] + city.build_rect.offset - build_rect_offset)
+                if city.walled_in_map.get(piece.nodes[1]) == 0:
+                    road_nodes.append(piece.nodes[1] + city.build_rect.offset - build_rect_offset)
+
+        if len(road_nodes) == 0:
+            continue
+        road_nodes = list(set(road_nodes))
+        possible_nodes.append(road_nodes)
+
     roads_to_connect = []
-    for cities in combinations(worlds, 2):  # 2 for pairs, 3 for triplets, etc
-        world1 = cities[0]
-        world2 = cities[1]
+    for node_lists in combinations(possible_nodes, 2):  # 2 for pairs, 3 for triplets, etc
+        city1_nodes = node_lists[0]
+        city2_nodes = node_lists[1]
 
-        offset = world1.build_rect.offset - world2.build_rect.offset
-        closest_road, closest_node, closest_distance, is_head_node, is_new_road = find_closest_road_node(world2, offset)
+        shortest_dist = math.inf
+        shortest_nodes = None
 
-        offset = world2.build_rect.offset - world1.build_rect.offset
-        closest_road2, closest_node2, closest_distance2, is_head_node2, is_new_road2 = find_closest_road_node(world1, offset)
-        roads_to_connect.append((world1, world2, closest_node2, closest_road, closest_node, is_head_node, is_new_road))
+        for node1 in city1_nodes:
+            for node2 in city2_nodes:
+                dist = l1Distance(node1, node2)
+                if dist < shortest_dist:
+                    shortest_dist = dist
+                    shortest_nodes = (node1, node2)
+
+        if shortest_dist < math.inf:
+            roads_to_connect.append(shortest_nodes)
 
     return roads_to_connect
 
+
+def build_road_between_points(world, point1, point2, width=3, average_road_length=15, soft_avoid_map=None, avoid_plots=False):
+
+    AStarAgent = AStarRoadPath(road_map=world.road_map.map, building_map=world.plot_map.map,
+                               world_data=world.world_data,
+                               start=point1, goal=point2, width=width,
+                               avoid_roads=False, avoid_plots=avoid_plots, diagonal=True,
+                               soft_avoid_map=soft_avoid_map)
+    path = AStarAgent.get_path()
+
+    if path is None:
+        print("no A* path found")
+        return False
+
+    road_pieces, all_pixels = generate_road_pieces_from_path(path, width,
+                                                             start_from_head=True,
+                                                             world_data=world.world_data,
+                                                             average_road_length=average_road_length)
+
+    world.process_new_road_pixels(all_pixels)
+    return Road(id=len(world.roads) + 1, width=width, road_pieces=road_pieces)
 

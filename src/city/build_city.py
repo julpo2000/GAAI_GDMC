@@ -1,11 +1,14 @@
 import random
 
+import numpy as np
+
+from mc.block import Block
 from mc.interface import Interface
 from mc.vectorUtil import Transform, addY, set_rect_slice
 from mc.worldData import WorldData
 
 from agents.world import World
-from agents.plot import Plot, BuildingType
+from agents.plot import Plot, BuildingType, Road
 
 from structures import house
 from structures.blacksmith.blacksmith import Blacksmith
@@ -39,7 +42,6 @@ from structures.balloon import build_balloon
 from city.prepare_build_area import prepare_build_area
 
 
-
 def build_city(itf: Interface, world_data: WorldData, world: World):
     print("preparing build area..")
     prepare_build_area(itf, world_data, world)
@@ -66,19 +68,29 @@ def build_city(itf: Interface, world_data: WorldData, world: World):
     itf.transform.pop(transform)
 
 
-def build_roads(itf: Interface, world_data: WorldData, world: World):
+def get_road_palette(road: Road, world: World, enforce_outside_wall_palette: bool = False):
+    if not enforce_outside_wall_palette and (road.width >= 4 or np.any(world.walled_in_map.map[tuple(np.transpose(np.array([[point.x, point.y] for road_piece in road.road_pieces for point in road_piece.pixels])))])):
+        palettes = road.block_palletes_inside_wall
+    else:
+        palettes = road.block_palletes_outside_wall
+    return palettes[(road.id - 1) % len(palettes)]
+
+
+def build_roads(itf: Interface, world_data: WorldData, world: World, enforce_outside_wall_palette: bool = False):
     # first place normal roads
-    for road in world.roads:
+    for road in world.roads[::-1]:
+        palette = get_road_palette(road, world, enforce_outside_wall_palette)
         for roadpiece in road.road_pieces:
             if roadpiece.is_bridge:
                 continue
-            build_road_piece(itf, world_data, road, roadpiece)
+            build_road_piece(itf, world_data, road, roadpiece, Block(palette))
 
     # place bridges
-    for road in world.roads:
+    for road in world.roads[::-1]:
+        palette = get_road_palette(road, world, enforce_outside_wall_palette)
         for roadpiece in road.road_pieces:
             if roadpiece.is_bridge:
-                build_bridge(itf, world_data, road, roadpiece)
+                build_bridge(itf, world_data, road, roadpiece, Block(palette))
 
 
 def build_houses(itf: Interface, world_data: WorldData, world: World):
@@ -93,9 +105,9 @@ def build_houses(itf: Interface, world_data: WorldData, world: World):
         elif plot.building_type is BuildingType.Commerce:
             structure = Marketplace() if bool(random.getrandbits(1)) else MarketHouse(world)
         else:
-            if random.uniform(0, 1) < 0.34: # Build cell house
+            if random.uniform(0, 1) < 0.34:  # Build cell house
                 itf.transform.push(Transform(addY(plot.rect.begin, plot.height)))
-                test_house = CellTestHouse(world_data, plot)
+                test_house = CellTestHouse(world, world_data, plot)
                 test_house.build(itf)
                 itf.transform.pop(Transform(addY(plot.rect.begin, plot.height)))
             else: # Build regular house
@@ -211,10 +223,11 @@ def build_extra_buildings(itf: Interface, world_data: WorldData, world: World):
         if plot.name == "bench":
             build_bench(itf, world_data, world, plot)
 
-        if plot.name == "balloon":
-            build_balloon(itf, world_data, plot)
-
         if plot.name == "large_boat":
             build_large_boat(itf, world_data, plot)
+
+    for plot in world.misc_plots:
+        if plot.name == "balloon":
+            build_balloon(itf, world_data, world, plot) # Must be after all other expanding plots!
 
     build_farm_borders(itf, world_data, world)

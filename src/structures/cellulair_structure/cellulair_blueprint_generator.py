@@ -11,6 +11,7 @@ from scipy import ndimage
 from scipy.ndimage import label
 
 from agents.plot import Plot
+from agents.world import World
 from mc.model import Model
 from mc.vectorUtil import Rect, addY, distance, get_ivec2_neighbors, Area, set_rect, l1Distance, to_axis_vector, \
     perpendicular, dropY, line_to_pixels
@@ -33,19 +34,20 @@ from structures.furniture.shelf import Shelf
 from structures.furniture.small_furnitures import Lamp, PlantPot, HangingLantern, SmallTable, SmallBed, WorkbenchSmall, \
     SmallCorridorTable
 from structures.furniture.workbench import Workbench
+from structures.markethouse.house_sign import get_house_sign
 from structures.util import get_random_wood_type
 from util.range import Range
 
 
 class CellBlueprintGenerator:
-    def __init__(self, height_array, plot, world_data: WorldData):
+    def __init__(self, height_array, plot, world_data: WorldData, world: World):
         self.height_map = np.pad(height_array, pad_width=1)
         self.world_data = world_data
 
         self.x_size = self.height_map.shape[0]
         self.z_size = self.height_map.shape[1]
 
-        self.substitutions1, self.substitutions2 = self._get_substitutions()
+        self.substitutions1, self.substitutions2, self.wood_types = self._get_substitutions()
 
         self.height_rect = Rect(size=ivec2(self.x_size, self.z_size))
         self.cell_width = 5
@@ -64,7 +66,7 @@ class CellBlueprintGenerator:
         self._make_floors_reachable()
         self._generate_floors()
 
-        self._place_doors(plot)
+        self._place_doors(plot, world)
 
         self._make_rooms()
         # self._plot_full_layout()
@@ -205,7 +207,7 @@ class CellBlueprintGenerator:
                 "minecraft:oak_stairs": secondary + "_stairs"},\
                {"minecraft:oak_planks": secondary + "_planks", "minecraft:spruce_planks": primary + "_planks",
                 "minecraft:birch_planks": primary + "_planks", "minecraft:oak_log": secondary + "_log",
-                "minecraft:oak_stairs": primary + "_stairs"}
+                "minecraft:oak_stairs": primary + "_stairs"}, wood_types
 
     def _set_substitutions(self):
         shape = self.blueprint.shape
@@ -222,7 +224,7 @@ class CellBlueprintGenerator:
                     for i in range(4):
                         blueprint_cell.wall_substitution[i] = self.substitutions1
 
-    def _place_doors(self, plot: Plot):
+    def _place_doors(self, plot: Plot, world):
         # places doors in each self standing structure, probably only 1 structure per plot
         # each door gets placed as close a possible to the Plot.door position
         x_left_over = (plot.rect.size.x - 3) % 4
@@ -267,12 +269,31 @@ class CellBlueprintGenerator:
                     rotation_offset = ivec2(0, 3)
 
                 offset = self._point_to_floor_plan_coord(point, k) + rotation_offset
+
+                sign_block = self._make_address_sign(plot, world, k)
+                sign_loc = self._point_to_floor_plan_coord(point, k) + rotation_offset + 1 - to_axis_vector(rotation_offset)
+                self.sign = (sign_block, sign_loc)
+
                 rect = Rect(offset=offset, size=ivec2(3, 3))
                 self.porch += [addY(point, - 1) for point in rect.inner]
 
-                local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
-                test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
-                self.porch += [addY(point, -1) for point in test]
+                # local_road_ege_coords = plot.road_edge - plot.rect.offset + ivec2(self.cell_width - 1, self.cell_width - 1) - ivec2(x_left_over // 2, z_left_over // 2)
+                # test = line_to_pixels(Range(rect.middle, local_road_ege_coords), width=2)
+                # self.porch += [addY(point, -1) for point in test]
+
+    def _make_address_sign(self, plot, world, k):
+        road = world.get_road_from_id(plot.road_id)
+        sign = get_house_sign(road=road, plot=plot, world_data=self.world_data, wood=random.choice(self.wood_types))
+        if k == 0:
+            sign.facing = "west"
+        if k == 1:
+            sign.facing = "north"
+        if k == 2:
+            sign.facing = "east"
+        if k == 3:
+            sign.facing = "south"
+        return sign
+
 
     def _point_to_floor_plan_coord(self, point, i=None):
         # returns pixel touching center of wall i, center of room if i is none
@@ -491,7 +512,7 @@ class CellBlueprintGenerator:
                 ladder_side = i
 
         # gonna place at least some ladders
-        if ladder_side is not -1:
+        if ladder_side != -1:
             for floor in range(lowest_floor, top_height + 1):
                 blueprint_cell = self.blueprint[point.x, floor, point.y]
                 layout_coord = self._point_to_floor_plan_coord(point, ladder_side)

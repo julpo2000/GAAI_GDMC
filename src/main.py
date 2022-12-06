@@ -53,7 +53,7 @@ try:
     from structures.large_boat.large_boat import LargeBoat
 
     from city.build_city import build_city, build_roads
-    from city.prepare_build_area import remove_surface_lava
+    from city.prepare_build_area import remove_surface_lava, bulldoze_and_replace_tree_removal
 
 except requests.ConnectionError: # pylint: disable=broad-except
     eprint(                                                                     # <- 72'th character
@@ -335,7 +335,7 @@ def generate_chronicle(world: World):
 
 
 def split_build_area(build_rect: Rect):
-    if max(build_rect.size) > 600:
+    if max(build_rect.size) > 599:
         print("Large build area detected..")
         size = build_rect.size / 2
         margin = max(build_rect.size) // 15
@@ -380,10 +380,11 @@ def main():
         cities.append(world)
 
     if len(rects) > 1:
-        world, world_data = inter_city_road(cities, build_rect)
+        world, world_data, tree_removal_mask = inter_city_road(cities, build_rect)
+        bulldoze_and_replace_tree_removal(itf, world_data, world, tree_removal_mask=tree_removal_mask)
         transform = Transform(addY(world.build_rect.offset, y=0))
         itf.transform.push(transform)
-        build_roads(itf, world_data, world)
+        build_roads(itf, world_data, world, enforce_outside_wall_palette=True)
         itf.transform.pop(transform)
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
@@ -399,7 +400,7 @@ if __name__ == '__main__':
     main()
 
 
-# /setbuildarea ~ 0 ~ ~300 ~60 ~300
+# /setbuildarea ~ 0 ~ ~300 ~200 ~300
 # /setbuildarea ~-128 0 ~-128 ~128 255 ~128
 # /setbuildarea ~-216 0 ~-216 ~216 255 ~216
 # /setbuildarea ~-500 0 ~-500 ~500 255 ~500

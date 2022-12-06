@@ -36,7 +36,10 @@ def generate_road_pieces_from_path(total_path, width, start_from_head, world_dat
         start = bridge[0] - bridge_margin if bridge[0] - bridge_margin > 2 else 0
         end = bridge[1] + 1 + bridge_margin if bridge[1] + 1 + bridge_margin < len(total_path) else len(total_path) - 1
 
-        paths.append(Path(total_path[start:end + 1], is_bridge=True))
+        if end - start > 20:
+            paths.append(Path(total_path[start:end + 1], is_bridge=False))
+        else:
+            paths.append(Path(total_path[start:end + 1], is_bridge=True))
         previous_stop = end
 
     if len(total_path) - previous_stop > 1:
