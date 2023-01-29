@@ -1,8 +1,8 @@
+astar==0.93
 gdpc==5.0.2
-pyglm
-pyglm-typing
-numpy
-scipy
-scikit-image
-astar
-requests
+numpy==1.19.3
+PyGLM==2.6.0
+pyglm-typing==0.2.1
+requests==2.22.0
+scikit-image==0.19.3
+scipy==1.9.3
