@@ -1,5 +1,5 @@
 import numpy as np
-from mc.vectorUtil import *
+from gdpc.vector_tools import *
 from structures.furniture.small_objects import *
 from structures.container_item.container_item_factory import GenericItemFactory
 
@@ -14,18 +14,18 @@ class Workbench:
         self.generator = generator
 
 
-    def build(self, itf: Interface):
-        self.start = ivec3() + FORWARD
-        self.itf = itf
+    def build(self, editor: Editor):
+        self.start = ivec3() + SOUTH
+        self.editor = editor
         for i in range(3):
-            loc = self.start + i * LEFT
+            loc = self.start + i * EAST
             self.construct_table_top(loc)
             self.construct_table_object(loc + UP)
 
     def construct_table_top(self, loc):
-        self.itf.placeBlock(loc, Block(self.planks))
-        self.itf.placeBlock(loc + FORWARD, Block(self.sign, facing="south"))
-        self.itf.placeBlock(loc + BACK, Block(self.sign, facing="north"))
+        self.editor.placeBlock(loc, Block(self.planks))
+        self.editor.placeBlock(loc + SOUTH, Block(self.sign, states={"facing": "south"}))
+        self.editor.placeBlock(loc + NORTH, Block(self.sign, states={"facing": "north"}))
 
     def construct_table_object(self, loc):
-        self.itf.placeBlock(loc, random_workbench_utensil(self.generator))
+        self.editor.placeBlock(loc, random_workbench_utensil(self.generator))

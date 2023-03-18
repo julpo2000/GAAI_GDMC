@@ -3,7 +3,9 @@ from enum import IntEnum
 from typing import Dict, List
 from glm import ivec2, ivec3
 import numpy as np
-from mc.vectorUtil import XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform, flipZAreaTransform
+from gdpc.vector_tools import XZ, Box, Rect, addY
+from gdpc.transform import Transform, rotatedBoxTransform
+from mc.legacy_functions import flipXBoxTransform, flipZBoxTransform
 from structures.cellulair_structure.cell_models import floor1, plain_wall, windowed_wall, striped_wall, \
     vertical_striped_wall, cross_pattern_wall, door_wall, rfq_end_end, rfq_roof_end, rfq_wall_end, rfq_end_wall, \
     rfq_wall_wall, rfq_wall_roof, rfq_roof_roof, rfq_roof_wall, rfq_end_roof, rfq_end_roof_corner, rfq_roof_roof_corner, \
@@ -63,7 +65,7 @@ class CellStackGenerator:
                 continue
             x = point.x*(self.cell_width - 1)
             y = point.y*(self.cell_width - 1)
-            air_area.append(Area(offset=ivec3(x + 1, 0, y + 1), size=ivec3(self.cell_width, 20, self.cell_width)))
+            air_area.append(Box(offset=ivec3(x + 1, 0, y + 1), size=ivec3(self.cell_width, 20, self.cell_width)))
         return air_area
 
     def _generate_structure_stack(self, point):
@@ -75,7 +77,7 @@ class CellStackGenerator:
         for floor in range(self._get_height(point)):
             cell_blueprint = self.blueprint[point.x, floor, point.y]
             late_place = cell_blueprint.late_place
-            model_area = Area(addY(point * self.cell_width - point, floor * self.cell_height - 1), self.model_dims)
+            model_area = Box(addY(point * self.cell_width - point, floor * self.cell_height - 1), self.model_dims)
 
             # build floor if the blueprint prescribes it
             floor_model = cell_blueprint.floor
@@ -90,7 +92,7 @@ class CellStackGenerator:
             for i in range(4):
                 model = cell_blueprint.walls[i]
                 if model is not None:
-                    walls.append(Wall(model=model, transform=rotatedAreaTransform(model_area, rotation=i),
+                    walls.append(Wall(model=model, transform=rotatedBoxTransform(model_area, rotation=i),
                                       substitutions=cell_blueprint.wall_substitution[i]))
 
             cells.append(Cell(walls=walls, floor=floor_object))
@@ -172,16 +174,16 @@ class CellStackGenerator:
 
     def _get_roof_quarter_transform(self, point, i):
         # generates appropriate transform for a quarter_roof
-        model_area = Area(addY(point * self.cell_width - point, self._get_height(point) * self.cell_height - 1),
+        model_area = Box(addY(point * self.cell_width - point, self._get_height(point) * self.cell_height - 1),
                           self.model_dims)
 
         transform = Transform(translation=copy(model_area.offset))
         if i % 2 != 0:
-            transform @= flipZAreaTransform(model_area)
+            transform @= flipZBoxTransform(model_area)
         if i > 1:
-            transform @= flipXAreaTransform(model_area)
+            transform @= flipXBoxTransform(model_area)
         if i == 0 or i == 1:
-            transform @= flipZAreaTransform(model_area)
+            transform @= flipZBoxTransform(model_area)
         return transform
 
     def _get_height(self, point: ivec2) -> int:

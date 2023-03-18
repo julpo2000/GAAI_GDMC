@@ -5,10 +5,10 @@ from operator import itemgetter
 
 from glm import ivec2
 
-from mc.vectorUtil import to_axis_vector, perpendicular
+from gdpc.vector_tools import perpendicular
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect, sum_of_rect
-
+from gdpc.vector_tools import Rect
+from mc.legacy_functions import sum_of_rect, to_axis_vector
 from structures import house
 
 from agents.agent import Agent

@@ -3,12 +3,12 @@ from dataclasses import dataclass
 import random
 import numpy as np
 from glm import ivec2
-from mc.block import Block
-from mc.geometry import placeRect
+from gdpc.block import Block
+from gdpc.geometry import placeRect
 
-from mc.interface import Interface
-from mc.vectorUtil import  Area, Rect, Transform, dropY, rotateSize2D, rotatedAreaTransform
-
+from gdpc.editor import Editor
+from gdpc.vector_tools import Box, Rect, dropY, rotateSize2D
+from gdpc.transform import Transform, rotatedBoxTransform
 from structures.furniture.bed import Bed
 from structures.furniture.clock import Clock
 from structures.furniture.kitchen import Kitchen
@@ -28,7 +28,7 @@ class Furniture:
 
 
 class Interior:
-    def __init__(self, area: Area, wood_type: str = "spruce", used_furniture: List[object] = None, dummy_furniture: List[Rect] = None):
+    def __init__(self, area: Box, wood_type: str = "spruce", used_furniture: List[object] = None, dummy_furniture: List[Rect] = None):
         self.area = area
         self.wood_type = wood_type
         if used_furniture is None:
@@ -86,16 +86,16 @@ class Interior:
         return ivec2(x,y)
 
 
-    def build(self, itf: Interface, area: Area = None):
+    def build(self, editor: Editor, area: Box = None):
         if area is None:
             area = self.area
-        itf.transform.push(Transform(area.offset))
+        editor.transform.push(Transform(area.offset))
         for furniture in self.furnitures:
             if not furniture.is_dummy:
-                t = rotatedAreaTransform(furniture.effective_rect.toArea(), furniture.rotation)
-                itf.transform.push(t)
-                furniture.object.build(itf)
-                itf.transform.pop(t)
+                t = rotatedBoxTransform(furniture.effective_rect.toBox(), furniture.rotation)
+                editor.transform.push(t)
+                furniture.object.build(editor)
+                editor.transform.pop(t)
             # else:
-            #     placeRect(itf, furniture.effective_rect, 0, Block("red_wool"))
-        itf.transform.pop(Transform(area.offset))
+            #     placeRect(editor, furniture.effective_rect, 0, Block("red_wool"))
+        editor.transform.pop(Transform(area.offset))

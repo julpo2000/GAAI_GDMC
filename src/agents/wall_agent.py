@@ -9,7 +9,8 @@ import astar
 from util.util import eprint
 from util.range import Range
 
-from mc.vectorUtil import Rect, distance, line_to_pixels_numpy, perpendicular
+from gdpc.vector_tools import Rect, distance, perpendicular
+from mc.legacy_functions import line_to_pixels_numpy
 
 from agents.a_star import neighbors
 from agents.world import World
@@ -155,7 +156,8 @@ class WallAgent(Agent):
             # We prefer being convex over concave: more space for the same amount of wall!
             # This computation uses the fact that the the convex hull points go counter-clockwise,
             # so the outside of the wall is to the right of first->last.
-            is_concave = glm.dot(vec2(point_b - first), perpendicular(straight_direction)) < 0
+            # TODO got error here after update to gdpc 6.0.x , had to add this cast to vec2
+            is_concave = glm.dot(vec2(point_b - first), vec2(perpendicular(straight_direction))) < 0
             cost_concave = .15 if is_concave else 0
 
             return cost_base + cost_height + cost_road + cost_water + cost_not_next_to_water + cost_structure + cost_concave

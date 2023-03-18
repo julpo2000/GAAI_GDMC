@@ -6,8 +6,9 @@
 import numpy as np
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Area, Rect, Transform, addY
-from mc.interface import Interface, getBuildArea, getWorldSlice
+from gdpc.vector_tools import Box, Rect, addY
+from gdpc.transform import Transform
+from gdpc.editor import Editor
 from mc.worldData import WorldData
 
 from structures import house
@@ -15,7 +16,7 @@ from structures import house
 
 def main():
     # Get the build area
-    build_area = getBuildArea()
+    build_area = Editor().getBuildArea()
     build_rect = build_area.toRect()
 
     # Get the maximum height in the build area
@@ -23,10 +24,10 @@ def main():
     height = np.max(world_data.heightmap)
 
     # Create an interface relative to the build area
-    itf = Interface(Transform(addY(build_rect.offset, height)), buffering=True)
+    editor = Editor(Transform(addY(build_rect.offset, height)), buffering=True)
 
     # Build a house
-    house.build_in_plot(itf, world_data, Rect(ivec2(0,0), ivec2(20,15)), 0, ivec2(15, 0))
+    house.build_in_plot(editor, world_data, Rect(ivec2(0,0), ivec2(20,15)), 0, ivec2(15, 0))
 
 
 if __name__ == '__main__':

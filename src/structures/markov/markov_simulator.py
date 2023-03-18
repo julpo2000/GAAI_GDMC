@@ -3,7 +3,7 @@ import random
 from typing import List
 from glm import ivec2
 import numpy as np
-from mc.vectorUtil import Rect
+from gdpc.vector_tools import Rect
 from structures.markov.markov_rule import MarkovRule
 
 

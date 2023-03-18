@@ -1,17 +1,19 @@
-from typing import List, Tuple
+from typing import List, Tuple, Union
 from dataclasses import dataclass, field
 from operator import itemgetter
 
 import numpy as np
 import matplotlib.pyplot as plt
 from glm import ivec2, ivec3
-from gdpc.worldLoader import WorldSlice
+from gdpc.world_slice import WorldSlice
 from gdpc.lookup import VINES
 
 from names.generate_names import generate_cityname
 
-from .vectorUtil import Rect, Transform, addY, dropY, sum_of_rect
-from .interface import getWorldSlice
+from gdpc.vector_tools import Rect, addY, dropY
+from mc.legacy_functions import sum_of_rect
+from gdpc.transform import Transform
+from gdpc.editor import Editor
 from .static_block_lists import TREE_BLOCKS, WATER_BLOCKS, MANMADE_BLOCKS, AIR_BLOCKS, RANDOM_SHIT_IN_TREES
 
 
@@ -34,8 +36,8 @@ class WorldData:
     structure_map: np.ndarray = field(init=False)
 
     def __post_init__(self):
-        self.world_slice = getWorldSlice(self.build_rect)
-        self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"][:-1,:-1]
+        self.world_slice = Editor().loadWorldSlice(self.build_rect)
+        self.heightmap = self.world_slice.heightmaps["MOTION_BLOCKING_NO_LEAVES"][:,:]
         self.biomes = self.__grid_search_biomes()
 
         self.surface_blocks = self.__get_surface_blocks()
@@ -54,52 +56,54 @@ class WorldData:
 
     def __grid_search_biomes(self):
         biomes = []
-        x1, z1, dx, dz = self.world_slice.rect
+        dx, dz = self.world_slice.rect.size
 
         # stepping through the worldslice in steps of 16 blocks
         for x in range(0, dx, 16):
             for z in range(0, dz, 16):
-                biomes.append(self.world_slice.getBiomeAt(x, 100, z))
+                biomes.append(self.world_slice.getBiome(ivec3(x, 100, z)))
         return list(set(biomes))    # remove duplicate biomes
 
     def __get_surface_blocks(self):
         # get names of every block on the surface
         # also removes tree stems from heightmap
-        x1, z1, dx, dz = self.world_slice.rect
+        dx, dz = self.world_slice.rect.size
         surface_blocks = [[0]*dz for i in range(dx)]
         self.tree_map = np.zeros((dx, dz))
         self.wood_types = []
 
         for x in range(dx):
             for z in range(dz):
-                surface_blocks[x][z] = self.world_slice.getBlockAt(x1 + x, self.heightmap[x][z] - 1, z1 + z)
-
-                if surface_blocks[x][z] in TREE_BLOCKS:
+                surface_blocks[x][z] = self.world_slice.getBlock(ivec3(x, self.heightmap[x][z] - 1, z))
+                if surface_blocks[x][z] in list(TREE_BLOCKS):
                     self.tree_map[x, z] = 1
                     self.wood_types.append(surface_blocks[x][z].partition(":")[2].rpartition("_")[0])
 
                     while surface_blocks[x][z] in (TREE_BLOCKS + RANDOM_SHIT_IN_TREES + VINES + ('minecraft:air',)):
                         self.heightmap[x][z] -= 1
-                        surface_blocks[x][z] = self.world_slice.getBlockAt(x1 + x, self.heightmap[x][z] - 1, z1 + z)
+                        surface_blocks[x][z] = self.world_slice.getBlock(ivec3(x, self.heightmap[x][z] - 1, z))
 
         self.wood_types = list(set(self.wood_types))
         self.wood_types = [wood for wood in self.wood_types if not ("mushroom" in wood or wood == "")]
         return surface_blocks
 
     def __generate_feature_maps(self):
-        x1, z1, dx, dz = self.world_slice.rect
+        # x1, z1, dx, dz = self.world_slice.rect
+        dx, dz = self.world_slice.rect.size
+
         self.water_map = np.zeros((dx, dz), dtype=int)
         self.river_map = np.zeros((dx, dz), dtype=int)
         self.structure_map = np.zeros((dx, dz), dtype=int)
 
         for x in range(dx):
             for z in range(dz):
-                self.water_map[x, z] = self.surface_blocks[x][z] in WATER_BLOCKS
-                self.river_map[x, z] = self.world_slice.getBiomeAt(x, 100, z) == 'river'
-                self.structure_map[x, z] = self.surface_blocks[x][z] in MANMADE_BLOCKS
+                self.water_map[x, z] = self.surface_blocks[x][z] in list(WATER_BLOCKS)
+                self.river_map[x, z] = self.world_slice.getBiome(ivec3(x, 100, z)) == 'river'
+                self.structure_map[x, z] = self.surface_blocks[x][z] in list(MANMADE_BLOCKS)
 
     def __generate_slope_map(self):
-        x1, z1, dx, dz = self.world_slice.rect
+        # x1, z1, dx, dz = self.world_slice.rect
+        dx, dz = self.world_slice.rect.size
         self.slope_map = np.zeros((dx, dz))
 
         for x in range(dx):
@@ -146,9 +150,12 @@ class WorldData:
         else:
             return sorted_options[:top_n]
 
-    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: List[str], inverse=False, offset: ivec3 = None):
-        x1, z1, dx, dz = self.world_slice.rect
+    def check_blocks_for_type(self, blocks_to_check: List[ivec3], types: Union[List[str], set], inverse=False, offset: ivec3 = None):
+        types = list(types)
+        dx, dz = self.world_slice.rect.size
+        x1 = 0
         y1 = 0
+        z1 = 0
         if offset is not None:
             x1 = offset.x
             y1 = offset.y
@@ -157,15 +164,15 @@ class WorldData:
         tested_positive = []
         for block in blocks_to_check:
             if inverse:
-                if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) not in types:
+                if self.world_slice.getBlock(ivec3(x1 + block.x, y1 + block.y, z1 + block.z)) not in types:
                     tested_positive.append(block)
             else:
-                if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) in types:
+                if self.world_slice.getBlock(ivec3(x1 + block.x, y1 + block.y, z1 + block.z)) in types:
                     tested_positive.append(block)
         return tested_positive
 
     def get_non_air_blocks(self, blocks_to_check: List[ivec3], offset: ivec3 = None):
-        x1, z1, dx, dz = self.world_slice.rect
+        dx, dz = self.world_slice.rect.size
         y1 = 0
         if offset is not None:
             x1 = offset.x
@@ -174,18 +181,18 @@ class WorldData:
 
         tested_positive = []
         for block in blocks_to_check:
-            if self.world_slice.getBlockAt(x1 + block.x, y1 + block.y, z1 + block.z) not in AIR_BLOCKS:
+            if self.world_slice.getBlock(ivec3(block.x, y1 + block.y, block.z)) not in list(AIR_BLOCKS):
                 tested_positive.append(block)
         return tested_positive
 
     # simple wrapper so we can use local coordinates and ivec3's to get block data
     def get_block_at(self, position: ivec3):
-        x1, z1, dx, dz = self.world_slice.rect
-        return self.world_slice.getBlockAt(x1 + position.x, position.y, z1 + position.z)
+        # dx, dz = self.world_slice.rect.size
+        return self.world_slice.getBlock(ivec3(position.x, position.y, position.z))
 
     def get_compound_at(self, position: ivec3):
-        x1, z1, dx, dz = self.world_slice.rect
-        return self.world_slice.getBlockCompoundAt(x1 + position.x, position.y, z1 + position.z)
+        # x1, z1, dx, dz = self.world_slice.rect
+        return self.world_slice.getBlockStateTag(ivec3(position.x, position.y, position.z))
 
     def map_space_transform(self, local_transform: Transform):
         """ Returns a Transform that transforms vectors that are local with respect to

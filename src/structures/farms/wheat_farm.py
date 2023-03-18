@@ -5,9 +5,11 @@ from glm import ivec3
 
 from util.util import eprint
 
-from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
-from mc.block import Block
-from mc.interface import Interface
+from gdpc.vector_tools import UP, XZ, Box
+from gdpc.transform import Transform, rotatedBoxTransform
+from mc.legacy_functions import rect_slice, set_rect_slice
+from gdpc.block import Block
+from gdpc.editor import Editor
 from mc.static_block_lists import BANNNER_BLOCKS
 from mc.worldData import WorldData
 
@@ -40,8 +42,8 @@ BITMASK_SCARECROW = 2
 # ==================================================================================================
 
 
-def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, plot: Plot, farm_type: str = "wheat"):
-    #placeRectOutline(itf, plot.rect, plot.height + 4, Block("blue_concrete"))
+def build_agriculture_farm(editor: Editor, world_data: WorldData, world: World, plot: Plot, farm_type: str = "wheat"):
+    #placeRectOutline(editor, plot.rect, plot.height + 4, Block("blue_concrete"))
     farm_points_t = _expand_farm(plot, world_data, world)
     if farm_points_t is None:
         eprint("A farm failed to expand. This should be an extremely rare occurance.")
@@ -49,7 +51,7 @@ def build_agriculture_farm(itf: Interface, world_data: WorldData, world: World, 
     map_indices = tuple(np.transpose(farm_points_t[:,[0,2]]))
     world.farm_map.map[map_indices] = 1
     world.expanded_plot_map.map[map_indices] = 1
-    _build_farm(itf, farm_points_t, world_data, world, farm_type)
+    _build_farm(editor, farm_points_t, world_data, world, farm_type)
 
 
 def _expand_farm(plot: Plot, world_data: WorldData, world: World):
@@ -151,12 +153,12 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     return final_rows
 
 
-def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData, world: World, farm_type: str):
+def _build_farm(editor: Editor, farm_points_t: np.ndarray, world_data: WorldData, world: World, farm_type: str):
     # Remove grass
     for np_point in farm_points_t:
         point = ivec3(np_point[0], np_point[1], np_point[2])
-        itf.placeBlock(Transform(point +   UP), Block("air"))
-        itf.placeBlock(Transform(point + 2*UP), Block("air"))
+        editor.placeBlock(Transform(point +   UP), Block("air"))
+        editor.placeBlock(Transform(point + 2*UP), Block("air"))
 
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
@@ -167,30 +169,30 @@ def _build_farm(itf: Interface, farm_points_t: np.ndarray, world_data: WorldData
         bitmask: int = np_point[3]
 
         if bitmask & BITMASK_WATER:
-            _place_water_stack(itf, point, world_data, world, farm_type)
+            _place_water_stack(editor, point, world_data, world, farm_type)
         else:
-            _place_farm_stack(itf, point, farm_type)
+            _place_farm_stack(editor, point, farm_type)
 
         if bitmask & BITMASK_SCARECROW:
-            _place_scarecrow(itf, point)
+            _place_scarecrow(editor, point)
 
 
-def _place_farm_stack(itf: Interface, point: ivec3, farm_type: str):
+def _place_farm_stack(editor: Editor, point: ivec3, farm_type: str):
     max_age = CROP_MAX_GROWTH_AGE[farm_type]
     crop_names = [farm_type + "[age=" + str(max_age - i) + "]" for i in range(0, 3)]
 
     plant_type = Block(crop_names)
-    farmland = Block("farmland", otherData="moisture=7")
+    farmland = Block("farmland", states={"moisture": "7"})
 
-    itf.placeBlock(point        , farmland  )
-    itf.placeBlock(point +    UP, plant_type)
+    editor.placeBlock(point        , farmland  )
+    editor.placeBlock(point +    UP, plant_type)
 
 
-def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, world: World, farm_type: str):
-    water = Block("minecraft:oak_slab", otherData="type=top, waterlogged=true")
+def _place_water_stack(editor: Editor, point: ivec3, world_data: WorldData, world: World, farm_type: str):
+    water = Block("minecraft:oak_slab", states={"type": "top", "waterlogged": "true"})
 
-    itf.placeBlock(point + -1*UP, Block("dirt")) # Just in case
-    itf.placeBlock(point        , water        )
+    editor.placeBlock(point + -1*UP, Block("dirt")) # Just in case
+    editor.placeBlock(point        , water        )
 
     # Surround with farm stacks to avoid spillage. We can safely extend one block, since it is
     # guaranteed that there is no water at the edge of the farm area.
@@ -199,25 +201,25 @@ def _place_water_stack(itf: Interface, point: ivec3, world_data: WorldData, worl
             if dx == 0 and dz == 0: continue
             neighbor = point + ivec3(dx, 0, dz)
             if world_data.heightmap[neighbor.x, neighbor.z] - 1 >= point.y: continue
-            itf.placeBlock(neighbor + -1*UP, Block("dirt"))
-            _place_farm_stack(itf, neighbor, farm_type)
+            editor.placeBlock(neighbor + -1*UP, Block("dirt"))
+            _place_farm_stack(editor, neighbor, farm_type)
             world_data.heightmap[neighbor.x, neighbor.z] = neighbor.y + 1
             world.farm_map.map[neighbor.x, neighbor.z] = 1
 
 
-def _place_scarecrow(itf: Interface, point: ivec3):
+def _place_scarecrow(editor: Editor, point: ivec3):
     rotation = np.random.choice([0,1,2,3])
-    transform = rotatedAreaTransform(Area(point - XZ + UP, ivec3(3,0,3)), rotation)
-    itf.transform.push(transform)
+    transform = rotatedBoxTransform(Box(point - XZ + UP, ivec3(3,0,3)), rotation)
+    editor.transform.push(transform)
 
-    models.scarecrow.build(itf)
+    models.scarecrow.build(editor)
     # This is not in the model since it needs to be placed last
-    itf.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), facing="north"))
+    editor.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), states={"facing": "north"}))
 
-    itf.transform.pop(transform)
+    editor.transform.pop(transform)
 
 
-def build_farm_borders(itf: Interface, world_data: WorldData, world: World):
+def build_farm_borders(editor: Editor, world_data: WorldData, world: World):
     # Find the border points
 
     farm_edge_map: np.ndarray = world.farm_map.map - ndimage.binary_erosion(world.farm_map.map).astype(int)
@@ -239,17 +241,17 @@ def build_farm_borders(itf: Interface, world_data: WorldData, world: World):
         point = ivec3(np_point[0], height - 1, np_point[1])
 
         # Restore original surface block
-        itf.placeBlock(point, Block(world_data.surface_blocks[point.x][point.z]))
+        editor.placeBlock(point, Block(world_data.surface_blocks[point.x][point.z]))
 
         # Place border blocks
         # NOTE: stone might be better, but I do like wood as well.
         border_height = np.random.choice([1,2,3]) # Height in half-slabs
         if   border_height == 1:
-            itf.placeBlock(point +   UP, Block("oak_slab"))
+            editor.placeBlock(point +   UP, Block("oak_slab"))
         elif border_height == 2:
-            itf.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
+            editor.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
             if random.uniform(0, 1) < 0.15:
-                itf.placeBlock(point + 2*UP, Block(["lantern"]))
+                editor.placeBlock(point + 2*UP, Block(["lantern"]))
         elif border_height == 3:
-            itf.placeBlock(point +   UP, Block("stripped_oak_log"))
-            itf.placeBlock(point + 2*UP, Block("oak_slab"))
+            editor.placeBlock(point +   UP, Block("stripped_oak_log"))
+            editor.placeBlock(point + 2*UP, Block("oak_slab"))

@@ -4,7 +4,7 @@ from typing import Union
 from glm import ivec2, vec2
 import glm
 
-from mc.vectorUtil import distance
+from gdpc.vector_tools import distance
 
 
 def from_cartesian(coord: Union[vec2, ivec2]):

@@ -1,6 +1,6 @@
 import math
 
-from mc.vectorUtil import Rect, l1Distance, distance
+from gdpc.vector_tools import Rect, l1Distance, distance
 
 from .misc_plot_agent import MiscPlotAgent
 

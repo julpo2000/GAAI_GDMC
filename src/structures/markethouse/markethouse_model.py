@@ -3,10 +3,11 @@ from structures.markov.markov_rule import *
 from structures.markov.markov_simulator import *
 import os
 from glm import ivec2, ivec3
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, UP, Rect, Transform, addY
+from gdpc.editor import Editor
+from gdpc.vector_tools import SOUTH, UP, Rect, addY
+from gdpc.transform import Transform
 import cv2
-from mc.block import Block
+from gdpc.block import Block
 
 
 # Determines window patterns

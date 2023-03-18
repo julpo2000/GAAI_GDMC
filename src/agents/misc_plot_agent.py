@@ -9,7 +9,8 @@ import numpy as np
 from scipy.ndimage import binary_dilation
 
 from mc.map_matrix import NormalMappedMatrix
-from mc.vectorUtil import Rect, l1Distance, rect_slice, sum_of_rect, find_rectangles_in_array
+from gdpc.vector_tools import Rect, l1Distance
+from mc.legacy_functions import rect_slice, sum_of_rect, find_rectangles_in_array
 
 from agents.agent import Agent
 from .wall_agent import WALL_REQUIRED_PLOT_MARGIN

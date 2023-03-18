@@ -9,7 +9,7 @@ from language.dictionary import Dictionary
 from language.grammar import Case, Grammar
 from names.generate_names import Person, generate_cityname
 from typing import List
-from mc.vectorUtil import vecString
+from mc.legacy_functions import vecString
 
 
 

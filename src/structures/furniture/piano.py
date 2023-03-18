@@ -1,6 +1,6 @@
 import numpy as np
-from mc.geometry import placeArea
-from mc.vectorUtil import *
+from gdpc.geometry import placeBox
+from gdpc.vector_tools import *
 from structures.furniture.small_objects import *
 
 class Piano:
@@ -15,8 +15,8 @@ class Piano:
         self.button = f"{self.wood_type}_button"
         self.sign = f"{self.wood_type}_wall_sign"
     
-    def build(self, itf: Interface):
-        self.itf = itf
+    def build(self, editor: Editor):
+        self.editor = editor
         self.start = ivec3()
         self.construct_chair()
         self.construct_keyboard()
@@ -24,24 +24,24 @@ class Piano:
         self.construct_casing()
 
     def construct_chair(self):
-        chair = self.start + LEFT + 2 * FORWARD
-        self.itf.placeBlock(chair, Block(self.stairs, facing="west"))
+        chair = self.start + EAST + 2 * SOUTH
+        self.editor.placeBlock(chair, Block(self.stairs, states={"facing": "west"}))
         self.construct_chair_arms(chair)
 
     def construct_chair_arms(self, loc):
-        self.itf.placeBlock(loc + FORWARD, Block(self.sign,facing="south"))
-        self.itf.placeBlock(loc + BACK, Block(self.sign,facing="north"))
+        self.editor.placeBlock(loc + SOUTH, Block(self.sign,states={"facing": "south"}))
+        self.editor.placeBlock(loc + NORTH, Block(self.sign,states={"facing": "north"}))
 
     def construct_keyboard(self):
-        loc = self.start + 3 * LEFT + FORWARD
+        loc = self.start + 3 * EAST + SOUTH
         notes = self.compose_chord()
         for i in range(3):
-            base = loc + i * FORWARD
-            self.itf.placeBlock(base, Block("scaffolding"))
-            self.itf.placeBlock(base + UP, Block("note_block",otherData=f"note={notes[i]}"))
+            base = loc + i * SOUTH
+            self.editor.placeBlock(base, Block("scaffolding"))
+            self.editor.placeBlock(base + UP, Block("note_block",states={"note": notes[i]}))
             # Middle button
             if (i == 1):
-                self.itf.placeBlock(base + UP + RIGHT, Block(self.button, otherData="face=wall", facing="west"))
+                self.editor.placeBlock(base + UP + WEST, Block(self.button, states={"facing": "west", "face": "wall"}))
 
     def compose_chord(self):
         # Minecraft note blocks have 25 notes.
@@ -56,32 +56,32 @@ class Piano:
             return [root, root+3, root+7]
 
     def construct_body(self):
-        bottom_left = self.start + 4 * LEFT + FORWARD
-        top_right = bottom_left + 2 * FORWARD + 2 * UP
+        bottom_left = self.start + 4 * EAST + SOUTH
+        top_right = bottom_left + 2 * SOUTH + 2 * UP
         # Both sides.
-        area = Area(bottom_left, top_right - bottom_left + XYZ)
-        placeArea(self.itf, area, Block(self.planks))
+        area = Box(bottom_left, top_right - bottom_left + XYZ)
+        placeBox(self.editor, area, Block(self.planks))
         # Overwrite middle section.
-        self.itf.placeBlock(bottom_left + FORWARD + UP, Block("lectern", otherData="has_book=true",facing="west"))
-        self.itf.placeBlock(bottom_left + FORWARD + 2 * UP, Block(self.slab, otherData="type=top"))
+        self.editor.placeBlock(bottom_left + SOUTH + UP, Block("lectern",states={"facing": "west", "has_book": "true"}))
+        self.editor.placeBlock(bottom_left + SOUTH + 2 * UP, Block(self.slab, states={"type": "top"}))
 
     def construct_casing(self):
         self.construct_casing_back()
         self.construct_casing_sides()
 
     def construct_casing_sides(self):
-        casing_side = self.start + 3 * LEFT
+        casing_side = self.start + 3 * EAST
         self.construct_casing_side(casing_side, "north")
-        self.construct_casing_side(casing_side + 4 * FORWARD, "south")
+        self.construct_casing_side(casing_side + 4 * SOUTH, "south")
 
     def construct_casing_back(self):
-        bottom_left = self.start + 5 * LEFT + FORWARD
-        top_right = bottom_left + 2 * FORWARD + 2 * UP
-        area = Area(bottom_left, top_right - bottom_left + XYZ)
-        placeArea(self.itf, area, Block(self.trapdoor, otherData="open=true",facing="east"))
+        bottom_left = self.start + 5 * EAST + SOUTH
+        top_right = bottom_left + 2 * SOUTH + 2 * UP
+        area = Box(bottom_left, top_right - bottom_left + XYZ)
+        placeBox(self.editor, area, Block(self.trapdoor, states={"facing": "east", "open": "true"}))
     
     def construct_casing_side(self, loc, dir):
-        area = Area(loc, (2 * UP + LEFT) + XYZ)
-        placeArea(self.itf, area, Block(self.trapdoor, otherData="open=true",facing=dir))
+        area = Box(loc, (2 * UP + EAST) + XYZ)
+        placeBox(self.editor, area, Block(self.trapdoor, states={"facing": dir, "open": "true"}))
         # Gap next to keyboard.
-        self.itf.placeBlock(loc + 2 * UP, Block("air"))
+        self.editor.placeBlock(loc + 2 * UP, Block("air"))

@@ -1,8 +1,9 @@
 import random
 from glm import ivec2
 
-from mc.vectorUtil import Rect, Transform, addY
-from mc.interface import Interface
+from gdpc.vector_tools import Rect, addY
+from gdpc.transform import Transform
+from gdpc.editor import Editor
 from mc.worldData import WorldData
 
 from agents.plot import Plot
@@ -32,15 +33,15 @@ FOUNTAIN_SUBSTITUTIONS = {
 }
 
 
-def build_fountain(itf: Interface, world_data: WorldData, plot: Plot):
+def build_fountain(editor: Editor, world_data: WorldData, plot: Plot):
     transform = Transform(addY(plot.rect.offset, plot.height - FOUNTAIN_GROUND_PENETRATION))
-    itf.transform.push(transform)
+    editor.transform.push(transform)
 
     # Not sure about this foundation, but a solid one wouldn't look great for the compact fountains
     foundation = GroundExtendingFoundation(keep_grass=True)
-    foundation.build(itf, world_data, Rect(size=FOUNTAIN_SIZE), -FOUNTAIN_GROUND_PENETRATION-1)
+    foundation.build(editor, world_data, Rect(size=FOUNTAIN_SIZE), -FOUNTAIN_GROUND_PENETRATION-1)
 
     fountain = random.choice(FOUNTAIN_MODELS)
-    fountain.build(itf, substitutions=FOUNTAIN_SUBSTITUTIONS)
+    fountain.build(editor, substitutions=FOUNTAIN_SUBSTITUTIONS)
 
-    itf.transform.pop(transform)
+    editor.transform.pop(transform)

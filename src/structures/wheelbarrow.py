@@ -1,10 +1,12 @@
 import random
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Rect, Area, Transform, addY, flipXAreaTransform
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeArea
+from gdpc.vector_tools import Rect, Box, addY
+from gdpc.transform import Transform
+from mc.legacy_functions import flipXBoxTransform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeBox
 from mc.worldData import WorldData
 
 from agents.plot import Plot
@@ -28,16 +30,16 @@ CARGO_PALETTES = (
 )
 
 
-def build_wheelbarrow(itf: Interface, world_data: WorldData, plot: Plot):
+def build_wheelbarrow(editor: Editor, world_data: WorldData, plot: Plot):
     transform, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
-    if random.uniform(0,1) < 0.5: transform @= flipXAreaTransform(Area(size=addY(size)))
-    itf.transform.push(transform)
+    if random.uniform(0,1) < 0.5: transform @= flipXBoxTransform(Box(size=addY(size)))
+    editor.transform.push(transform)
 
-    placeArea(itf, Area(size=addY(WHEELBARROW_SIZE, 3)), Block("air"))
+    placeBox(editor, Box(size=addY(WHEELBARROW_SIZE, 3)), Block("air"))
     foundation = GroundExtendingFoundation(keep_grass=True)
-    foundation.build(itf, world_data, Rect(size=WHEELBARROW_SIZE), -1)
+    foundation.build(editor, world_data, Rect(size=WHEELBARROW_SIZE), -1)
 
-    models.wheelbarrow.build(itf)
+    models.wheelbarrow.build(editor)
 
     # Good luck visualizing this :P
     points = [ivec3(2,1,2), ivec3(1,1,2), ivec3(1,1,1)]
@@ -56,6 +58,6 @@ def build_wheelbarrow(itf: Interface, world_data: WorldData, plot: Plot):
     cargo_block = Block(random.choice(CARGO_PALETTES))
 
     for point in points:
-        itf.placeBlock(Transform(point, rotation=2), cargo_block)
+        editor.placeBlock(Transform(point, rotation=2), cargo_block)
 
-    itf.transform.pop(transform)
+    editor.transform.pop(transform)

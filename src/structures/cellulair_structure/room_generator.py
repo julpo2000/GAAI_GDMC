@@ -12,8 +12,9 @@ from scipy import ndimage
 from scipy.ndimage import label
 
 from agents.plot import Plot
-from mc.model import Model
-from mc.vectorUtil import Rect, addY, distance, get_ivec2_neighbors, l1Distance
+from gdpc.model import Model
+from gdpc.vector_tools import Rect, addY, distance, l1Distance
+from mc.legacy_functions import get_ivec2_neighbors
 import matplotlib.pyplot as plt
 from skimage.segmentation import flood_fill
 

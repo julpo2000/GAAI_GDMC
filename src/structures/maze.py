@@ -1,9 +1,9 @@
 import numpy as np
 from glm import ivec3
 
-from mc.vectorUtil import Rect
-from mc.block import Block
-from mc.interface import Interface
+from gdpc.vector_tools import Rect
+from gdpc.block import Block
+from gdpc.editor import Editor
 from mc.worldData import WorldData
 
 from agents.plot import Plot
@@ -18,22 +18,22 @@ from structures.markov.markov_simulator import MarkovSimulator
 class Maze:
     height = 3
 
-    def build(self, itf: Interface, world_data: WorldData, world: World, plot: Plot):
+    def build(self, editor: Editor, world_data: WorldData, world: World, plot: Plot):
         maze_rect = plot.rect.eroded(1) # Leave some space to enter
-        self.block = Block(f"{get_random_wood_type(world_data)}_leaves",otherData="persistent=true")
+        self.block = Block(f"{get_random_wood_type(world_data)}_leaves", states={"persistent": "true"})
 
         t, size = bottomToRoadTransform(maze_rect, world, plot.height, additional_rotation=1)
         self.size = size
         map = self.build_map()
 
-        itf.transform.push(t)
+        editor.transform.push(t)
 
         foundation = SolidFoundation(Block("cobblestone"), always_penetrate=True)
-        foundation.build(itf, world_data, Rect(size=size), -1)
+        foundation.build(editor, world_data, Rect(size=size), -1)
 
-        self.place_blocks_from_map(itf, map)
+        self.place_blocks_from_map(editor, map)
 
-        itf.transform.pop(t)
+        editor.transform.pop(t)
 
 
     def build_map(self):
@@ -50,15 +50,15 @@ class Maze:
         return sim.map
 
 
-    def place_blocks_from_map(self, itf: Interface, map: np.ndarray):
+    def place_blocks_from_map(self, editor: Editor, map: np.ndarray):
         rect = Rect(size=self.size)
         for point in rect.inner:
             block_int = map[point.x,point.y]
 
             # clear with air
             for y in range(self.height):
-                itf.placeBlock(ivec3(point.x,y,point.y), Block("air"))
+                editor.placeBlock(ivec3(point.x,y,point.y), Block("air"))
 
             if block_int == 0:
                 for y in range(self.height):
-                    itf.placeBlock(ivec3(point.x,y,point.y), self.block)
+                    editor.placeBlock(ivec3(point.x,y,point.y), self.block)

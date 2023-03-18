@@ -10,11 +10,13 @@ from util.range import Range
 
 from agents.plot import RoadPiece, Road
 
-from mc.vectorUtil import DOWN, UP, DIRECTIONS_AROUND_IN_PLANE, Transform, addY, Area, direction_to_rotation, l1Distance, dropY, line_to_pixels, perpendicular, distance, to_axis_vector
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeList, placeLine
-from mc.nbt_util import sign_nbt
+from gdpc.vector_tools import DOWN, UP, addY, Box, l1Distance, dropY, perpendicular, distance
+from gdpc.transform import Transform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeLine
+from gdpc.minecraft_tools import signBlock
+from mc.legacy_functions import placeList, direction_to_rotation, line_to_pixels, to_axis_vector, DIRECTIONS_AROUND_IN_PLANE
 from mc.static_block_lists import TREE_BLOCKS
 from mc.worldData import WorldData
 
@@ -23,23 +25,24 @@ from structures.foundation import GroundExtendingFoundation
 import models
 
 
-def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiece, road_block: Block):
+def build_road_piece(editor: Editor, world_data, road: Road, roadpiece: RoadPiece, road_block: Block):
     locations = roadpiece.get_final_pixel_heights(world_data=world_data)
 
     for px in locations:
-        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
+        area_air = Box(px + ivec3(0, 1, 0), ivec3(1, 7, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
-        placeList(itf, blocks_to_replace, Block("air"))
+        placeList(editor, blocks_to_replace, Block("air"))
 
         # very simple tunnel mechanic
-        roof_area = Area(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
-        blocks_to_replace = world_data.get_non_air_blocks(roof_area)
-        blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS + ("minecraft:snow",) + VINES, inverse=True)
-        placeList(itf, blocks_to_replace2, Block("stone_bricks"))
+        # TODO broke after gdpc update
+        # roof_area = Box(px + ivec3(0, 7, 0), ivec3(1, 1, 1)).inner
+        # blocks_to_replace = world_data.get_non_air_blocks(roof_area)
+        # blocks_to_replace2 = world_data.check_blocks_for_type(blocks_to_replace, types=TREE_BLOCKS | {"minecraft:snow",} | VINES, inverse=True)
+        # placeList(editor, blocks_to_replace2, Block("stone_bricks"))
 
     for location in locations:
-        itf.placeBlock(location, road_block)
-        GroundExtendingFoundation().build_column(itf, world_data, location + DOWN)
+        editor.placeBlock(location, road_block)
+        GroundExtendingFoundation().build_column(editor, world_data, location + DOWN)
 
     # Place lamp posts. TODO: perhaps this should be done at the planning stage.
     # there's this beautiful roadpiece.center_pixels field, but it's not always set :'(
@@ -70,20 +73,22 @@ def build_road_piece(itf: Interface, world_data, road: Road, roadpiece: RoadPiec
         lamp_post = models.lampPostSmall if road.width < 4 else models.lampPostLargeB
         # The following lines make assumpions about the shape and orientation of the lamp post models
         rotation = (direction_to_rotation(perp) + 3) % 4
-        lamp_post.build(itf, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
+        lamp_post.build(editor, Transform(addY(point, height), rotation) @ Transform(ivec3(-(lamp_post.size.x-2), 0, -1)))
 
         # Place signs
-        itf.placeBlock(
-            Transform(addY(point, height), rotation) @ Transform(ivec3(-1, 1, 0)),
-            Block(
-                "minecraft:spruce_wall_sign",
+        with editor.pushTransform(Transform(addY(point, height), rotation)):
+            editor.placeBlock(
+                ivec3(-1, 1, 0),
+                signBlock(
+                "spruce",
+                wall=True,
                 facing='west',
-                nbt=sign_nbt(line1=road.name, line3="City of", line4=world_data.city_name)
+                line1=road.name, line3="City of", line4=world_data.city_name
+                )
             )
-        )
 
 
-def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: RoadPiece, road_block: Block):
+def build_bridge(editor: Editor, world_data: WorldData, road: Road, roadpiece: RoadPiece, road_block: Block):
     # yes this code is a nightmare, don't worry about it.
     min_x = min(roadpiece.pixels, key=itemgetter(0)).x
     max_x = max(roadpiece.pixels, key=itemgetter(0)).x
@@ -118,9 +123,9 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
 
     locations = roadpiece.get_final_pixel_heights(world_data=world_data)
     for px in locations:
-        area_air = Area(px + UP, ivec3(1, 60, 1)).inner
+        area_air = Box(px + UP, ivec3(1, 60, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
-        placeList(itf, blocks_to_replace, Block("air"))
+        placeList(editor, blocks_to_replace, Block("air"))
 
     for px in locations:
         min_distance = max(1, min(distance(dropY(px), node) for node in center_line))
@@ -130,27 +135,27 @@ def build_bridge(itf: Interface, world_data: WorldData, road: Road, roadpiece: R
         else:
             block = road_block
         px.y += added_height
-        itf.placeBlock(px, block)
+        editor.placeBlock(px, block)
 
     # support pillar in center of bride
     for px in locations:
         if dropY(px) == middle_pixel:
             bridge_height = px.y
             pillar_top = addY(middle_pixel, bridge_height - 1)
-            placeLine(itf, pillar_top, pillar_top - UP*20, Block("mossy_stone_bricks"))
+            placeLine(editor, pillar_top, pillar_top - UP*20, Block("mossy_stone_bricks"))
 
             for dir in DIRECTIONS_AROUND_IN_PLANE:
                 if pillar_top + dir not in locations and pillar_top + dir + UP in locations:
-                    itf.placeBlock(pillar_top + dir, block=Block("stone_brick_slab", otherData="type=top"))
+                    editor.placeBlock(pillar_top + dir, block=Block("stone_brick_slab", states={"type": "top"}))
 
 
     # for px in center_line:
     #     height = world_data.heightmap[px.x, px.y]
-    #     itf.placeBlock(addY(px, height + 4), block=Block("red_wool"))
+    #     editor.placeBlock(addY(px, height + 4), block=Block("red_wool"))
     #
     # for px in main_sequence_pixels:
     #     location = addY(px, world_data.heightmap[px[0], px[1]])
-    #     itf.placeBlock(location, block=Block("polished_andesite"))
+    #     editor.placeBlock(location, block=Block("polished_andesite"))
 
 
 

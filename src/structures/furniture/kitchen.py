@@ -1,25 +1,25 @@
 import numpy as np
-from mc.geometry import placeCheckeredArea
-from mc.vectorUtil import *
+from gdpc.geometry import placeCheckeredBox
+from gdpc.vector_tools import *
 from structures.furniture.small_objects import *
 
 class Kitchen:
     size = ivec3(3,2,6)
 
-    def build(self, itf: Interface):
-        self.itf = itf
+    def build(self, editor: Editor):
+        self.editor = editor
         self.start = ivec3()
-        area = Area(size=Kitchen.size * XZ + UP)
-        placeCheckeredArea(self.itf, area, Block("black_carpet"), Block("white_carpet"))
+        area = Box(size=Kitchen.size * XZ + UP)
+        placeCheckeredBox(self.editor, area, Block("black_carpet"), Block("white_carpet"))
         self.construct_utensils()
 
     def construct_utensils(self):
-        utensils_begin = self.start + LEFT + FORWARD
+        utensils_begin = self.start + EAST + SOUTH
         for i in range(4):
             if (np.random.uniform() < 0.8):
-                loc = utensils_begin + i * FORWARD
+                loc = utensils_begin + i * SOUTH
                 utensil = random_kitchen_utensil()
-                self.itf.placeBlock(loc, utensil)
+                self.editor.placeBlock(loc, utensil)
                 if (np.random.uniform() < 0.666):
                     plate = random_plate()
-                    self.itf.placeBlock(loc + UP, plate)
+                    self.editor.placeBlock(loc + UP, plate)

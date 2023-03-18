@@ -1,37 +1,38 @@
 import random
 from agents.plot import Plot
 from agents.world import World
-from mc.block import Block
-from mc.vectorUtil import Transform, addY, UP, Rect
-from mc.interface import Interface
+from gdpc.block import Block
+from gdpc.vector_tools import addY, UP, Rect
+from gdpc.transform import Transform
+from gdpc.editor import Editor
 from models import watchtower_base, watchtower_middle, watchtower_top
 from structures.foundation import SolidFoundation
 from structures.util import get_random_wood_type
 
 
-def build_watchtower(itf: Interface, world, plot: Plot):
+def build_watchtower(editor: Editor, world, plot: Plot):
     rect_translation = Transform(addY(plot.rect.offset, plot.height))
-    itf.transform.push(rect_translation)
+    editor.transform.push(rect_translation)
 
     substitutions = substitution(world)
-    watchtower_base.build(itf, substitutions=substitutions)
+    watchtower_base.build(editor, substitutions=substitutions)
 
     floors = random.randrange(2, 5)
 
     for i in range(floors):
-        itf.transform.push(Transform(UP*7))
-        watchtower_middle.build(itf, substitutions=substitutions)
+        editor.transform.push(Transform(UP*7))
+        watchtower_middle.build(editor, substitutions=substitutions)
 
-    itf.transform.push(Transform(UP * 7))
-    watchtower_top.build(itf, substitutions=substitutions)
+    editor.transform.push(Transform(UP * 7))
+    watchtower_top.build(editor, substitutions=substitutions)
 
-    itf.transform.pop(Transform(UP * 7 * (floors + 1)))
+    editor.transform.pop(Transform(UP * 7 * (floors + 1)))
 
-    itf.transform.pop(rect_translation)
+    editor.transform.pop(rect_translation)
 
     # Build foundation
     foundation = SolidFoundation(Block(7 * ["polished_blackstone_bricks"] + ["cracked_polished_blackstone_bricks"]))
-    foundation.build(itf, world.world_data, plot.rect, plot.height -1)
+    foundation.build(editor, world.world_data, plot.rect, plot.height -1)
 
 
 def substitution(world: World):

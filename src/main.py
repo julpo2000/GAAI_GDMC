@@ -19,10 +19,11 @@ from util.util import eprint
 from util.range import Range
 
 try:
-    from mc.vectorUtil import Transform, addY, Rect
-    from mc.block import Block
-    from mc.interface import Interface, getBuildArea, run_command
-    from mc.geometry import placeRectOutline
+    from gdpc.vector_tools import addY, Rect
+    from gdpc.transform import Transform
+    from gdpc.block import Block
+    from gdpc.editor import Editor
+    from gdpc.geometry import placeRectOutline
     from mc.worldData import WorldData
 
     from agents.world import World
@@ -74,8 +75,8 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 
 PROFILE_PATH = os.path.normpath(f"{script_dir}/../cprofile/runtime_analysis.prof")
 
-SIMULATION_STEPS_BLUEPRINT_DEFAULT = 60
-SIMULATION_STEPS_STRUCTURE         = 60
+SIMULATION_STEPS_BLUEPRINT_DEFAULT = 10
+SIMULATION_STEPS_STRUCTURE         = 10
 
 
 ####################################################################################################
@@ -108,7 +109,7 @@ def get_arguments():
     return parser.parse_args()
 
 
-def generate_blueprint(itf: Interface, build_rect: Rect, world_data: WorldData, sim_steps_blueprint: int):
+def generate_blueprint(editor: Editor, build_rect: Rect, world_data: WorldData, sim_steps_blueprint: int):
     world = World(build_rect=build_rect, world_data=world_data)
     start_location = world_data.get_best_build_location()
 
@@ -259,10 +260,10 @@ def plot_city_blueprint(world):
     plt.show()
 
 
-def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
+def indicate_build_area(editor: Editor, build_rect: Rect, world_data: Optional[WorldData] = None, block_name="red_wool"):
     """ places an outline in the air around [build_rect] (for debugging) """
     transform = Transform(addY(build_rect.offset, y=0))
-    itf.transform.push(transform)
+    editor.transform.push(transform)
 
     if world_data:
         height = world_data.get_average_height_in_rect(Rect(size=world_data.build_rect.size)) + 15
@@ -270,15 +271,15 @@ def indicate_build_area(itf: Interface, build_rect: Rect, world_data: Optional[W
         height = 115
     print(f"indicating build area, height: {height}")
     block = Block(block_name)
-    placeRectOutline(itf, Rect(size=build_rect.size), y=height, block=block)
+    placeRectOutline(editor, Rect(size=build_rect.size), y=height, block=block)
 
-    itf.transform.pop(transform)
-    itf.sendBufferedBlocks()
+    editor.transform.pop(transform)
+    editor.flushBuffer()
 
 
-def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, place_indicator: bool = False, blueprint: bool = False):
-    t = deepcopy(itf.transform)
-    itf.transform = Transform()
+def create_city(editor: Editor, build_rect: Rect, sim_steps_blueprint: int, place_indicator: bool = False, blueprint: bool = False):
+    t = deepcopy(editor.transform)
+    editor.transform = Transform()
 
     # If we place the build area indicator, we make the world rect one block smaller to avoid
     # some strange interactions.
@@ -295,34 +296,34 @@ def create_city(itf: Interface, build_rect: Rect, sim_steps_blueprint: int, plac
 
     # make sure we remove lava ASAP to prevent fire from spreading
     print("Removing surface lava and fire..")
-    remove_surface_lava(itf, world_data)
+    remove_surface_lava(editor, world_data)
 
     # make big red square around build area
     if place_indicator:
-        indicate_build_area(itf, build_rect, world_data)
+        indicate_build_area(editor, build_rect, world_data)
 
     # generating blueprint of city (road and structure placements)
-    world = generate_blueprint(itf, world_rect, world_data, sim_steps_blueprint)
+    world = generate_blueprint(editor, world_rect, world_data, sim_steps_blueprint)
 
     # Give the player the chronicle
     generate_chronicle(world)
 
     # Build the city!
     if blueprint:
-        world.build_debug_blueprint(itf)
+        world.build_debug_blueprint(editor)
     else:
         # build everything :)
-        build_city(itf, world_data, world)
+        build_city(editor, world_data, world)
 
 
 
-    itf.sendBufferedBlocks()
+    editor.flushBuffer()
 
-    if itf.multithreading:
+    if editor.multithreading:
         print("Awaiting Buffer Flushes..")
-    itf.awaitBufferFlushes() # Do it anyway, just in case.
+    editor.awaitBufferFlushes() # Do it anyway, just in case.
 
-    itf.transform = t
+    editor.transform = t
 
     print(f"City Generation Total time: {time.time() - start} seconds")
     return world
@@ -331,7 +332,7 @@ def generate_chronicle(world: World):
     book = Chronicle(world)
     nbt = book.generate()
     World.chronicle = nbt
-    run_command(f"give @a written_book{nbt}")
+    Editor().runCommand(f"give @a written_book{nbt}")
 
 
 def split_build_area(build_rect: Rect):
@@ -360,10 +361,10 @@ def main():
 
     start = time.time()
 
-    itf = Interface(buffering=True, multithreading=args.multithreaded_building)
+    editor = Editor(buffering=True, multithreading=args.multithreaded_building)
 
     # get build area
-    build_rect = getBuildArea().toRect()
+    build_rect = Editor().getBuildArea().toRect()
     print(f"Build area: {build_rect}")
 
     rects = split_build_area(build_rect)
@@ -372,20 +373,20 @@ def main():
         print(f"Building {len(rects)} towns.")
         if args.indicators:
             # just for indicating complete build area when building multiple towns
-            indicate_build_area(itf, build_rect, block_name="yellow_wool")
+            indicate_build_area(editor, build_rect, block_name="yellow_wool")
 
     cities = []
     for rect in rects:
-        world = create_city(itf, rect, args.steps, args.indicators, args.blueprint)
+        world = create_city(editor, rect, args.steps, args.indicators, args.blueprint)
         cities.append(world)
 
     if len(rects) > 1:
         world, world_data, tree_removal_mask = inter_city_road(cities, build_rect)
-        bulldoze_and_replace_tree_removal(itf, world_data, world, tree_removal_mask=tree_removal_mask)
+        bulldoze_and_replace_tree_removal(editor, world_data, world, tree_removal_mask=tree_removal_mask)
         transform = Transform(addY(world.build_rect.offset, y=0))
-        itf.transform.push(transform)
-        build_roads(itf, world_data, world, enforce_outside_wall_palette=True)
-        itf.transform.pop(transform)
+        editor.transform.push(transform)
+        build_roads(editor, world_data, world, enforce_outside_wall_palette=True)
+        editor.transform.pop(transform)
         print("Complete Generation Total time: " + str(time.time() - start) + " seconds")
 
     # close and safe profiler data

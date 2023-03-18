@@ -7,7 +7,8 @@ from agents.a_star import AStarRoadPath
 from agents.plot import Road
 from agents.road_util import generate_road_pieces_from_path
 from agents.world import World
-from mc.vectorUtil import Rect, l1Distance, set_rect
+from gdpc.vector_tools import Rect, l1Distance
+from mc.legacy_functions import set_rect
 from mc.worldData import WorldData
 import numpy as np
 

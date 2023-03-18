@@ -1,4 +1,4 @@
-from gdpc.toolbox import writeBook
+from gdpc.minecraft_tools import bookData
 
 class Book:
     book: str = ""
@@ -28,6 +28,6 @@ class Book:
 
     def generate(self) -> str:
         self.remove_invalid_chars()
-        return writeBook(self.book, self.title, self.author, self.description)
+        return bookData(text=self.book, title=self.title, author=self.author, description=self.description)
 
         

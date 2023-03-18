@@ -1,5 +1,5 @@
 from agents.world import World
-from mc.block import Block
+from gdpc.block import Block
 import numpy as np
 from typing import List
 from structures.container_item.container_item_factory import *
@@ -94,7 +94,7 @@ def random_kitchen_utensil():
         block = Block(np.random.choice(furnaces))
         return random_furnace_lit_status(block)
     else:
-        return Block(f"cauldron[level={np.random.randint(4)}]")
+        return Block("cauldron", states={"level": str(np.random.randint(4))})
 
 def random_chest(generator: ContainerItemFactory = GenericItemFactory()):
     return random_container(generator)

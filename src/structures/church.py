@@ -8,19 +8,20 @@ from glm import ivec2, ivec3
 import numpy as np
 from agents.plot import Plot
 from agents.world import World
-from mc.block import Block
-from mc.geometry import placeArea
-from mc.interface import Interface
-from mc.vectorUtil import UP, XYZ, LEFT, RIGHT, BACK, XZ, Area, Rect, Transform, addY, flipXAreaTransform, rotatedAreaTransform
+from gdpc.block import Block
+from gdpc.geometry import placeBox
+from gdpc.editor import Editor
+from gdpc.vector_tools import UP, XYZ, EAST, WEST, NORTH, XZ, Box, Rect, addY
+from gdpc.transform import Transform, rotatedBoxTransform
+from mc.legacy_functions import flipXBoxTransform
 from mc.worldData import WorldData
 from models import church_main, church_floor, church_chairs, church_podium, church_door, church_roof_side_inner_arch, church_roof_top_inner, church_main_arch, church_roof_side_wall, church_main_wall_side, church_main_wall_top, church_roof_top_wall, church_roof_side, church_roof_top_cross, church_roof_top, church_roof_top_arch, church_roof_top_roofing, church_roof_side_arch
-from gdpc.lookup import COLORS
+from gdpc.lookup import DYE_COLORS
 from structures.foundation import SolidFoundation
 from structures.furniture.small_objects import ArmourStand
 from structures.util import bottomToDoorTransform, get_random_wood_type
 from structures.util import fittingRotationCenterTransform
-from mc.nbt_util import sign_nbt
-
+from gdpc.minecraft_tools import signBlock
 
 class Cardinal(IntEnum):
     NORTH = 0
@@ -101,21 +102,36 @@ class Church:
 
 
     def generate_substitutions(self, world_data):
-        self.colors = np.random.choice(COLORS, 2, False)
+        self.colors = np.random.choice(list(DYE_COLORS), 2, False)
         self.wood = get_random_wood_type(world_data)
+        # TODO fix substitutions post-gdpc update
+        # self.substitute = {
+        #     "minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
+        #     "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
+        #     "minecraft:stone_brick_wall": ["stone_brick_wall", "mossy_stone_brick_wall", "andesite_wall"],
+        #     "minecraft:glass": [f"{self.colors[0]}_stained_glass"],
+        #     "minecraft:black_stained_glass": [f"{self.colors[1]}_stained_glass"],
+        #     "minecraft:spruce_planks": [f"{self.wood}_planks"],
+        #     "minecraft:spruce_stairs": [f"{self.wood}_stairs"],
+        #     "minecraft:spruce_door": [f"{self.wood}_door"],
+        #     "minecraft:spruce_slab": [f"{self.wood}_slab"],
+        #     "minecraft:spruce_trapdoor": [f"{self.wood}_trapdoor"],
+        #     "minecraft:stripped_spruce_log": [f"stripped_{self.wood}_log"],
+        #     "minecraft:lantern": ["lantern", "soul_lantern"],
+        # }
         self.substitute = {
-            "minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
-            "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
-            "minecraft:stone_brick_wall": ["stone_brick_wall", "mossy_stone_brick_wall", "andesite_wall"],
-            "minecraft:glass": [f"{self.colors[0]}_stained_glass"],
-            "minecraft:black_stained_glass": [f"{self.colors[1]}_stained_glass"],
-            "minecraft:spruce_planks": [f"{self.wood}_planks"],
-            "minecraft:spruce_stairs": [f"{self.wood}_stairs"],
-            "minecraft:spruce_door": [f"{self.wood}_door"],
+            "minecraft:stone_bricks": "stone_bricks",
+            "minecraft:stone_brick_stairs": "stone_brick_stairs",
+            "minecraft:stone_brick_wall": "stone_brick_wall",
+            "minecraft:glass": f"{self.colors[0]}_stained_glass",
+            "minecraft:black_stained_glass": f"{self.colors[1]}_stained_glass",
+            "minecraft:spruce_planks": f"{self.wood}_planks",
+            "minecraft:spruce_stairs": f"{self.wood}_stairs",
+            "minecraft:spruce_door": f"{self.wood}_door",
             "minecraft:spruce_slab": [f"{self.wood}_slab"],
-            "minecraft:spruce_trapdoor": [f"{self.wood}_trapdoor"],
-            "minecraft:stripped_spruce_log": [f"stripped_{self.wood}_log"],
-            "minecraft:lantern": ["lantern", "soul_lantern"],
+            "minecraft:spruce_trapdoor": f"{self.wood}_trapdoor",
+            "minecraft:stripped_spruce_log": f"stripped_{self.wood}_log",
+            "minecraft:lantern": "lantern",
         }
 
 
@@ -124,11 +140,11 @@ class Church:
         return (ivec2(self.map.shape[0], self.map.shape[1]) - 2*self.pad) * (self.model_size + 1) - 1 - ivec2(0,3)
 
     def creators_statue(self, loc):
-        starting_spot = loc.translation + LEFT
+        starting_spot = loc.translation + EAST
         for i in range(len(ArmourStand().playerNames)):
-            self.itf.placeBlock(starting_spot+LEFT*i, Block("polished_andesite"))
-            self.itf.placeBlock(starting_spot+LEFT*i + BACK, Block("oak_wall_sign", facing="north", nbt=sign_nbt(line2=ArmourStand().signNames[i])))
-            ArmourStand.build(self.itf,starting_spot+LEFT*i + UP, rotation=self.itf.transform.rotation, playerName=ArmourStand().playerNames[i])
+            self.editor.placeBlock(starting_spot+EAST*i, Block("polished_andesite"))
+            self.editor.placeBlock(starting_spot+EAST*i + NORTH, signBlock("oak", wall=True, facing="north", line2=ArmourStand().signNames[i]))
+            ArmourStand.build(self.editor,starting_spot+EAST*i + UP, rotation=self.editor.transform.rotation, playerName=ArmourStand().playerNames[i])
 
 
     def build_floor(self):
@@ -136,32 +152,32 @@ class Church:
             height = self.get(point)
             if height > 0:
                 # always build floor
-                church_floor.build(self.itf, Transform(addY(point * self.model_size, -2)), self.substitute)
-                air_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size + XYZ + (UP * height * self.model_size))
-                placeArea(self.itf, air_area, Block("air"))
+                church_floor.build(self.editor, Transform(addY(point * self.model_size, -2)), self.substitute)
+                air_area = Box(addY(point * self.model_size, 0), XYZ * self.model_size + XYZ + (UP * height * self.model_size))
+                placeBox(self.editor, air_area, Block("air"))
                 # build chairs everywhere but the front two points
                 if point.y < self.map.shape[1] - self.pad - 2 and self.get(point + ivec2(0,1)) != 0:
-                    church_chairs.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
+                    church_chairs.build(self.editor, Transform(addY(point * self.model_size, 0)), self.substitute)
                 elif point.y == self.map.shape[1] - self.pad - 1 and point.x == self.center:
-                    church_podium.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
+                    church_podium.build(self.editor, Transform(addY(point * self.model_size, 0)), self.substitute)
                     self.creators_statue(Transform(addY(point * self.model_size, 0)))
 
 
-    def build(self, itf: Interface, plot: Plot, world_data):
-        self.itf = itf
+    def build(self, editor: Editor, plot: Plot, world_data):
+        self.editor = editor
         self.generate_substitutions(world_data)
 
         # Build foundation
         # TODO: it could look better at points where hills were removed
         foundation = SolidFoundation(Block(self.substitute["minecraft:stone_bricks"]), always_penetrate=True)
-        foundation.build(itf, world_data, plot.rect, plot.height-1)
+        foundation.build(editor, world_data, plot.rect, plot.height-1)
 
         # Build church
         transform, size, _ = bottomToDoorTransform(plot.rect, plot.door - plot.rect.offset, plot.height)
         assert size == self.size(), f"The church got assigned a plot of size {size} while it should be {self.size()}"
         transform @= Transform((self.model_size * -self.pad + 1) * XZ)
-        self.itf.transform.push(transform)
-        t = copy.deepcopy(itf.transform)
+        self.editor.transform.push(transform)
+        t = copy.deepcopy(editor.transform)
 
         self.build_floor()
         while np.sum(self.map) > 0:
@@ -174,27 +190,27 @@ class Church:
                     self.build_roof(point, neighbor_info)
                 elif height == 0:
                     self.build_arches(point, neighbor_info)
-            itf.transform.push(Transform(UP * self.model_size))
+            editor.transform.push(Transform(UP * self.model_size))
             self.next_floor()
 
-        itf.transform = t
-        itf.transform.pop(transform)
+        editor.transform = t
+        editor.transform.pop(transform)
 
 
     def build_side_roof_walls(self, point, neighbor_info, neighbor_heights):
-        model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
+        model_area = Box(addY(point * self.model_size, 0), XYZ * self.model_size)
         if neighbor_info[Cardinal.WEST] == 0:
-            t = rotatedAreaTransform(model_area, 2)
+            t = rotatedBoxTransform(model_area, 2)
             if point.x < self.center:
-                scaled = flipXAreaTransform(model_area)
+                scaled = flipXBoxTransform(model_area)
                 t = t @ scaled
-            church_roof_side_wall.build(self.itf, t, self.substitute)
+            church_roof_side_wall.build(self.editor, t, self.substitute)
         if neighbor_info[Cardinal.EAST] == 0:
-            t = rotatedAreaTransform(model_area, 0)
+            t = rotatedBoxTransform(model_area, 0)
             if point.x >= self.center:
-                scaled = flipXAreaTransform(model_area)
+                scaled = flipXBoxTransform(model_area)
                 t = t @ scaled
-            church_roof_side_wall.build(self.itf, t, self.substitute)
+            church_roof_side_wall.build(self.editor, t, self.substitute)
 
 
     def build_roof(self, point: ivec2, neighbor_info: Dict[Cardinal,bool]):
@@ -203,7 +219,7 @@ class Church:
             self.build_side_roofs(point, neighbor_info)
             self.build_side_roof_walls(point, neighbor_info, neighbor_heights)
         else:
-            church_roof_top_cross.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
+            church_roof_top_cross.build(self.editor, Transform(addY(point * self.model_size, 0)), self.substitute)
             self.build_top_roofs(point, neighbor_info, neighbor_heights)
 
         # neighbor_heights = self.get_neighbor_heights(neighbor_info)
@@ -232,68 +248,68 @@ class Church:
 
     def build_top_cross(self, neighbor_heights, neighbor_info, point):
         if neighbor_heights[0] == neighbor_heights[1] == neighbor_heights[2] == neighbor_heights[3]:
-            church_roof_top_cross.build(self.itf, Transform(addY(point * self.model_size, 0)), self.substitute)
+            church_roof_top_cross.build(self.editor, Transform(addY(point * self.model_size, 0)), self.substitute)
         if np.sum(neighbor_heights) == 0:
             for cardinal in Cardinal:
                 height = neighbor_info[cardinal]
                 if (height == 0):
-                    t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
-                    church_roof_top_wall.build(self.itf, t, self.substitute)
+                    t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
+                    church_roof_top_wall.build(self.editor, t, self.substitute)
             return True
 
 
     def build_top_roofs(self, point, neighbor_info, neighbor_heights):
         for cardinal in Cardinal:
             if neighbor_info[cardinal] == 0 or self.is_side_roof(point + cardinal_vec[cardinal]):
-                t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
-                church_roof_top_wall.build(self.itf, t, self.substitute)
+                t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), int(cardinal))
+                church_roof_top_wall.build(self.editor, t, self.substitute)
             if neighbor_info[cardinal] > 1:
-                t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), (3 + int(cardinal)) % 4)
-                church_roof_top_inner.build(self.itf, t, self.substitute)
+                t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), (3 + int(cardinal)) % 4)
+                church_roof_top_inner.build(self.editor, t, self.substitute)
 
 
     def build_side_roofs(self, point, neighbor_info, inverse=False):
-        model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
+        model_area = Box(addY(point * self.model_size, 0), XYZ * self.model_size)
         if point.x < self.center:
-            t = rotatedAreaTransform(model_area, 0)
-            church_roof_side.build(self.itf, t, self.substitute)
+            t = rotatedBoxTransform(model_area, 0)
+            church_roof_side.build(self.editor, t, self.substitute)
         else:
-            t = rotatedAreaTransform(model_area, 2)
-            church_roof_side.build(self.itf, t, self.substitute)
+            t = rotatedBoxTransform(model_area, 2)
+            church_roof_side.build(self.editor, t, self.substitute)
         # inner arches
         if neighbor_info[Cardinal.EAST] > 1:
-            t = rotatedAreaTransform(model_area, 0)
+            t = rotatedBoxTransform(model_area, 0)
             if point.x >= self.center:
-                scaled = flipXAreaTransform(model_area)
+                scaled = flipXBoxTransform(model_area)
                 t = t @ scaled
-            church_roof_side_inner_arch.build(self.itf, t, self.substitute)
+            church_roof_side_inner_arch.build(self.editor, t, self.substitute)
         if neighbor_info[Cardinal.WEST] > 1:
-            t = rotatedAreaTransform(model_area, 2)
+            t = rotatedBoxTransform(model_area, 2)
             if point.x < self.center:
-                scaled = flipXAreaTransform(model_area)
+                scaled = flipXBoxTransform(model_area)
                 t = t @ scaled
-            church_roof_side_inner_arch.build(self.itf, t, self.substitute)
+            church_roof_side_inner_arch.build(self.editor, t, self.substitute)
 
 
     def build_top_roofing(self, point, neighbor_heights) -> bool:
         if neighbor_heights[0] == neighbor_heights[2] == 0:
             # TODO make one model
-            t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), 0)
-            church_roof_top_wall.build(self.itf, t, self.substitute)
-            church_roof_top_cross.build(self.itf, t, self.substitute)
-            t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), 2)
-            church_roof_top_wall.build(self.itf, t, self.substitute)
+            t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), 0)
+            church_roof_top_wall.build(self.editor, t, self.substitute)
+            church_roof_top_cross.build(self.editor, t, self.substitute)
+            t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), 2)
+            church_roof_top_wall.build(self.editor, t, self.substitute)
             return True
         if neighbor_heights[1] == neighbor_heights[3] == 0:
-            t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), 1)
-            church_roof_top_cross.build(self.itf, t, self.substitute)
-            church_roof_top_wall.build(self.itf, t, self.substitute)
-            t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), 3)
-            church_roof_top_wall.build(self.itf, t, self.substitute)
+            t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), 1)
+            church_roof_top_cross.build(self.editor, t, self.substitute)
+            church_roof_top_wall.build(self.editor, t, self.substitute)
+            t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), 3)
+            church_roof_top_wall.build(self.editor, t, self.substitute)
             return True
         # elif abs(neighbor_heights[1] - neighbor_heights[3]) == 1:
-        #     t = rotatedAreaTransform(Area(addY(point * self.model_size, 0), XYZ * self.model_size), 0)
-        #     church_roof_top_cross.build(self.itf, t)
+        #     t = rotatedBoxTransform(Box(addY(point * self.model_size, 0), XYZ * self.model_size), 0)
+        #     church_roof_top_cross.build(self.editor, t)
         #     return True
         return False
 
@@ -341,27 +357,27 @@ class Church:
 
 
     def build_arches(self, point: ivec2, neighbor_info):
-        model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
+        model_area = Box(addY(point * self.model_size, 0), XYZ * self.model_size)
         for cardinal in Cardinal:
             height = neighbor_info[cardinal]
             # Main arch
             if height > 1:
-                t = rotatedAreaTransform(model_area, (2 + int(cardinal)) % 4)
-                church_main_arch.build(self.itf, t, self.substitute)
+                t = rotatedBoxTransform(model_area, (2 + int(cardinal)) % 4)
+                church_main_arch.build(self.editor, t, self.substitute)
             elif height == 1:
                 # n_n = self.get_neighbor_neighbors(point, cardinal)
                 if not self.is_side_roof(point + cardinal_vec[cardinal]):
-                    t = rotatedAreaTransform(model_area, (2 + int(cardinal)) % 4)
-                    church_roof_top_arch.build(self.itf, t, self.substitute)
+                    t = rotatedBoxTransform(model_area, (2 + int(cardinal)) % 4)
+                    church_roof_top_arch.build(self.editor, t, self.substitute)
                 elif cardinal == Cardinal.EAST or cardinal == Cardinal.WEST:
-                    t = rotatedAreaTransform(model_area, (3 + int(cardinal)) % 4)
+                    t = rotatedBoxTransform(model_area, (3 + int(cardinal)) % 4)
                     if cardinal == Cardinal.WEST:
-                        scaled = flipXAreaTransform(model_area)
+                        scaled = flipXBoxTransform(model_area)
                         t = t @ scaled
                     if point.x >= self.center:
-                        scaled = flipXAreaTransform(model_area)
+                        scaled = flipXBoxTransform(model_area)
                         t = t @ scaled
-                    church_roof_side_arch.build(self.itf, t, self.substitute)
+                    church_roof_side_arch.build(self.editor, t, self.substitute)
 
 
     def next_floor(self):
@@ -371,36 +387,36 @@ class Church:
 
 
     def build_main(self, point: ivec2, neighbor_info: Dict[Cardinal,bool]):
-        model_area = Area(addY(point * self.model_size, 0), XYZ * self.model_size)
+        model_area = Box(addY(point * self.model_size, 0), XYZ * self.model_size)
         for cardinal in Cardinal:
             height = neighbor_info[cardinal]
             if height == 0:
-                t = rotatedAreaTransform(model_area, int(cardinal))
+                t = rotatedBoxTransform(model_area, int(cardinal))
                 if point.y == self.pad and point.x == self.center and cardinal == Cardinal.EAST and not self.has_door:
-                    church_door.build(self.itf, t, self.substitute)
+                    church_door.build(self.editor, t, self.substitute)
                     self.has_door = True
                 else:
-                    church_main.build(self.itf, t, self.substitute)
+                    church_main.build(self.editor, t, self.substitute)
             elif height == 1:
                 if (cardinal == Cardinal.WEST or cardinal == Cardinal.EAST) and self.is_side_roof(point + cardinal_vec[cardinal]):
-                    t = rotatedAreaTransform(model_area, (3 + int(cardinal)) % 4)
+                    t = rotatedBoxTransform(model_area, (3 + int(cardinal)) % 4)
                     if point.x < self.center:
-                        scaled = flipXAreaTransform(model_area)
+                        scaled = flipXBoxTransform(model_area)
                         t = t @ scaled
                     if cardinal == Cardinal.EAST:
-                        scaled = flipXAreaTransform(model_area)
+                        scaled = flipXBoxTransform(model_area)
                         t = t @ scaled
-                    church_main_wall_side.build(self.itf, t, self.substitute)
+                    church_main_wall_side.build(self.editor, t, self.substitute)
                 else:
                     if self.is_side_roof(point + cardinal_vec[Cardinal.NORTH]) and point.x + cardinal_vec[Cardinal.NORTH].x >= self.center:
-                        t = rotatedAreaTransform(model_area, int(cardinal))
-                        church_main.build(self.itf, t, self.substitute)
+                        t = rotatedBoxTransform(model_area, int(cardinal))
+                        church_main.build(self.editor, t, self.substitute)
                     elif self.is_side_roof(point + cardinal_vec[Cardinal.SOUTH]) and point.x + cardinal_vec[Cardinal.SOUTH].x < self.center:
-                        t = rotatedAreaTransform(model_area, int(cardinal))
-                        church_main.build(self.itf, t, self.substitute)
+                        t = rotatedBoxTransform(model_area, int(cardinal))
+                        church_main.build(self.editor, t, self.substitute)
                     elif not self.is_side_roof(point + cardinal_vec[cardinal]):
-                        t = rotatedAreaTransform(model_area, (3 + int(cardinal)) % 4)
-                        church_main_wall_top.build(self.itf, t, self.substitute)
+                        t = rotatedBoxTransform(model_area, (3 + int(cardinal)) % 4)
+                        church_main_wall_top.build(self.editor, t, self.substitute)
 
 
     def get_neighbors(self, point) -> Dict[Cardinal,int]:

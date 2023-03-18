@@ -2,10 +2,11 @@ from glm import ivec2, ivec3
 
 from util.range import Range
 
-from mc.vectorUtil import Transform, line_to_pixels, Area, addY
-from mc.block import Block
-from mc.interface import Interface, getBuildArea
-from mc.geometry import placeList
+from gdpc.vector_tools import Box, addY
+from gdpc.transform import Transform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from mc.legacy_functions import placeList, line_to_pixels
 
 from agents.plot import Road, RoadPiece
 from agents.a_star import AStarRoadPath, AStarRoadPathAdvanced
@@ -65,23 +66,24 @@ def test_road_a_star(world, world_data, width=2, avoid_roads=False):
 
     road = Road(id=100, width=2, road_pieces=road_pieces)
 
-    itf = Interface(buffering=True)
-    itf.transform.push(Transform(addY(build_rect.offset, 0)))
+    editor = Editor(buffering=True)
+    editor.transform.push(Transform(addY(build_rect.offset, 0)))
 
     locations = road.generate_road_pixel_heights(world_data=world_data)
-    placeList(itf, locations, Block("cobblestone"))
+    placeList(editor, locations, Block("cobblestone"))
 
     for px in locations:
-        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
+        area_air = Box(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
-        placeList(itf, blocks_to_replace, Block("air"))
+        placeList(editor, blocks_to_replace, Block("air"))
 
-    itf.transform.pop(Transform(addY(build_rect.offset, 0)))
-    itf.sendBufferedBlocks()
+    editor.transform.pop(Transform(addY(build_rect.offset, 0)))
+    editor.flushBuffer()
 
 
 def test_advanced_road_a_star(world, world_data):
-    area = getBuildArea()
+    editor = Editor(buffering=True)
+    area = editor.getBuildArea()
     build_rect = area.toRect()
     start_point = ivec2(10, 10)
     end_point = build_rect.size - ivec2(10, 10)
@@ -97,17 +99,17 @@ def test_advanced_road_a_star(world, world_data):
 
     road = Road(id=100, nodes=all_nodes, pixels=all_pixels, width=2, road_pieces=road_pieces)
 
-    itf = Interface(buffering=True)
+
     offset = area.offset
     offset.y = 0
-    itf.transform.push(Transform(offset))
+    editor.transform.push(Transform(offset))
 
     locations = road.generate_road_pixel_heights(world_data=world_data)
-    placeList(itf, locations, Block("cobblestone"))
+    placeList(editor, locations, Block("cobblestone"))
 
     for px in locations:
-        area_air = Area(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
+        area_air = Box(px + ivec3(0, 1, 0), ivec3(1, 40, 1)).inner
         blocks_to_replace = world_data.get_non_air_blocks(area_air)
-        placeList(itf, blocks_to_replace, Block("air"))
+        placeList(editor, blocks_to_replace, Block("air"))
 
-    itf.transform.pop(Transform(offset))
+    editor.transform.pop(Transform(offset))

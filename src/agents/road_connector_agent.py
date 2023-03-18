@@ -4,8 +4,8 @@ from itertools import chain, combinations
 from glm import ivec2
 import astar
 
-from mc.vectorUtil import l1Distance, line_to_pixels
-
+from gdpc.vector_tools import l1Distance
+from mc.legacy_functions import line_to_pixels
 from util.range import Range
 
 from .road_agent import RoadAgent

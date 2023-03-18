@@ -4,11 +4,13 @@ import numpy as np
 from glm import ivec3
 
 from agents.world import World
-from mc.block import Block
-from mc.geometry import placeArea, placeList
-from mc.interface import Interface
-from mc.vectorUtil import Transform, Area, UP, addY
+from gdpc.block import Block
+from gdpc.geometry import placeBox
+from gdpc.editor import Editor
+from gdpc.vector_tools import Box, UP, addY
+from gdpc.transform import Transform
 from mc.worldData import WorldData
+from mc.legacy_functions import placeList
 
 from agents.plot import Plot
 
@@ -54,50 +56,50 @@ class CellTestHouse:
         self.stacks = self.stack_generator.generate_stacks()
         self.air_areas = self.stack_generator.generate_air_area()
 
-    def build(self, itf: Interface):
+    def build(self, editor: Editor):
         padding_and_centering_offset = Transform(translation=ivec3(self.x_left_over // 2 - 4, 0, self.z_left_over // 2 - 4))
-        itf.transform.push(padding_and_centering_offset)
+        editor.transform.push(padding_and_centering_offset)
 
         for area in self.air_areas:
             blocks = self.world_data.get_non_air_blocks(area.inner)
-            placeList(itf, block=Block("air"), block_list=blocks)
+            placeList(editor, block=Block("air"), block_list=blocks)
 
         for block in self.porch:
-            placeArea(itf, area=Area(offset=block + UP, size=ivec3(1, 1, 1) + UP*5), block=Block("air"))
+            placeBox(editor, box=Box(offset=block + UP, size=ivec3(1, 1, 1) + UP*5), block=Block("air"))
 
-        placeList(itf, self.porch, block=Block("polished_andesite"))
+        placeList(editor, self.porch, block=Block("polished_andesite"))
 
         # Build foundation
         foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
         for area in self.air_areas:
-            foundation.build(itf, self.world_data, area.toRect(), -1)
+            foundation.build(editor, self.world_data, area.toRect(), -1)
 
         for stack in self.stacks:
             if not stack.late_place:
-                stack.build_cells(itf)
+                stack.build_cells(editor)
 
         for stack in self.stacks:
             if not stack.late_place:
-                stack.build_roof(itf)
+                stack.build_roof(editor)
 
         for stack in self.stacks:
             if stack.late_place:
-                stack.build_cells(itf)
+                stack.build_cells(editor)
 
         for stack in self.stacks:
             if stack.late_place:
-                stack.build_roof(itf)
+                stack.build_roof(editor)
 
         for interior in self.interiors:
-            interior.build(itf)
+            interior.build(editor)
 
         sign = self.blueprint_generator.sign
-        itf.placeBlock(addY(sign[1], 2), block=sign[0])
+        editor.placeBlock(addY(sign[1], 2), block=sign[0])
 
         # Build chimney (hacked in afterwards by Arthur)
         stack_height_max = max(len(stack.cells) for stack in self.stacks)
         chimney_stack_candidates = [stack for stack in self.stacks if len(stack.cells) == stack_height_max]
         chimney_stack = random.choice(chimney_stack_candidates)
-        build_chimney(itf, chimney_stack.roof.roof_quarters[random.randrange(0,4)].transform * ivec3(2,2,2), 3)
+        build_chimney(editor, chimney_stack.roof.roof_quarters[random.randrange(0,4)].transform * ivec3(2,2,2), 3)
 
-        itf.transform.pop(padding_and_centering_offset)
+        editor.transform.pop(padding_and_centering_offset)

@@ -1,5 +1,5 @@
 from glm import ivec2
-from mc.vectorUtil import Rect
+from gdpc.vector_tools import Rect
 
 
 # ¦a¦ ¦b¦

@@ -3,8 +3,8 @@ import random
 from glm import ivec2
 import numpy as np
 
-from mc.vectorUtil import line_to_pixels, to_axis_vector, perpendicular
-
+from gdpc.vector_tools import perpendicular
+from mc.legacy_functions import line_to_pixels, to_axis_vector
 from util.range import Range
 
 from .road_agent import RoadAgent

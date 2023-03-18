@@ -5,7 +5,8 @@ from glm import ivec2
 
 from util.range import Range
 
-from mc.vectorUtil import line_to_pixels, to_axis_vector, perpendicular, l1Distance
+from gdpc.vector_tools import perpendicular, l1Distance
+from mc.legacy_functions import line_to_pixels, to_axis_vector
 
 from .road_agent import RoadAgent
 from .road_extender_agent import RoadExtenderAgent

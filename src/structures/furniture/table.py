@@ -1,6 +1,6 @@
 import numpy as np
-from mc.geometry import placeArea
-from mc.vectorUtil import *
+from gdpc.geometry import placeBox
+from gdpc.vector_tools import *
 from structures.furniture.small_objects import *
 
 class Table:
@@ -15,8 +15,8 @@ class Table:
         self.sign = f"{self.wood_type}_wall_sign"
         
     
-    def build(self, itf: Interface):
-        self.itf = itf
+    def build(self, editor: Editor):
+        self.editor = editor
         self.start = ivec3()
         self.construct_chairs()
         self.construct_table_top()
@@ -29,53 +29,53 @@ class Table:
         construct_table_top_type()
 
     def construct_full_block_table_top(self):
-        table_begin = self.start + LEFT
-        table_end = table_begin + 2 * FORWARD
-        area = Area(table_begin, table_end - table_begin + XYZ)
-        placeArea(self.itf, area, Block(self.planks))
+        table_begin = self.start + EAST
+        table_end = table_begin + 2 * SOUTH
+        area = Box(table_begin, table_end - table_begin + XYZ)
+        placeBox(self.editor, area, Block(self.planks))
 
     def construct_stairs_table_top(self):
-        table_begin = self.start + LEFT
-        table_middle = table_begin + FORWARD
-        table_end = table_begin + 2 * FORWARD
-        self.itf.placeBlock(table_begin, Block(self.stairs, facing="north",otherData="half=top"))
-        self.itf.placeBlock(table_middle, Block(f"{self.slab}[type=top]"))
-        self.itf.placeBlock(table_end, Block(self.stairs, facing="south",otherData="half=top"))
+        table_begin = self.start + EAST
+        table_middle = table_begin + SOUTH
+        table_end = table_begin + 2 * SOUTH
+        self.editor.placeBlock(table_begin, Block(self.stairs, states={"facing": "north", "half": "top"}))
+        self.editor.placeBlock(table_middle, Block(self.slab, states={"type": "top"}))
+        self.editor.placeBlock(table_end, Block(self.stairs, states={"facing": "south", "half": "top"}))
 
     def construct_trapdoor_table_top(self):
-        table_begin = self.start + LEFT
-        table_end = table_begin + 2 * FORWARD
-        area = Area(table_begin, table_end-table_begin+XYZ)
-        placeArea(self.itf, area, Block(f"{self.trapdoor}[half=top]"))
+        table_begin = self.start + EAST
+        table_end = table_begin + 2 * SOUTH
+        area = Box(table_begin, table_end-table_begin+XYZ)
+        placeBox(self.editor, area, Block(f"{self.trapdoor}[half=top]"))
         self.construct_trapdoor_table_legs(table_begin)
         self.construct_trapdoor_table_legs(table_end)
 
     def construct_trapdoor_table_legs(self, loc):
-        self.itf.placeBlock(loc + LEFT, Block(self.trapdoor, otherData="half=top,open=true",facing="east"))
-        self.itf.placeBlock(loc + RIGHT, Block(self.trapdoor, otherData="half=top,open=true",facing="west"))
+        self.editor.placeBlock(loc + EAST, Block(self.trapdoor, states={"facing": "east", "half": "top", "open": "true"}))
+        self.editor.placeBlock(loc + WEST, Block(self.trapdoor, states={"facing": "west", "half": "top", "open": "true"}))
 
     def construct_chairs(self):
-        chair_1 = self.start + FORWARD
-        chair_2 = chair_1 + 2 * LEFT
+        chair_1 = self.start + SOUTH
+        chair_2 = chair_1 + 2 * EAST
         has_arms = True if np.random.uniform() < 0.75 else False
         facing = "west"
         for chair in [chair_1, chair_2]:
             if (np.random.uniform() < 0.8):
-                self.itf.placeBlock(chair, Block(self.stairs, facing=facing))
+                self.editor.placeBlock(chair, Block(self.stairs, states={"facing": facing}))
                 if (has_arms):
                     self.construct_chair_arms(chair)
             facing = "east"
 
     def construct_chair_arms(self, loc):
-        self.itf.placeBlock(loc + FORWARD, Block(self.sign,facing="south"))
-        self.itf.placeBlock(loc + BACK,  Block(self.sign,facing="north"))
+        self.editor.placeBlock(loc + SOUTH, Block(self.sign,states={"facing": "south"}))
+        self.editor.placeBlock(loc + NORTH,  Block(self.sign,states={"facing": "north"}))
 
     def construct_table_objects(self):
         all_objects = [Lighting, Candles, Plate, Bonsai, PlantPot]
         objects = np.random.choice(all_objects, 3, False)
-        desktop_begin = self.start + LEFT + UP
+        desktop_begin = self.start + EAST + UP
         for i in range(3):
-            loc = desktop_begin + i * FORWARD
+            loc = desktop_begin + i * SOUTH
             if (np.random.uniform() < 0.666):
-                objects[i].build(self.itf, loc)
+                objects[i].build(self.editor, loc)
         

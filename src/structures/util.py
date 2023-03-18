@@ -2,8 +2,10 @@ from typing import List
 import random
 from glm import ivec2
 
-from mc.vectorUtil import UP, Rect, Transform, addY, centeredSubRectOffset, direction_to_rotation, dropY, rotateSize2D, rotatedAreaTransform
-from mc.interface import Interface
+from gdpc.vector_tools import UP, Rect, addY, dropY, rotateSize2D
+from gdpc.editor import Editor
+from gdpc.transform import Transform, rotatedBoxTransform
+from mc.legacy_functions import direction_to_rotation
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -15,13 +17,13 @@ from agents.world import World
 def centerTransform(rect: Rect, structure_size: ivec2, y: int = 0):
     """ Returns a transform that translates a structure of size [structure_size] such that it is
         centered in [rect]. """
-    return Transform(addY(centeredSubRectOffset(rect, structure_size), y))
+    return Transform(addY(rect.centeredSubRectOffset(structure_size), y))
 
 
 def rotationTransform(rect: Rect, rotation: int, y: int = 0):
     """ Returns (transform, size) such that [transform] maps the rect <(0,0) - [size]> to [rect],
         under [rotation]. """
-    return rotatedAreaTransform(rect.toArea(y), rotation), rotateSize2D(rect.size, rotation)
+    return rotatedBoxTransform(rect.toBox(y), rotation), rotateSize2D(rect.size, rotation)
 
 
 def fittingRotationTransform(rect: Rect, structure_size: ivec2, y: int = 0):
@@ -120,12 +122,12 @@ def bottomToRoadCenterTransform(rect: Rect, world: World, structure_size: ivec2,
 ####################################################################################################
 
 
-def get_height(itf: Interface, world_data: WorldData, vec: ivec2):
-    """ Returns the height with respect to [itf] at [vec], given in local coordinates with respect
-        to [itf]. """
-    world_data_vec = world_data.to_map_space_2D(itf.transform, vec)
+def get_height(editor: Editor, world_data: WorldData, vec: ivec2):
+    """ Returns the height with respect to [editor] at [vec], given in local coordinates with respect
+        to [editor]. """
+    world_data_vec = world_data.to_map_space_2D(editor.transform, vec)
     height: int = world_data.heightmap[world_data_vec.x, world_data_vec.y]
-    return itf.transform.invApply(UP * height).y
+    return editor.transform.invApply(UP * height).y
 
 
 def get_random_wood_type(world_data: WorldData, default: str = "oak"):

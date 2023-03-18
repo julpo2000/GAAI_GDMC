@@ -1,10 +1,12 @@
 from glm import ivec2
 import numpy as np
 
-from mc.vectorUtil import Rect, Transform, addY
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeArea, placeList
+from gdpc.vector_tools import Rect, addY
+from gdpc.transform import Transform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeBox
+from mc.legacy_functions import placeList
 from mc.worldData import WorldData
 
 from agents.plot import Plot
@@ -14,39 +16,39 @@ from structures.foundation import IndentedFoundation
 
 class PlotFiller:
 
-    def build(self, itf: Interface, world_data: WorldData, plot: Plot):
+    def build(self, editor: Editor, world_data: WorldData, plot: Plot):
         transform = Transform(addY(plot.rect.offset, plot.height))
-        itf.transform.push(transform)
+        editor.transform.push(transform)
 
         self.structures = []
         self.rect = Rect(size=plot.rect.size)
-        self.itf = itf
+        self.editor = editor
         self.world_data = world_data
         palette = self.random_palette()
 
         # change the blocks above to air if they are not already air
-        area_air = self.rect.toArea(0, 60).inner
-        blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=itf.transform.translation)
-        placeList(itf, blocks_to_replace, Block("air"))
+        area_air = self.rect.toBox(0, 60).inner
+        blocks_to_replace = world_data.get_non_air_blocks(area_air, offset=editor.transform.translation)
+        placeList(editor, blocks_to_replace, Block("air"))
 
-        area = self.rect.toArea(-1, 1)
-        placeArea(self.itf, area, palette)
+        area = self.rect.toBox(-1, 1)
+        placeBox(self.editor, area, palette)
         foundation = IndentedFoundation(Block("stone"), Block(""), "stone_brick_stairs")
-        foundation.build(self.itf, world_data, self.rect, -2)
+        foundation.build(self.editor, world_data, self.rect, -2)
 
         self.generate_structures()
 
         for structure in self.structures:
             struct_rect, struct_type = structure
-            self.itf.transform.push(Transform(addY(struct_rect.begin, 0)))
-            struct_type.build(self.itf, Rect(ivec2(), struct_rect.size))
-            self.itf.transform.pop(Transform(addY(struct_rect.begin, 0)))
+            self.editor.transform.push(Transform(addY(struct_rect.begin, 0)))
+            struct_type.build(self.editor, Rect(ivec2(), struct_rect.size))
+            self.editor.transform.pop(Transform(addY(struct_rect.begin, 0)))
 
-        itf.transform.pop(transform)
+        editor.transform.pop(transform)
 
     def random_palette(self):
         palette = ["smooth_stone", "andesite", "polished_andesite", "stone_bricks", "stone", "cobblestone"]
-        return Block(list(np.random.choice(palette, np.random.randint(2,4), replace=False)))
+        return [Block(block_name) for block_name in list(np.random.choice(palette, np.random.randint(2,4), replace=False))]
 
     def generate_structures(self, n=200):
         for i in range(n):

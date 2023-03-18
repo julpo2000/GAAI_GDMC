@@ -6,10 +6,11 @@ from matplotlib.font_manager import FontEntry
 import numpy as np
 
 
-from mc.vectorUtil import FORWARD, LEFT, UP, XYZ, XZ, Rect, Transform, addY, distance
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeArea, placeLine
+from gdpc.vector_tools import SOUTH, EAST, UP, XYZ, XZ, Rect, addY, distance
+from gdpc.transform import Transform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeBox, placeLine
 
 
 class OrePile:
@@ -19,8 +20,8 @@ class OrePile:
         block_type = "ore" if is_ore else "block"
         self.block = Block(f"{ore_type}_{block_type}")
 
-    def build(self, itf: Interface, rect: Rect):
-        self.itf = itf
+    def build(self, editor: Editor, rect: Rect):
+        self.editor = editor
         self.rect = rect
         self.width = max(rect.size.x,rect.size.y)
 
@@ -32,4 +33,4 @@ class OrePile:
 
             dist = glm.distance(middle, vec3(coord))
             height = round(float(self.width) / 2.0 - dist)
-            placeLine(self.itf, coord, coord + (UP * height), self.block)
+            placeLine(self.editor, coord, coord + (UP * height), self.block)

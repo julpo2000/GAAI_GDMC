@@ -12,9 +12,9 @@ from scipy.ndimage import label
 
 from agents.plot import Plot
 from agents.world import World
-from mc.model import Model
-from mc.vectorUtil import Rect, addY, distance, get_ivec2_neighbors, Area, set_rect, l1Distance, to_axis_vector, \
-    perpendicular, dropY, line_to_pixels
+from gdpc.model import Model
+from gdpc.vector_tools import Rect, addY, distance, Box, l1Distance, perpendicular, dropY
+from mc.legacy_functions import line_to_pixels, set_rect, to_axis_vector, get_ivec2_neighbors
 import matplotlib.pyplot as plt
 from skimage.segmentation import flood_fill
 
@@ -550,7 +550,7 @@ class CellBlueprintGenerator:
         for floor in range(self.max_height):
             # include everything
             placeable_area_array = np.ones_like(full_layout[floor])
-            area = Area(offset=ivec3(1, floor*self.cell_height, 1), size=ivec3(self.x_size*(self.cell_width - 1) + 1, self.cell_height - 2, self.z_size*(self.cell_width - 1) + 1))
+            area = Box(offset=ivec3(1, floor*self.cell_height, 1), size=ivec3(self.x_size*(self.cell_width - 1) + 1, self.cell_height - 2, self.z_size*(self.cell_width - 1) + 1))
 
             # exclude outside
             not_builable = (simple_layout[floor] == 0).astype(int)

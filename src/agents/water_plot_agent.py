@@ -10,12 +10,13 @@ from scipy import ndimage
 
 from mc.map_matrix import NormalMappedMatrix
 from mc.static_block_lists import FROZEN_WATER
-from mc.vectorUtil import Rect, sum_of_rect, UP, find_rectangles_in_array
+from gdpc.vector_tools import Rect, UP
+from mc.legacy_functions import sum_of_rect, to_axis_vector, find_rectangles_in_array
 
 from util.polar_coords import PolarCoords
 from .agent import Agent
 from util.range import Range
-from mc.vectorUtil import to_axis_vector, perpendicular
+from gdpc.vector_tools import perpendicular
 
 from .plot import Plot
 import matplotlib.pyplot as plt

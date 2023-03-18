@@ -9,7 +9,8 @@ import astar
 
 from util.range import Range
 
-from mc.vectorUtil import Rect, l1Distance, line_to_pixels
+from gdpc.vector_tools import Rect, l1Distance
+from mc.legacy_functions import line_to_pixels
 from mc.worldData import WorldData
 
 from agents.plot import RoadPiece

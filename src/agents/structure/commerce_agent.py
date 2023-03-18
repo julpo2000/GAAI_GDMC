@@ -1,6 +1,6 @@
 import numpy as np
 
-from mc.vectorUtil import distance
+from gdpc.vector_tools import distance
 
 from agents.plot import BuildingType, Plot
 from .structure_agent import StructureAgent

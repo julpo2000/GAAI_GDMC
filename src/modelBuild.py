@@ -10,10 +10,12 @@ from glm import ivec3 # Import needed for eval
 
 from util.util import eprint
 
-from mc.vectorUtil import vecString, Transform, Area, rotatedAreaTransform
-from mc.interface import getBuildArea, Interface
-from mc.block import Block # Import needed for eval
-from mc.model import Model
+from gdpc.vector_tools import Box
+from gdpc.transform import Transform, rotatedBoxTransform
+from gdpc.editor import Editor
+from gdpc.block import Block # Import needed for eval
+from gdpc.model import Model
+from mc.legacy_functions import vecString
 
 import models
 
@@ -52,12 +54,14 @@ def main():
         eprint("Error: rotation must be one of {0,1,2,3}.")
         sys.exit(1)
 
-    buildArea = getBuildArea()
+    editor = Editor(buffering=True)
+
+    buildArea = editor.getBuildArea()
 
     eprint(f"Building model at {vecString(buildArea.offset)}")
 
-    itf = Interface(Transform(buildArea.offset), buffering=True)
-    model.build(itf, rotatedAreaTransform(Area(size=model.size), args.rotation))
+    with editor.pushTransform(Transform(buildArea.offset)):
+        model.build(editor, rotatedBoxTransform(Box(size=model.size), args.rotation))
 
 
 if __name__ == '__main__':

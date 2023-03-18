@@ -10,7 +10,7 @@ import random
 from mc.worldData import WorldData
 from structures.container_item.container_item_factory import *
 from typing import List
-from mc.vectorUtil import vecString
+from mc.legacy_functions import vecString
 
 @dataclass
 class Cargo:

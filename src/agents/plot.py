@@ -6,7 +6,7 @@ from operator import itemgetter
 import numpy as np
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Rect
+from gdpc.vector_tools import Rect
 from mc.worldData import WorldData
 
 from names.generate_names import generate_streetname, generate_surname
@@ -93,28 +93,27 @@ class RoadPiece:
         for x in range(x_size):
             height_map[x, :] += y_interp
 
-        pixel_mask = np.zeros((x_size, y_size))
+        min_world_y_value = -100
+        final_height_map = np.ones((x_size, y_size)) * min_world_y_value
         for px in self.pixels:
-            pixel_mask[px.x - min_x, px.y - min_y] = 1
+            final_height_map[px.x - min_x, px.y - min_y] = height_map[px.x - min_x, px.y - min_y]
 
-        height_map = height_map * pixel_mask
-        return height_map, pixel_mask, (min_x, max_x, min_y, max_y)
+        return final_height_map, (min_x, max_x, min_y, max_y)
 
     def get_pixel_height(self, world_data, pixel):
-        height_map, pixel_mask, dimensions = self.get_height_map(world_data)
+        height_map, dimensions = self.get_height_map(world_data)
         height = height_map[pixel.x - dimensions[0], pixel.y - dimensions[2]]
         return round(height)
 
     def get_final_pixel_heights(self, world_data: WorldData):
-        height_map, pixel_mask, (min_x, max_x, min_y, max_y) = self.get_height_map(world_data)
+        height_map, (min_x, max_x, min_y, max_y) = self.get_height_map(world_data)
         height_map = np.around(height_map, decimals=0)
 
         final_placements: List[ivec3] = []
         for x in range(height_map.shape[0]):
             for y in range(height_map.shape[1]):
                 height = height_map[x, y]
-                if height > 0:
-                    final_placements.append(ivec3(min_x + x, height - 1, min_y + y))
+                final_placements.append(ivec3(min_x + x, height - 1, min_y + y))
         return final_placements
 
 

@@ -1,7 +1,7 @@
 from glm import ivec2
 import numpy as np
 import math
-from mc.vectorUtil import Rect
+from gdpc.vector_tools import Rect
 
 
 class NormalMappedMatrix:

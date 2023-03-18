@@ -3,12 +3,13 @@ import random
 
 import numpy as np
 from glm import ivec2, ivec3
-from gdpc.lookup import COLORS
+from gdpc.lookup import DYE_COLORS
 
-from mc.vectorUtil import UP, Area, Rect, Transform, rotateSize2D, rotatedAreaTransform
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeArea
+from gdpc.vector_tools import UP, Box, Rect, rotateSize2D
+from gdpc.transform import Transform, rotatedBoxTransform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeBox
 from mc.worldData import WorldData
 
 from agents.plot import Plot, Road
@@ -29,15 +30,15 @@ class MarketHouse:
     def __init__(self, world: World):
         self.world = world
 
-    def build(self, itf: Interface, world_data: WorldData, plot: Plot):
+    def build(self, editor: Editor, world_data: WorldData, plot: Plot):
         # TODO: This building sometimes exeeds its plot by 1 block and I don't know why
-        #placeArea(itf, plot.rect.toArea(80, 1), Block("purple_wool"))
+        #placeBox(editor, plot.rect.toBox(80, 1), Block("purple_wool"))
 
         self.world_data = world_data
         self.wood = get_random_wood_type(self.world_data)
         self.create_block_dict(self.wood)
         self.generator = random_commerce_item_generator()
-        self.itf = itf
+        self.editor = editor
         self.plot = plot
         self.house_number_sign()
 
@@ -46,8 +47,8 @@ class MarketHouse:
         t2, size    = rotationTransform(Rect(size=size), ADDITIONAL_ROTATION)
         transform = t1 @ t2 @ Transform(ivec3(-1,0,-1))
 
-        t = copy.deepcopy(itf.transform)
-        itf.transform.push(transform)
+        t = copy.deepcopy(editor.transform)
+        editor.transform.push(transform)
 
         rect = Rect(size=size)
 
@@ -62,11 +63,11 @@ class MarketHouse:
         air_floor_rect = copy.deepcopy(floor_rect)
         air_floor_rect.offset += ivec2(-1,0)
         air_floor_rect.size   += ivec2( 1,0)
-        placeArea(itf, air_floor_rect.toArea(1, 10), Block("air"))
+        placeBox(editor, air_floor_rect.toBox(1, 10), Block("air"))
 
         # Build foundation
         foundation = SolidFoundation(self.block_dict[1])
-        foundation.build(itf, self.world_data, floor_rect, -1)
+        foundation.build(editor, self.world_data, floor_rect, -1)
 
         # Build house
         plot_size = rect.size
@@ -74,16 +75,16 @@ class MarketHouse:
         p.upscaling = random.randint(5,6)
         house = MarkethouseModel(plot_size, params=p)
         floor1_foundation, floor1, floor2_foundation, floor2, floor3 = house.build()
-        self.build_floor(itf, floor1_foundation, floor1, 5, is_ground_level=True)
-        self.build_floor(itf, floor2_foundation, floor2, 4)
-        self.build_floor(itf, floor2_foundation, floor3, 4, roof=True)
+        self.build_floor(editor, floor1_foundation, floor1, 5, is_ground_level=True)
+        self.build_floor(editor, floor2_foundation, floor2, 4)
+        self.build_floor(editor, floor2_foundation, floor3, 4, roof=True)
 
-        itf.transform = t
+        editor.transform = t
 
     def house_number_sign(self):
         road: Road = self.world.roads[self.plot.road_id - 1]
         self.sign = get_house_sign(road, self.plot, self.world_data, self.wood)
-        self.sign.facing="west"
+        self.sign.states={"facing": "west"}
 
     def trim_map(self, map):
         for i in range(4):
@@ -114,34 +115,34 @@ class MarketHouse:
         foundation = self.trim_map(foundation)
         wood = get_random_wood_type(self.world_data)
         area_size = ivec3(foundation.shape[0], height, foundation.shape[1])
-        area = Area(offset, area_size)
+        area = Box(offset, area_size)
         dummies = []
         for x in range(foundation.shape[0]):
             for y in range(foundation.shape[1]):
                 if foundation[x,y] != 1:
                     dummies.append(Rect(ivec2(x,y), ivec2(1,1)))
         interior = Interior(area, used_furniture=[Shelf(wood, self.generator), Workbench(wood, self.generator)], dummy_furniture=dummies)
-        interior.build(self.itf, area)
+        interior.build(self.editor, area)
 
-    def build_floor(self, itf, foundation: np.ndarray, walls: np.ndarray, height, roof=False, is_ground_level=False):
+    def build_floor(self, editor, foundation: np.ndarray, walls: np.ndarray, height, roof=False, is_ground_level=False):
         if(is_ground_level):
-            self.build_section(itf, foundation, 1)
-        itf.transform.push(Transform(UP))
-        self.build_section(itf, walls, height)
+            self.build_section(editor, foundation, 1)
+        editor.transform.push(Transform(UP))
+        self.build_section(editor, walls, height)
         if not roof:
             self.build_interior(foundation, height)
-            itf.transform.push(Transform(UP * (height-1)))
-            self.build_section(itf, foundation, 1, pillars=True)
+            editor.transform.push(Transform(UP * (height-1)))
+            self.build_section(editor, foundation, 1, pillars=True)
 
     def create_block_dict(self, wood: str):
-        color = random.choice(COLORS[1:])
+        color = random.choice(list(DYE_COLORS)[1:])
         self.block_dict = {
-            1 : Block(["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]),
+            1 : [Block(name) for name in ["stone_bricks", "cobblestone", "stone", "andesite", "polished_andesite"]],
             # 0 : Block(["air"]),
             4 : Block("glass"),
-            5 : Block(f"{wood}_door", facing="east"),
-            6 : Block(f"{wood}_slab", otherData="type=bottom"),
-            7 : Block(f"stone_brick_slab", otherData="type=top"),
+            5 : Block(f"{wood}_door", states={"facing": "east"}),
+            6 : Block(f"{wood}_slab", states={"type": "bottom"}),
+            7 : Block(f"stone_brick_slab", states={"type": "top"}),
             10 : Block(f"{wood}_planks"),
             12 : Block(f"{wood}_log"),
             14 : Block([f"{color}_wool"]),
@@ -149,7 +150,7 @@ class MarketHouse:
         }
 
 
-    def build_section(self, itf, map: np.ndarray, height, pillars=False):
+    def build_section(self, editor, map: np.ndarray, height, pillars=False):
         rect = Rect(size=ivec2(map.shape[0], map.shape[1]))
         for point in rect.inner:
             block_int = map[point.x,point.y]
@@ -159,56 +160,56 @@ class MarketHouse:
 
             block = self.block_dict[block_int]
             for y in range(height):
-                itf.placeBlock(ivec3(point.x,y,point.y), Block("air"))
+                editor.placeBlock(ivec3(point.x,y,point.y), Block("air"))
 
             if block_int == 4:
                 stone = self.block_dict[1]
                 for y in range(height):
-                    itf.placeBlock(ivec3(point.x,y,point.y), stone)
+                    editor.placeBlock(ivec3(point.x,y,point.y), stone)
                 for y in range(1,height-2):
-                    itf.placeBlock(ivec3(point.x,y,point.y), block)
+                    editor.placeBlock(ivec3(point.x,y,point.y), block)
             elif block_int == 5:
                 stone = self.block_dict[1]
                 for y in range(height):
-                    itf.placeBlock(ivec3(point.x,y,point.y), stone)
+                    editor.placeBlock(ivec3(point.x,y,point.y), stone)
                 block.otherData = "half=lower"
-                itf.placeBlock(ivec3(point.x,0,point.y), block)
+                editor.placeBlock(ivec3(point.x,0,point.y), block)
                 block.otherData = "half=upper"
-                itf.placeBlock(ivec3(point.x,1,point.y), block)
+                editor.placeBlock(ivec3(point.x,1,point.y), block)
                 # clear area in front of door
-                itf.placeBlock(ivec3(point.x-1,0,point.y), Block("air"))
+                editor.placeBlock(ivec3(point.x-1,0,point.y), Block("air"))
                 # build door sign
-                itf.placeBlock(ivec3(point.x-1,2,point.y), self.sign)
+                editor.placeBlock(ivec3(point.x-1,2,point.y), self.sign)
 
 
             elif block_int == 7:
-                itf.placeBlock(ivec3(point.x,-1,point.y), block)
+                editor.placeBlock(ivec3(point.x,-1,point.y), block)
             elif block_int == 14:
-                self.place_wool(itf, height, point)
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
+                self.place_wool(editor, height, point)
+                editor.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
                 if np.random.uniform() < 0.05:
                     dir = random.choice(["north","east","south","west"])
                     chest = random_chest(self.generator)
                     chest.facing = dir
-                    itf.placeBlock(ivec3(point.x,0,point.y), chest)
+                    editor.placeBlock(ivec3(point.x,0,point.y), chest)
             elif block_int == 16:
-                itf.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
-                self.place_wool(itf, height, point)
+                editor.placeBlock(ivec3(point.x,-1,point.y), self.block_dict[1])
+                self.place_wool(editor, height, point)
 
                 for y in range(height - 2):
-                    itf.placeBlock(ivec3(point.x,y,point.y), block)
+                    editor.placeBlock(ivec3(point.x,y,point.y), block)
             else:
                 y_max = 1 if block_int == 6 or block_int == 10 else height
                 for y in range(y_max):
-                    itf.placeBlock(ivec3(point.x,y,point.y), block)
+                    editor.placeBlock(ivec3(point.x,y,point.y), block)
 
             # randomly build lights if it is the foundation
             if height == 1 and block_int == 1:
                 if np.random.uniform() < 0.05:
-                    itf.placeBlock(ivec3(point.x,0,point.y), Block("glowstone"))
+                    editor.placeBlock(ivec3(point.x,0,point.y), Block("glowstone"))
 
-    def place_wool(self, itf, height, point):
+    def place_wool(self, editor, height, point):
         if (point.x + point.y) % 2 == 0:
-            itf.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[14])
+            editor.placeBlock(ivec3(point.x,height-2,point.y), self.block_dict[14])
         else:
-            itf.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))
+            editor.placeBlock(ivec3(point.x,height-2,point.y), Block("white_wool"))

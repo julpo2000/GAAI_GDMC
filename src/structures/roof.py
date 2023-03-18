@@ -1,27 +1,28 @@
 from dataclasses import dataclass
 from glm import ivec2, ivec3
 
-from mc.vectorUtil import Area, Rect, Transform, addY, rotateSize2D, rotatedAreaTransform
-from mc.block import Block
-from mc.interface import Interface
-from mc.geometry import placeArea
+from gdpc.vector_tools import Box, Rect, addY, rotateSize2D
+from gdpc.transform import Transform, rotatedBoxTransform
+from gdpc.block import Block
+from gdpc.editor import Editor
+from gdpc.geometry import placeBox
 
 
 class Roof():
     """ Base class for roofs """
 
-    def build(self, itf: Interface, rect: Rect, y: int, vertical: bool = False):
+    def build(self, editor: Editor, rect: Rect, y: int, vertical: bool = False):
         """ Builds a roof. [rect] and [y] should specify a rect one block above a ceiling. """
         rotation = 1 if vertical else 0
-        transform = rotatedAreaTransform(rect.toArea(y), rotation)
+        transform = rotatedBoxTransform(rect.toBox(y), rotation)
         size = rotateSize2D(rect.size, rotation)
 
-        itf.transform.push(transform)
-        self.build_local(itf, size)
-        itf.transform.pop(transform)
+        editor.transform.push(transform)
+        self.build_local(editor, size)
+        editor.transform.pop(transform)
 
 
-    def build_local(self, itf: Interface, size: ivec2):
+    def build_local(self, editor: Editor, size: ivec2):
         """ Builds a horizontal roof of size [size]. Should be overridden by derived classes. """
         raise NotImplementedError()
 
@@ -33,17 +34,17 @@ class BasicRoof(Roof):
         Works for both even and odd roofs! """
 
     # The "main" blocks will be flipped appropriately
-    block_main_outer:     Block = Block("stone_brick_stairs", facing="south")
-    block_main_outer_rim: Block = Block("stone_brick_stairs", facing="south")
-    block_main_inner:     Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
-    block_main_inner_rim: Block = Block("stone_brick_stairs", facing="north", otherData="half=top")
+    block_main_outer:     Block = Block("stone_brick_stairs", states={"facing": "south"})
+    block_main_outer_rim: Block = Block("stone_brick_stairs", states={"facing": "south"})
+    block_main_inner:     Block = Block("stone_brick_stairs", states={"facing": "north", "half": "top"})
+    block_main_inner_rim: Block = Block("stone_brick_stairs", states={"facing": "north", "half": "top"})
     block_below_top:      Block = Block("stone_bricks")
     block_top:            Block = Block("stone_brick_slab")
     block_side_wall:      Block = Block("white_terracotta")
     side_wall_indent:     int   = 1
 
 
-    def build_local(self, itf: Interface, size: ivec2):
+    def build_local(self, editor: Editor, size: ivec2):
         block_main_outer_flipped     = self.block_main_outer    .transformed(2)
         block_main_outer_rim_flipped = self.block_main_outer_rim.transformed(2)
         block_main_inner_flipped     = self.block_main_inner    .transformed(2)
@@ -53,7 +54,7 @@ class BasicRoof(Roof):
         size = rect.size
         transform = Transform(addY(rect.offset, -1))
 
-        itf.transform.push(transform)
+        editor.transform.push(transform)
 
         is_odd = (size.y % 2 != 0)
         half_size_z = (size.y-1) // 2
@@ -76,31 +77,31 @@ class BasicRoof(Roof):
 
                     z = ((sign+1)/2)*(size.y-1) - sign*dy
 
-                    itf.placeBlock(ivec3(x, dy, z), current_block_outer)
+                    editor.placeBlock(ivec3(x, dy, z), current_block_outer)
 
                     if dy != 0 or x in [0, size.x-1]:
-                        itf.placeBlock(ivec3(x, dy, z - sign), current_block_inner)
+                        editor.placeBlock(ivec3(x, dy, z - sign), current_block_inner)
 
                     if do_side_wall:
-                        placeArea(
-                            itf,
-                            Area(ivec3(x, 1, z - sign), ivec3(1, dy, 1)),
+                        placeBox(
+                            editor,
+                            Box(ivec3(x, 1, z - sign), ivec3(1, dy, 1)),
                             self.block_side_wall
                         )
 
         # Place middle
 
         if is_odd:
-            placeArea(
-                itf,
-                Area(ivec3(0, half_size_z-1, half_size_z), ivec3(size.x, 1, 1)),
+            placeBox(
+                editor,
+                Box(ivec3(0, half_size_z-1, half_size_z), ivec3(size.x, 1, 1)),
                 self.block_below_top
             )
 
-        placeArea(
-            itf,
-            Area(ivec3(-1, half_size_z, half_size_z), ivec3(size.x+2, 1, (1 if is_odd else 2))),
+        placeBox(
+            editor,
+            Box(ivec3(-1, half_size_z, half_size_z), ivec3(size.x+2, 1, (1 if is_odd else 2))),
             self.block_top
         )
 
-        itf.transform.pop(transform)
+        editor.transform.pop(transform)

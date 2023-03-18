@@ -5,7 +5,8 @@ from typing import List
 from glm import ivec2
 from agents.plot import RoadPiece
 from agents.world import World
-from mc.vectorUtil import line_to_pixels, l1Distance
+from gdpc.vector_tools import l1Distance
+from mc.legacy_functions import line_to_pixels
 from mc.worldData import WorldData
 from util.range import Range
 

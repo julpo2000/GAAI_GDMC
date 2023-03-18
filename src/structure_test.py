@@ -4,10 +4,12 @@ import random
 from glm import ivec2, ivec3
 from agents.plot import Plot, Road
 from agents.world import World
-from mc.block import Block
-from mc.geometry import placeLine
-from mc.interface import Interface, getBuildArea
-from mc.vectorUtil import FORWARD, LEFT, UP, Area, Rect, Transform, addY, line_to_voxels
+from gdpc.block import Block
+from gdpc.geometry import placeLine
+from gdpc.editor import Editor
+from gdpc.vector_tools import SOUTH, EAST, UP, Box, Rect, addY
+from gdpc.transform import Transform
+from mc.legacy_functions import line_to_voxels
 from mc.worldData import WorldData
 from structures import house
 from structures.boat import Boat
@@ -41,45 +43,45 @@ from timeit import default_timer as timer
 
 
 def main():
-    build_rect = getBuildArea().toRect()
+    build_rect = Editor().getBuildArea().toRect()
     world_data = WorldData(build_rect.eroded(1), debug_plot=False)
     world_data.wood_types.append("spruce")
     world = World(build_rect=build_rect, world_data=world_data)
     print(f"Build area: {build_rect}")
-    itf = Interface()
+    editor = Editor()
     floorY = 4 # For superflat
-    itf.transform.push(Transform(addY(build_rect.begin, floorY)))
+    editor.transform.push(Transform(addY(build_rect.begin, floorY)))
     world_data.wood_types = ["oak", "birch", "spruce", "acacia", "dark_oak", "jungle"]
-    test_markethouse(itf, world, world_data)
+    test_markethouse(editor, world, world_data)
     
                 
-    itf.sendBufferedBlocks()
+    editor.flushBuffer()
 
-def test_marketplace(itf, world_data):
+def test_marketplace(editor, world_data):
     struct = Marketplace()
-    struct.build(itf, Rect(size=ivec2(20,20)), world_data)
+    struct.build(editor, Rect(size=ivec2(20,20)), world_data)
 
-def test_house(itf, world):
-    house.build_in_plot(itf, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(12,0), 0, 0, ivec2(), ""))
+def test_house(editor, world):
+    house.build_in_plot(editor, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(12,0), 0, 0, ivec2(), ""))
 
-def test_interior(itf):
-    area = Area(size=ivec3(7,10,7))
+def test_interior(editor):
+    area = Box(size=ivec3(7,10,7))
     struct = Interior(area, "spruce")
-    struct.build(itf, area)
+    struct.build(editor, area)
 
-def test_maze(world_data, itf, world):
+def test_maze(world_data, editor, world):
     struct = Maze()
-    struct.build(itf, world_data, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""))
+    struct.build(editor, world_data, world, Plot(Rect(ivec2(0,0),ivec2(27,27)), ivec2(), 0, 0, ivec2(), ""))
 
-def test_church(world_data, itf):
+def test_church(world_data, editor):
     struct = Church()
-    struct.build(itf, Plot(Rect(ivec2(0,0),ivec2(40,40)), ivec2(), 0, 0, ivec2(), ""), world_data)
+    struct.build(editor, Plot(Rect(ivec2(0,0),ivec2(40,40)), ivec2(), 0, 0, ivec2(), ""), world_data)
 
-def test_vinyard(world_data, itf):
-    itf.transform.push(Transform(addY(world_data.build_rect.begin, 0)))
-    build_vinyard(itf, world_data, Plot(Rect(ivec2(1,1),ivec2(36,24)), ivec2(), 0, 0, ivec2(), ""))
+def test_vinyard(world_data, editor):
+    editor.transform.push(Transform(addY(world_data.build_rect.begin, 0)))
+    build_vinyard(editor, world_data, Plot(Rect(ivec2(1,1),ivec2(36,24)), ivec2(), 0, 0, ivec2(), ""))
 
-def test_markethouse(itf, world, world_data):
+def test_markethouse(editor, world, world_data):
     house = MarketHouse(world)
     x = 22 # random.randint(21,30)
     y = 22 # random.randint(21,30)
@@ -89,25 +91,25 @@ def test_markethouse(itf, world, world_data):
     start = timer()
     for i in range(5):
         print(i)
-        house.build(itf, world_data, Plot(rect, ivec2(), 0, 0, ivec2(), ""))
-        itf.transform.push(Transform(LEFT * 22))
+        house.build(editor, world_data, Plot(rect, ivec2(), 0, 0, ivec2(), ""))
+        editor.transform.push(Transform(EAST * 22))
     end = timer()
     print(end - start, " seconds")
 
 
-def test_tree(itf):
-    test_struct(itf, [Cypres(random_wood_type()) for i in range(10)])
+def test_tree(editor):
+    test_struct(editor, [Cypres(random_wood_type()) for i in range(10)])
 
 
-def test_boat(itf):
-    test_struct(itf, Boat(random_wood_type()))
+def test_boat(editor):
+    test_struct(editor, Boat(random_wood_type()))
 
 
-def test_statue(itf):
-    test_struct(itf, Statue(random_wood_type()), spacing=7)
+def test_statue(editor):
+    test_struct(editor, Statue(random_wood_type()), spacing=7)
 
 
-def test_statue_objects(itf):
+def test_statue_objects(editor):
     structs = [
         Shield("spruce"),
         HandheldLantern(),
@@ -116,10 +118,10 @@ def test_statue_objects(itf):
         StoneTorch("diorite"),
         WarBanner("birch"),
     ]
-    test_struct(itf, structs)
+    test_struct(editor, structs)
 
 
-def test_furniture(itf):
+def test_furniture(editor):
     structs = [
         Piano("spruce"),
         Shelf("oak"),
@@ -130,19 +132,19 @@ def test_furniture(itf):
         MetalWorkshop(),
         Kitchen(),
     ]
-    test_struct(itf, structs)
+    test_struct(editor, structs)
 
 
-def test_struct(itf, struct, spacing=5, n=10):
+def test_struct(editor, struct, spacing=5, n=10):
     if type(struct) is list:
             n = len(struct)
 
     for i in range(n):
         if type(struct) is list:
-            struct[i].build(itf)
+            struct[i].build(editor)
         else:
-            struct.build(itf)
-        itf.transform.push(Transform(LEFT * spacing))
+            struct.build(editor)
+        editor.transform.push(Transform(EAST * spacing))
 
 
 if __name__ == '__main__':

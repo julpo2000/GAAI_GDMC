@@ -2,13 +2,15 @@ import numpy as np
 from scipy import ndimage
 
 from glm import ivec3
-from gdpc.lookup import SHORTFLOWERS, TALLFLOWERS, GRASSES
+from gdpc.lookup import SMALL_FLOWERS, TALL_FLOWERS, GRASSES
 
 from util.util import eprint
 
-from mc.vectorUtil import UP, XZ, Area, Transform, rect_slice, rotatedAreaTransform, set_rect_slice
-from mc.block import Block
-from mc.interface import Interface
+from gdpc.vector_tools import UP, XZ, Box
+from gdpc.transform import Transform, rotatedBoxTransform
+from mc.legacy_functions import rect_slice, set_rect_slice
+from gdpc.block import Block
+from gdpc.editor import Editor
 from mc.worldData import WorldData
 
 from agents.world import World
@@ -40,13 +42,13 @@ BITMASK_LANTERN = 1
 # duplication, wheat_farm.py is the canonical version.
 
 
-def build_city_park(itf: Interface, world_data: WorldData, world: World, plot: Plot):
+def build_city_park(editor: Editor, world_data: WorldData, world: World, plot: Plot):
     park_points_t = _expand_park(plot, world_data, world)
     if park_points_t is None:
         eprint("A city park failed to expand. This should be an extremely rare occurance.")
         return
     world.expanded_plot_map.map[tuple(np.transpose(park_points_t[:,[0,2]]))] = 1
-    _build_park(itf, park_points_t)
+    _build_park(editor, park_points_t)
 
 
 def _expand_park(plot: Plot, world_data: WorldData, world: World):
@@ -122,12 +124,12 @@ def _expand_park(plot: Plot, world_data: WorldData, world: World):
     return final_rows
 
 
-def _build_park(itf: Interface, farm_points_t: np.ndarray):
+def _build_park(editor: Editor, farm_points_t: np.ndarray):
     # Remove grass
     for np_point in farm_points_t:
         point = ivec3(np_point[0], np_point[1], np_point[2])
-        itf.placeBlock(Transform(point +   UP), Block("air"))
-        itf.placeBlock(Transform(point + 2*UP), Block("air"))
+        editor.placeBlock(Transform(point +   UP), Block("air"))
+        editor.placeBlock(Transform(point + 2*UP), Block("air"))
 
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
@@ -138,24 +140,24 @@ def _build_park(itf: Interface, farm_points_t: np.ndarray):
         bitmask: int = np_point[3]
 
         if bitmask & BITMASK_LANTERN:
-            _place_lantern(itf, point)
+            _place_lantern(editor, point)
             continue
 
-        _place_park_stack(itf, point)
+        _place_park_stack(editor, point)
 
 
-def _place_park_stack(itf: Interface, point: ivec3):
+def _place_park_stack(editor: Editor, point: ivec3):
     flowers = list(SHORTFLOWERS + TALLFLOWERS + GRASSES)
     flowers.remove("minecraft:wither_rose")
     flowers += [""] * 40
-    itf.placeBlock(Transform(point + -1*UP), Block("dirt"))
-    itf.placeBlock(Transform(point        ), Block("grass_block")     )
-    itf.placeBlock(Transform(point +    UP), Block(flowers)   )
+    editor.placeBlock(Transform(point + -1*UP), Block("dirt"))
+    editor.placeBlock(Transform(point        ), Block("grass_block")     )
+    editor.placeBlock(Transform(point +    UP), Block(flowers)   )
 
 
-def _place_lantern(itf: Interface, point: ivec3):
+def _place_lantern(editor: Editor, point: ivec3):
     rotation = np.random.choice([0,1,2,3])
-    transform = rotatedAreaTransform(Area(point - XZ + UP, ivec3(3,0,3)), rotation)
-    itf.transform.push(transform)
-    models.park_lantern.build(itf)
-    itf.transform.pop(transform)
+    transform = rotatedBoxTransform(Box(point - XZ + UP, ivec3(3,0,3)), rotation)
+    editor.transform.push(transform)
+    models.park_lantern.build(editor)
+    editor.transform.pop(transform)

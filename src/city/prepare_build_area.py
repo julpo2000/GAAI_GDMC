@@ -6,30 +6,31 @@ from glm import ivec2, ivec3
 from nbt.nbt import TAG_Compound
 from scipy import ndimage
 
-from mc.geometry import placeList
-from mc.vectorUtil import Transform, addY
-from mc.interface import Interface
+from gdpc.vector_tools import addY
+from gdpc.editor import Editor
+from gdpc.transform import Transform
 from mc.worldData import WorldData
+from mc.legacy_functions import placeList
 from agents.world import World
 import numpy as np
-from mc.block import Block
+from gdpc.block import Block
 from mc.static_block_lists import LAVA_BLOCKS, TREE_BLOCKS, TREE_LOGS, LEAVES, RANDOM_SHIT_IN_TREES
 from gdpc.lookup import VINES
 
 from models import oak_tree1, spruce_tree1, birch_tree1, acacia_tree1
 
 
-def prepare_build_area(itf, world_data: WorldData, world: World):
-    # surgical_precision_tree_removal(itf, world_data, world)
-    bulldoze_and_replace_tree_removal(itf, world_data, world)
-    itf.sendBufferedBlocks()
+def prepare_build_area(editor, world_data: WorldData, world: World):
+    # surgical_precision_tree_removal(editor, world_data, world)
+    bulldoze_and_replace_tree_removal(editor, world_data, world)
+    editor.flushBuffer()
 
 
 # TODO: This function takes a lot of time according to profiling. It is a prime candidate for optimization.
 # jelmer note: thats cause it places a crap ton of blocks in forests
-def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, world: World, margin=5, tree_removal_mask=None):
+def bulldoze_and_replace_tree_removal(editor: Editor, world_data: WorldData, world: World, margin=5, tree_removal_mask=None):
     transform = Transform(addY(world.build_rect.offset, y=0))
-    itf.transform.push(transform)
+    editor.transform.push(transform)
 
     structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
     tree_remove_area1 = ndimage.binary_dilation(structures_map, iterations=margin)
@@ -49,21 +50,21 @@ def bulldoze_and_replace_tree_removal(itf: Interface, world_data: WorldData, wor
         for y in range(40):
             block_name = world_data.get_block_at(position + ivec3(0, y, 0))
             if block_name in TREE_BLOCKS + VINES + RANDOM_SHIT_IN_TREES or (y > 1 and block_name == "minecraft:snow"):
-                itf.placeBlock(position + ivec3(0, y, 0), Block("minecraft:air"))
+                editor.placeBlock(position + ivec3(0, y, 0), Block("minecraft:air"))
 
-    itf.sendBufferedBlocks()
+    editor.flushBuffer()
 
     build_edge_guard = np.zeros_like(tree_remove_area2)
     build_edge_guard[4:-4, 4:-4] = 1
     trees_to_replant = (tree_remove_area2.astype(int) - tree_remove_area1.astype(int)) * world_data.tree_map * build_edge_guard
     print("replacing some trees..")
-    replace_trees(itf, world_data, trees_to_replant)
-    itf.sendBufferedBlocks()
+    replace_trees(editor, world_data, trees_to_replant)
+    editor.flushBuffer()
 
-    itf.transform.pop(transform)
+    editor.transform.pop(transform)
 
 
-def replace_trees(itf: Interface, world_data: WorldData, tree_locations):
+def replace_trees(editor: Editor, world_data: WorldData, tree_locations):
     for tree in np.argwhere(tree_locations):
         model = oak_tree1
         height = world_data.heightmap[tree[0], tree[1]]
@@ -75,20 +76,20 @@ def replace_trees(itf: Interface, world_data: WorldData, tree_locations):
         if block == "minecraft:acacia_log":
             model = acacia_tree1
         transform = Transform(ivec3(tree[0] - model.size.x // 2, height, tree[1] - model.size.z // 2))
-        itf.transform.push(transform)
-        model.build(itf)
-        itf.transform.pop(transform)
+        editor.transform.push(transform)
+        model.build(editor)
+        editor.transform.pop(transform)
 
 
 
-def surgical_precision_tree_removal(itf, world_data: WorldData, world: World):
+def surgical_precision_tree_removal(editor, world_data: WorldData, world: World):
     print("starting tree removal calculations..")
     trees = calculate_trees_to_remove(world_data, world)
     print("removing trees..")
-    remove_trees(itf, world_data, world, trees)
+    remove_trees(editor, world_data, world, trees)
 
 
-def remove_surface_lava(itf, world_data):
+def remove_surface_lava(editor, world_data):
     lava_blocks = []
     fire_blocks = []
     build_rect = world_data.build_rect
@@ -97,16 +98,16 @@ def remove_surface_lava(itf, world_data):
         surface_height = world_data.heightmap[position.x - build_rect.offset.x, position.y - build_rect.offset.y]
 
         for height in range(surface_height - 5, surface_height + 5):
-            block = world_data.world_slice.getBlockAt(position.x, height, position.y)
-            if block in LAVA_BLOCKS:
+            block = world_data.world_slice.getBlock(ivec3(position.x, height, position.y))
+            if block in list(LAVA_BLOCKS):
                 lava_blocks.append(ivec3(position.x, height, position.y))
             if block == 'minecraft:fire':
                 fire_blocks.append(ivec3(position.x, height, position.y))
 
-    placeList(itf, lava_blocks, Block('cobblestone'))
-    placeList(itf, fire_blocks, Block('air'))
-    itf.sendBufferedBlocks()
-    itf.awaitBufferFlushes()
+    placeList(editor, lava_blocks, Block('cobblestone'))
+    placeList(editor, fire_blocks, Block('air'))
+    editor.flushBuffer()
+    editor.awaitBufferFlushes()
 
 
 def calculate_trees_to_remove(world_data, world, margin=3):
@@ -154,14 +155,14 @@ def calculate_trees_to_remove(world_data, world, margin=3):
     return trees
 
 
-def remove_trees(itf, world_data, world, trees):
+def remove_trees(editor, world_data, world, trees):
     transform = Transform(addY(world.build_rect.offset, y=0))
-    itf.transform.push(transform)
+    editor.transform.push(transform)
 
     # trees only include leaves at the edges of the structure map for performance reasons
     for tree in trees:
-        placeList(itf, tree.leaves, Block("air"))
-        placeList(itf, tree.logs, Block("air"))
+        placeList(editor, tree.leaves, Block("air"))
+        placeList(editor, tree.logs, Block("air"))
 
     # remove leaves at the inside of build area
     structures_map = world.plot_map.map + world.wall_map.map + world.road_map.map
@@ -170,9 +171,9 @@ def remove_trees(itf, world_data, world, trees):
         height = world_data.heightmap[pos[0], pos[1]]
         list_of_positions = [ivec3(pos[0], height + y, pos[1]) for y in range(60)]
         blocks_to_remove = world_data.check_blocks_for_type(list_of_positions, TREE_BLOCKS)
-        placeList(itf, blocks_to_remove, Block("air"))
+        placeList(editor, blocks_to_remove, Block("air"))
 
-    itf.transform.pop(transform)
+    editor.transform.pop(transform)
 
 
 def get_neighbors_at_distance(distance: int):

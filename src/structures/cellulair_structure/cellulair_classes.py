@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import List, Union
-from mc.model import Model
-from mc.vectorUtil import Transform
+from gdpc.model import Model
+from gdpc.transform import Transform
 
 
 @dataclass
@@ -10,8 +10,8 @@ class Wall:
     transform: Transform
     substitutions: dict = None
 
-    def build(self, itf):
-        self.model.build(itf, t=self.transform, substitutions=self.substitutions)
+    def build(self, editor):
+        self.model.build(editor, self.transform, substitutions=self.substitutions)
 
 
 @dataclass
@@ -20,8 +20,8 @@ class Floor:
     transform: Transform
     substitutions: dict = None
 
-    def build(self, itf):
-        self.model.build(itf, t=self.transform, substitutions=self.substitutions)
+    def build(self, editor):
+        self.model.build(editor, self.transform, substitutions=self.substitutions)
 
 
 @dataclass
@@ -30,17 +30,17 @@ class RoofQuarter:
     transform: Transform
     substitutions: dict = None
 
-    def build(self, itf):
-        self.model.build(itf, t=self.transform, substitutions=self.substitutions)
+    def build(self, editor):
+        self.model.build(editor, self.transform, substitutions=self.substitutions)
 
 
 @dataclass
 class Roof:
     roof_quarters: List[RoofQuarter]
 
-    def build(self, itf):
+    def build(self, editor):
         for quarter in self.roof_quarters:
-            quarter.build(itf)
+            quarter.build(editor)
 
 
 @dataclass
@@ -48,12 +48,12 @@ class Cell:
     walls: List[Wall]
     floor: Floor
 
-    def build(self, itf):
+    def build(self, editor):
         if self.floor is not None:
-            self.floor.build(itf)
+            self.floor.build(editor)
 
         for wall in self.walls:
-            wall.build(itf)
+            wall.build(editor)
 
 
 @dataclass
@@ -62,11 +62,11 @@ class Stack:
     roof: Roof
     late_place: bool
 
-    def build_cells(self, itf):
+    def build_cells(self, editor):
         for cell in self.cells:
-            cell.build(itf)
+            cell.build(editor)
 
-    def build_roof(self, itf):
-        self.roof.build(itf)
+    def build_roof(self, editor):
+        self.roof.build(editor)
 
 

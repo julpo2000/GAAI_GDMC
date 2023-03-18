@@ -6,23 +6,25 @@ import argparse
 from glm import ivec3
 
 from util.util import eprint
-from mc.vectorUtil import Area, rotateSize3D, rotatedAreaTransform, areaBetween
-from mc.interface import getBuildArea, getWorldSlice
-from mc.block import Block
-from mc.model import Model
+from gdpc.vector_tools import Box, rotateSize3D
+from mc.legacy_functions import areaBetween
+from gdpc.transform import rotatedBoxTransform
+from gdpc.editor import Editor
+from gdpc.block import Block
+from gdpc.model import Model
 
 
-def dumpModel(area: Area, rotation: int, filteredBlocks: List[str], filteredBlocksBecomeAir: bool):
+def dumpModel(area: Box, rotation: int, filteredBlocks: List[str], filteredBlocksBecomeAir: bool):
     eprint(f"Model from {area}:\n")
 
-    worldSlice = getWorldSlice(area.toRect())
-    transform = rotatedAreaTransform(area, rotation)
+    worldSlice = Editor().loadWorldSlice(area.toRect())
+    transform = rotatedBoxTransform(area, rotation)
 
     model = Model(rotateSize3D(area.size, rotation))
 
     for vec in area.inner:
-        blockCompound = worldSlice.getBlockCompoundAt(vec.x, vec.y, vec.z)
-        block = Block("minecraft:air") if blockCompound is None else Block.fromBlockCompound(blockCompound, rotation)
+        blockCompound = worldSlice.getBlockStateTag(ivec3(vec.x, vec.y, vec.z))
+        block = Block("minecraft:air") if blockCompound is None else Block.fromBlockStateTag(blockCompound)
         if str(block.name) in filteredBlocks:
             if filteredBlocksBecomeAir:
                 block = Block("minecraft:air")
@@ -65,7 +67,7 @@ def main():
     args = getArguments()
 
     if args.area is None:
-        area = getBuildArea()
+        area = Editor().getBuildArea()
     else:
         coords = args.area.split(" ")
         if len(coords) != 6:

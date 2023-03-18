@@ -5,11 +5,13 @@ from scipy import ndimage, signal
 from glm import ivec2, ivec3
 
 from mc.util import facingVectorToString
-from mc.vectorUtil import UP, Rect, Transform, addY, direction_to_rotation, dropY, perpendicular, rotatedAreaTransform, to_axis_vector
-from mc.interface import Interface
-from mc.block import Block
-from mc.geometry import placeCuboid
+from gdpc.vector_tools import UP, Rect, addY, dropY, perpendicular
+from gdpc.transform import Transform, rotatedBoxTransform
+from gdpc.editor import Editor
+from gdpc.block import Block
+from gdpc.geometry import placeCuboid
 from mc.worldData import WorldData
+from mc.legacy_functions import direction_to_rotation, to_axis_vector
 
 from agents.world import World
 from agents.wall import Wall
@@ -32,7 +34,7 @@ WALL_SMOOTHING_WINDOW_SIZE = 9  # Size of the sliding window used to smooth the 
 WALL_ROAD_OVERLAP          = 1  # Maximum number of blocks that a wall endpoint is allowed to overlap with a road
 WALL_LADDER_TOWER_SPACING  = 30 # Approximate number of blocks between wall ladders and towers
 
-WALL_PALETTE_OUTER = (
+WALL_PALETTE_OUTER = [Block(block_name) for block_name in
     20 * ["cobblestone"] +
      8 * ["andesite", "stone"] +
      6 * ["cracked_stone_bricks"] +
@@ -40,19 +42,16 @@ WALL_PALETTE_OUTER = (
      2 * ["mossy_cobblestone", "mossy_stone_bricks"] +
      1 * ["stone_brick_slab", "cobblestone_slab", "andesite_slab"] +
      1 * ["chiseled_stone_bricks"] +
-     1 * [""] # This GREATLY influences how strong the wall looks
-)
+     1 * [""]] # This GREATLY influences how strong the wall looks
 
-WALL_PALETTE_INNER = (
-    20 * ["cobblestone"] +
+WALL_PALETTE_INNER = [Block(block_name) for block_name in 20 * ["cobblestone"] +
     15 * ["andesite", "stone", "stone_bricks", "cracked_stone_bricks"] +
-     2 * ["mossy_stone_bricks"] +
-     0 * ["stone_brick_slab"]
-)
+     2 * ["mossy_stone_bricks"] + 0 * ["stone_brick_slab"]]
 
-WALL_PALETTE_WALKWAY = "spruce_planks"
 
-WALL_PALETTE_LADDER_COLUMN = [name for name in WALL_PALETTE_OUTER if name != "" and not name.endswith("_slab")]
+WALL_PALETTE_WALKWAY = Block("spruce_planks")
+
+WALL_PALETTE_LADDER_COLUMN = [block for block in WALL_PALETTE_OUTER if block.id != "" and not block.id.endswith("_slab")]
 
 
 # ==================================================================================================
@@ -61,7 +60,7 @@ WALL_PALETTE_LADDER_COLUMN = [name for name in WALL_PALETTE_OUTER if name != "" 
 
 
 def build_wall(
-    itf: Interface,
+    editor: Editor,
     walls: List[Wall],
     world_data: WorldData,
     road_map: np.ndarray,
@@ -128,12 +127,12 @@ def build_wall(
         if is_inner:
             if bottom_height <= top_height - 1:
                 placeCuboid(
-                    itf,
+                    editor,
                     addY(point, bottom_height),
                     addY(point, top_height - 1),
-                    Block(WALL_PALETTE_INNER)
+                    WALL_PALETTE_INNER
                 )
-            itf.placeBlock(addY(point, top_height), Block(WALL_PALETTE_WALKWAY))
+            editor.placeBlock(addY(point, top_height), WALL_PALETTE_WALKWAY)
 
         else: # outer
             full_height = top_height + WALL_PARAPET_HEIGHT
@@ -142,16 +141,16 @@ def build_wall(
             height_threshold_1 = int(np.ceil (np.random.uniform(0.0,  0.22) * height_diff))
             height_threshold_2 = int(np.floor(np.random.uniform(0.55, 0.78) * height_diff))
             placeCuboid(
-                itf,
+                editor,
                 addY(point, bottom_height),
                 addY(point, height + height_threshold_1 - 1),
-                Block(WALL_PALETTE_OUTER)
+                WALL_PALETTE_OUTER
             )
             placeCuboid(
-                itf,
+                editor,
                 addY(point, height + height_threshold_2),
                 addY(point, full_height),
-                Block(WALL_PALETTE_OUTER)
+                WALL_PALETTE_OUTER
             )
 
     # Place ladders
@@ -170,16 +169,16 @@ def build_wall(
 
         top_height = top_height_map[column_point.x, column_point.y] + WALL_PARAPET_HEIGHT
         placeCuboid(
-            itf,
+            editor,
             addY(column_point, heightmap[column_point.x, column_point.y]),
             addY(column_point, top_height),
-            Block(WALL_PALETTE_OUTER)
+            WALL_PALETTE_OUTER
         )
         placeCuboid(
-            itf,
+            editor,
             addY(ladder_point, heightmap[ladder_point.x, ladder_point.y]),
             addY(ladder_point, top_height),
-            Block("ladder", facing=facingVectorToString(addY(inner_direction)))
+            Block("ladder", states={"facing": facingVectorToString(addY(inner_direction))})
         )
 
     # Place towers
@@ -208,27 +207,27 @@ def build_wall(
         tower_rect = Rect(point_a - (dropY(tower_size)-1)/2, dropY(tower_size))
 
         transform, size = rotationTransform(tower_rect, rotation)
-        itf.transform.push(transform)
+        editor.transform.push(transform)
 
         base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1
         top_height  = top_height + WALL_PARAPET_HEIGHT
-        models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
-        models.simple_wall_tower_top.build(itf, Transform(top_height * UP), substitutions=tower_substitutions)
+        models.simple_wall_tower_bottom.build(editor, Transform(base_height * UP), substitutions=tower_substitutions)
+        models.simple_wall_tower_top.build(editor, Transform(top_height * UP), substitutions=tower_substitutions)
         # Build rings last, and twice, to get wall block shapes right
         for _ in range(2):
             for y in range(base_height + models.simple_wall_tower_bottom.size.y, top_height):
-                models.simple_wall_tower_ring.build(itf, Transform(y * UP), substitutions=tower_substitutions)
+                models.simple_wall_tower_ring.build(editor, Transform(y * UP), substitutions=tower_substitutions)
         # Build bottom part a second time, also to get wall shapes right
-        models.simple_wall_tower_bottom.build(itf, Transform(base_height * UP), substitutions=tower_substitutions)
+        models.simple_wall_tower_bottom.build(editor, Transform(base_height * UP), substitutions=tower_substitutions)
 
         foundation = SolidFoundation(Block("stone_bricks"))
-        foundation.build(itf, world_data, Rect(size=size), base_height-1)
+        foundation.build(editor, world_data, Rect(size=size), base_height-1)
 
-        itf.transform.pop(transform)
+        editor.transform.pop(transform)
 
         # Always build the flag in the same orientation
         models.small_flag.build(
-            itf,
+            editor,
             Transform(addY(tower_rect.offset, top_height + models.simple_wall_tower_top.size.y) + ivec3(2,-1,0,)),
             {"minecraft:blue_wool": world.city_color + "_wool"}
         )
@@ -237,8 +236,11 @@ def build_wall(
 def tower_substitution(world: World):
     planks = get_random_wood_type(world.world_data) + "_planks"
     log = get_random_wood_type(world.world_data) + "_log"
-    stone = 4 * ["stone_bricks"] + 2 * ["mossy_stone_bricks"] + ["cracked_stone_bricks"]
-    stone2 = "chiseled_stone_brick" if random.getrandbits(1) else "chiseled_polished_blackstone"
+    # TODO weighted substitutions post-gdpc update?
+    # stone = 4 * ["stone_bricks"] + 2 * ["mossy_stone_bricks"] + ["cracked_stone_bricks"]
+    # stone2 = "chiseled_stone_brick" if random.getrandbits(1) else "chiseled_polished_blackstone"
+    stone = "stone_bricks"
+    stone2 = "chiseled_stone_brick"
     substitutions = {"minecraft:oak_planks": planks,
                      "minecraft:oak_log": log,
                      "minecraft:stone_bricks": stone,

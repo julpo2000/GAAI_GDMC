@@ -1,32 +1,34 @@
 from agents.plot import Plot
 from agents.world import World
-from mc.block import Block
-from mc.nbt_util import sign_nbt
-from mc.vectorUtil import Transform, addY, UP, LEFT, FORWARD, dropY, Rect
-from mc.interface import Interface
+from gdpc.block import Block
+from gdpc.minecraft_tools import signBlock
+from gdpc.vector_tools import addY, UP, EAST, SOUTH, dropY, Rect
+from gdpc.transform import Transform
+from gdpc.editor import Editor
 from models import fishing_platform
 from structures.util import centerTransform, get_random_wood_type
 
 
-def build_fishing_platform(itf: Interface, world, plot: Plot):
+def build_fishing_platform(editor: Editor, world, plot: Plot):
     rect_translation = Transform(addY(plot.rect.offset, plot.height))
-    itf.transform.push(rect_translation)
+    editor.transform.push(rect_translation)
 
     transform = centerTransform(Rect(size=plot.rect.size), dropY(fishing_platform.size), y=-14)
-    itf.transform.push(transform)
+    editor.transform.push(transform)
 
     substitutions = substitution(world)
-    fishing_platform.build(itf, substitutions=substitutions)
+    fishing_platform.build(editor, substitutions=substitutions)
 
-    sign = Block(
-        "oak_wall_sign",
+    sign = signBlock(
+        "oak",
+        wall=True,
         facing='north',
-        nbt=sign_nbt(line1="I sure hope", line2="there arent", line3="any sea slugs", line4="here")
+        line1="I sure hope", line2="there arent", line3="any sea slugs", line4="here"
     )
-    itf.placeBlock(UP*19 + LEFT * 6 + FORWARD * 18, sign)
+    editor.placeBlock(UP*19 + EAST * 6 + SOUTH * 18, sign)
 
-    itf.transform.pop(transform)
-    itf.transform.pop(rect_translation)
+    editor.transform.pop(transform)
+    editor.transform.pop(rect_translation)
 
 
 def substitution(world: World):
