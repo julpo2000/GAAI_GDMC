@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import List, Tuple, Union
 from dataclasses import dataclass, field
 from operator import itemgetter
@@ -121,9 +122,12 @@ class WorldData:
 
         self.slope_map = np.clip(self.slope_map, 0, 4)
 
-    def get_average_height_in_rect(self, rect: Rect):
-        sum = sum_of_rect(rect, self.heightmap)
-        average = sum / (rect.size.x * rect.size.y)
+    def get_average_height_in_rect(self, rect: Rect, global_coord=False):
+        temp_rect = deepcopy(rect)
+        if global_coord:
+            temp_rect.offset -= self.world_slice.rect.offset
+        sum = sum_of_rect(temp_rect, np.array(self.heightmap))
+        average = sum / (temp_rect.size.x * temp_rect.size.y)
         return round(average)
 
     def get_best_build_location(self, size=30, step_resolution=15, margin=0):

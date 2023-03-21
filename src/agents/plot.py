@@ -132,7 +132,7 @@ class Road:
         ["stone_bricks", "stone", "cobblestone"]
     ]
     block_palletes_outside_wall = [
-        25 * ["grass_path"] + ["cobblestone", "mossy_cobblestone"]
+        25 * ["dirt_path"] + ["cobblestone", "mossy_cobblestone"]
     ]
 
     def get_head_node(self):

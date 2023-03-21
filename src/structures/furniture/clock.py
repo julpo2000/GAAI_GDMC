@@ -17,9 +17,10 @@ class Clock:
         self.construct_casing()
 
     def construct_clockworks(self):
-        self.editor.placeBlock(self.start + UP, Block("bell[attachment=ceiling]"))
-        self.editor.placeBlock(self.start + 2 * UP, Block("chain"))
         self.editor.placeBlock(self.start + 3 * UP, Block("lodestone"))
+        self.editor.placeBlock(self.start + 2 * UP, Block("chain"))
+        self.editor.placeBlock(self.start + UP, Block("bell", states={"attachment": "ceiling"}))
+
 
     def construct_casing(self):
         # Bottom

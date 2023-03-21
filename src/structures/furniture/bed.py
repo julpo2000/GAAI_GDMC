@@ -44,5 +44,4 @@ class Bed:
         self.construct_bed(loc + EAST, colour)
 
     def construct_bed(self, loc, colour):
-        self.editor.placeBlock(loc, Block(f"{colour}_bed", states={"facing": "north", "part": "head"}))
-        self.editor.placeBlock(loc + SOUTH, Block(f"{colour}_bed", states={"facing": "north", "part": "foot"}))
+        self.editor.placeBlock(loc + SOUTH, Block(f"{colour}_bed", states={"facing": "north"}))

@@ -128,10 +128,9 @@ class Church:
             "minecraft:spruce_planks": f"{self.wood}_planks",
             "minecraft:spruce_stairs": f"{self.wood}_stairs",
             "minecraft:spruce_door": f"{self.wood}_door",
-            "minecraft:spruce_slab": [f"{self.wood}_slab"],
+            "minecraft:spruce_slab": f"{self.wood}_slab",
             "minecraft:spruce_trapdoor": f"{self.wood}_trapdoor",
-            "minecraft:stripped_spruce_log": f"stripped_{self.wood}_log",
-            "minecraft:lantern": "lantern",
+            "minecraft:stripped_spruce_log": f"stripped_{self.wood}_log"
         }
 
 

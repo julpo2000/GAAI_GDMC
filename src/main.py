@@ -75,8 +75,8 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 
 PROFILE_PATH = os.path.normpath(f"{script_dir}/../cprofile/runtime_analysis.prof")
 
-SIMULATION_STEPS_BLUEPRINT_DEFAULT = 10
-SIMULATION_STEPS_STRUCTURE         = 10
+SIMULATION_STEPS_BLUEPRINT_DEFAULT = 60
+SIMULATION_STEPS_STRUCTURE         = 60
 
 
 ####################################################################################################
@@ -364,7 +364,7 @@ def main():
     editor = Editor(buffering=True, multithreading=args.multithreaded_building)
 
     # get build area
-    build_rect = Editor().getBuildArea().toRect()
+    build_rect = editor.getBuildArea().toRect()
     print(f"Build area: {build_rect}")
 
     rects = split_build_area(build_rect)

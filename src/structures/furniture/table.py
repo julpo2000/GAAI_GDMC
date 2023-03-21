@@ -46,7 +46,7 @@ class Table:
         table_begin = self.start + EAST
         table_end = table_begin + 2 * SOUTH
         area = Box(table_begin, table_end-table_begin+XYZ)
-        placeBox(self.editor, area, Block(f"{self.trapdoor}[half=top]"))
+        placeBox(self.editor, area, Block(self.trapdoor, states={"half": "top"}))
         self.construct_trapdoor_table_legs(table_begin)
         self.construct_trapdoor_table_legs(table_end)
 

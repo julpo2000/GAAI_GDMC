@@ -55,8 +55,8 @@ def build_city(editor: Editor, world_data: WorldData, world: World):
     print("building roads..")
     build_roads(editor, world_data, world)
 
-    # print("building walls..")
-    # build_walls(editor, world_data, world)
+    print("building walls..")
+    build_walls(editor, world_data, world)
 
     print("building houses..")
     build_houses(editor, world_data, world)

@@ -32,6 +32,6 @@ def build_well(editor: Editor, world_data: WorldData, world: World, plot: Plot):
 
     cauldron_height = random.randint(-1, 1)
     placeCuboid(editor, ivec3(1, cauldron_height + 1, 1), ivec3(1, 2, 1), Block("chain", states={"axis": "y"}))
-    editor.placeBlock(ivec3(1, cauldron_height, 1), Block("cauldron", states={"level": "3"}))
+    editor.placeBlock(ivec3(1, cauldron_height, 1), Block("water_cauldron", data={"level": "3"}))
 
     editor.transform.pop(transform)

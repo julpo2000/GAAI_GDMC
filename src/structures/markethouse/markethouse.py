@@ -5,7 +5,7 @@ import numpy as np
 from glm import ivec2, ivec3
 from gdpc.lookup import DYE_COLORS
 
-from gdpc.vector_tools import UP, Box, Rect, rotateSize2D
+from gdpc.vector_tools import UP, Box, Rect, rotateSize2D, Vec3iLike
 from gdpc.transform import Transform, rotatedBoxTransform
 from gdpc.block import Block
 from gdpc.editor import Editor
@@ -116,6 +116,7 @@ class MarketHouse:
         wood = get_random_wood_type(self.world_data)
         area_size = ivec3(foundation.shape[0], height, foundation.shape[1])
         area = Box(offset, area_size)
+        Vec3iLike
         dummies = []
         for x in range(foundation.shape[0]):
             for y in range(foundation.shape[1]):
@@ -145,7 +146,7 @@ class MarketHouse:
             7 : Block(f"stone_brick_slab", states={"type": "top"}),
             10 : Block(f"{wood}_planks"),
             12 : Block(f"{wood}_log"),
-            14 : Block([f"{color}_wool"]),
+            14 : Block(f"{color}_wool"),
             16 : Block(f"{wood}_fence"),
         }
 
@@ -174,8 +175,6 @@ class MarketHouse:
                     editor.placeBlock(ivec3(point.x,y,point.y), stone)
                 block.otherData = "half=lower"
                 editor.placeBlock(ivec3(point.x,0,point.y), block)
-                block.otherData = "half=upper"
-                editor.placeBlock(ivec3(point.x,1,point.y), block)
                 # clear area in front of door
                 editor.placeBlock(ivec3(point.x-1,0,point.y), Block("air"))
                 # build door sign

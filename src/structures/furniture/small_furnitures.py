@@ -11,7 +11,7 @@ class Lamp:
     def __init__(self, wood_type, size=None):
         if size:
             self.size = size
-        self.table = Block(f"stripped_{wood_type}_wood[axis=y]")
+        self.table = Block(f"stripped_{wood_type}_wood", states={"axis": "y"})
 
     def build(self, editor: Editor):
         self.editor = editor
@@ -25,7 +25,7 @@ class PlantPot:
     def __init__(self, wood_type, size=None):
         if size:
             self.size = size
-        self.table = Block(f"stripped_{wood_type}_wood[axis=y]")
+        self.table = Block(f"stripped_{wood_type}_wood", states={"axis": "y"})
 
     def build(self, editor: Editor):
         self.editor = editor
@@ -39,7 +39,7 @@ class SmallCorridorTable:
     def __init__(self, wood_type, size=None):
         if size:
             self.size = size
-        self.table = Block(f"stripped_{wood_type}_wood[axis=y]")
+        self.table = Block(f"stripped_{wood_type}_wood", states={"axis": "y"})
 
     def build(self, editor: Editor):
         self.editor = editor
@@ -55,7 +55,7 @@ class SmallTable:
     size = ivec3(2,2,2)
 
     def __init__(self, wood_type):
-        self.table = Block(f"stripped_{wood_type}_wood[axis=y]")
+        self.table = Block(f"stripped_{wood_type}_wood", states={"axis": "y"})
 
     def build(self, editor: Editor):
         self.editor = editor
@@ -74,7 +74,7 @@ class HangingLantern:
     def build(self, editor: Editor):
         self.editor = editor
         self.start = ivec3()
-        self.editor.placeBlock(2*UP, Block("minecraft:lantern[hanging=true]"))
+        self.editor.placeBlock(2*UP, Block("minecraft:lantern", states={"hanging": "true"}))
 
 
 class SmallBed:
@@ -88,7 +88,7 @@ class SmallBed:
         self.construct_bed(editor, colour)
 
     def construct_bed(self, editor, colour):
-        editor.placeBlock(ivec3(), Block(f"{colour}_bed", states={"facing": "west", "part": "head"}))
+        # editor.placeBlock(ivec3(), Block(f"{colour}_bed", states={"facing": "west", "part": "head"}))
         editor.placeBlock(EAST, Block(f"{colour}_bed", states={"facing": "west", "part": "foot"}))
 
 

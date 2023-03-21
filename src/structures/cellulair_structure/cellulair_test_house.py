@@ -70,7 +70,7 @@ class CellTestHouse:
         placeList(editor, self.porch, block=Block("polished_andesite"))
 
         # Build foundation
-        foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
+        foundation = SolidFoundation([Block(block_name) for block_name in ["stone_bricks", "cracked_stone_bricks"]])
         for area in self.air_areas:
             foundation.build(editor, self.world_data, area.toRect(), -1)
 

@@ -15,7 +15,7 @@ class MetalWorkshop:
                     self.editor.placeBlock(current, Block("smithing_table"))
                     if (np.random.uniform() < 0.666):
                         if (np.random.uniform() < 0.5):
-                            self.editor.placeBlock(current + UP, Block("grindstone[face=floor]"))
+                            self.editor.placeBlock(current + UP, Block("grindstone", states={"face": "floor"}))
                         else:
                             self.editor.placeBlock(current + UP, Block("stonecutter"))
 

@@ -1,7 +1,7 @@
 import numpy as np
 from scipy import ndimage
 
-from glm import ivec3
+from glm import ivec3, ivec2
 from gdpc.lookup import SMALL_FLOWERS, TALL_FLOWERS, GRASSES
 
 from util.util import eprint
@@ -69,7 +69,7 @@ def _expand_park(plot: Plot, world_data: WorldData, world: World):
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
     forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.expanded_plot_map.map | world.road_map.map | world.wall_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
-    forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
+    forbidden_map = rect_slice(forbidden_map, max_rect.translated(ivec2(expansion_distance_total, expansion_distance_total)))
     allowed_map = 1 - forbidden_map
 
     # Set initial seeds and expand freely
@@ -88,7 +88,7 @@ def _expand_park(plot: Plot, world_data: WorldData, world: World):
 
     # Get the heightmap slice for the max rect
     heightmap = np.pad(world_data.heightmap, pad_width=expansion_distance_total, mode="edge")
-    heightmap = rect_slice(heightmap, max_rect.translated(expansion_distance_total))
+    heightmap = rect_slice(heightmap, max_rect.translated(ivec2(expansion_distance_total, expansion_distance_total)))
 
     # Expand over flat terrain
     unique_heights = np.unique(heightmap[np.nonzero(park_map)])
@@ -128,8 +128,8 @@ def _build_park(editor: Editor, farm_points_t: np.ndarray):
     # Remove grass
     for np_point in farm_points_t:
         point = ivec3(np_point[0], np_point[1], np_point[2])
-        editor.placeBlock(Transform(point +   UP), Block("air"))
-        editor.placeBlock(Transform(point + 2*UP), Block("air"))
+        editor.placeBlock(point + UP, Block("air"))
+        editor.placeBlock(point + 2*UP, Block("air"))
 
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
@@ -147,12 +147,13 @@ def _build_park(editor: Editor, farm_points_t: np.ndarray):
 
 
 def _place_park_stack(editor: Editor, point: ivec3):
-    flowers = list(SHORTFLOWERS + TALLFLOWERS + GRASSES)
+    flowers = list(SMALL_FLOWERS | TALL_FLOWERS | GRASSES)
     flowers.remove("minecraft:wither_rose")
-    flowers += [""] * 40
-    editor.placeBlock(Transform(point + -1*UP), Block("dirt"))
-    editor.placeBlock(Transform(point        ), Block("grass_block")     )
-    editor.placeBlock(Transform(point +    UP), Block(flowers)   )
+    flowers += [None] * 40
+    flower_blocks = [Block(block_name) for block_name in flowers]
+    editor.placeBlock(point + -1*UP, Block("dirt"))
+    editor.placeBlock(point, Block("grass_block"))
+    editor.placeBlock(point + UP, flower_blocks)
 
 
 def _place_lantern(editor: Editor, point: ivec3):

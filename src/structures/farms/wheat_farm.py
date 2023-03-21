@@ -1,7 +1,7 @@
 import random
 import numpy as np
 from scipy import ndimage
-from glm import ivec3
+from glm import ivec3, ivec2
 
 from util.util import eprint
 
@@ -72,7 +72,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
     set_rect_slice(other_plot_map, plot.rect, 0) # Don't forbid our own plot
     forbidden_map = world_data.water_map | world_data.structure_map | other_plot_map | world.expanded_plot_map.map | world.road_map.map | world.wall_map.map
     forbidden_map = np.pad(forbidden_map, pad_width=expansion_distance_total, constant_values=1) # Forbid points outside the build area
-    forbidden_map = rect_slice(forbidden_map, max_rect.translated(expansion_distance_total))
+    forbidden_map = rect_slice(forbidden_map, max_rect.translated(ivec2(expansion_distance_total, expansion_distance_total)))
     allowed_map = 1 - forbidden_map
 
     # Set initial seeds and expand freely
@@ -91,7 +91,7 @@ def _expand_farm(plot: Plot, world_data: WorldData, world: World):
 
     # Get the heightmap slice for the max rect
     heightmap = np.pad(world_data.heightmap, pad_width=expansion_distance_total, mode="edge")
-    heightmap = rect_slice(heightmap, max_rect.translated(expansion_distance_total))
+    heightmap = rect_slice(heightmap, max_rect.translated(ivec2(expansion_distance_total, expansion_distance_total)))
 
     # Expand over flat terrain
     unique_heights = np.unique(heightmap[np.nonzero(farm_map)])
@@ -157,8 +157,8 @@ def _build_farm(editor: Editor, farm_points_t: np.ndarray, world_data: WorldData
     # Remove grass
     for np_point in farm_points_t:
         point = ivec3(np_point[0], np_point[1], np_point[2])
-        editor.placeBlock(Transform(point +   UP), Block("air"))
-        editor.placeBlock(Transform(point + 2*UP), Block("air"))
+        editor.placeBlock(point + UP, Block("air"))
+        editor.placeBlock(point + 2*UP, Block("air"))
 
     # Sort by height (ascending), so we place water-surrounding farmland from bottom to top
     farm_points_t = farm_points_t[farm_points_t[:,1].argsort()]
@@ -179,20 +179,18 @@ def _build_farm(editor: Editor, farm_points_t: np.ndarray, world_data: WorldData
 
 def _place_farm_stack(editor: Editor, point: ivec3, farm_type: str):
     max_age = CROP_MAX_GROWTH_AGE[farm_type]
-    crop_names = [farm_type + "[age=" + str(max_age - i) + "]" for i in range(0, 3)]
+    crop_blocks = [Block(farm_type, states={"age": str(max_age - i)}) for i in range(0, 3)]
 
-    plant_type = Block(crop_names)
     farmland = Block("farmland", states={"moisture": "7"})
-
-    editor.placeBlock(point        , farmland  )
-    editor.placeBlock(point +    UP, plant_type)
+    editor.placeBlock(point, farmland)
+    editor.placeBlock(point + UP, crop_blocks)
 
 
 def _place_water_stack(editor: Editor, point: ivec3, world_data: WorldData, world: World, farm_type: str):
     water = Block("minecraft:oak_slab", states={"type": "top", "waterlogged": "true"})
 
-    editor.placeBlock(point + -1*UP, Block("dirt")) # Just in case
-    editor.placeBlock(point        , water        )
+    editor.placeBlock(point + -1*UP, Block("dirt"))  # Just in case
+    editor.placeBlock(point, water)
 
     # Surround with farm stacks to avoid spillage. We can safely extend one block, since it is
     # guaranteed that there is no water at the edge of the farm area.
@@ -214,7 +212,7 @@ def _place_scarecrow(editor: Editor, point: ivec3):
 
     models.scarecrow.build(editor)
     # This is not in the model since it needs to be placed last
-    editor.placeBlock(ivec3(1,2,0), Block(list(BANNNER_BLOCKS), states={"facing": "north"}))
+    editor.placeBlock(ivec3(1,2,0), [Block(block_name, states={"facing": "north"}) for block_name in list(BANNNER_BLOCKS)])
 
     editor.transform.pop(transform)
 
@@ -249,9 +247,9 @@ def build_farm_borders(editor: Editor, world_data: WorldData, world: World):
         if   border_height == 1:
             editor.placeBlock(point +   UP, Block("oak_slab"))
         elif border_height == 2:
-            editor.placeBlock(point +   UP, Block(2*["stripped_oak_log"] + ["oak_planks"]))
+            editor.placeBlock(point +   UP, Block("stripped_oak_log"))
             if random.uniform(0, 1) < 0.15:
-                editor.placeBlock(point + 2*UP, Block(["lantern"]))
+                editor.placeBlock(point + 2*UP, Block("lantern"))
         elif border_height == 3:
             editor.placeBlock(point +   UP, Block("stripped_oak_log"))
             editor.placeBlock(point + 2*UP, Block("oak_slab"))

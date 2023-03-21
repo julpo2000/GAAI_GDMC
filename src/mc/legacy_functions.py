@@ -15,14 +15,14 @@ from util.range import Range
 
 DIRECTIONS_AROUND_IN_PLANE = [EAST, WEST, SOUTH, NORTH]
 
-def mix_blocks_into_palette(*args) -> Block:
+def mix_blocks_into_palette(*args) -> List[Block]:
     block_list = []
 
     for i in range(1, len(args) + 1, 2):
         for _ in range(args[i]):
             block_list.append(args[i - 1])
 
-    return Block(block_list)
+    return [Block(block_name) for block_name in block_list]
 
 
 def areaBetween(cornerA: ivec3, cornerB: ivec3):
@@ -227,12 +227,12 @@ def placeList(editor: Editor, block_list: List[ivec3], block: Block, rotation: i
             editor.placeBlock(block_pos, block, replace)
 
 
-def placeCornerPillars(itf, area, block):
+def placeCornerPillars(editor, area, block):
     pillar = Box(area.begin, ivec3(1,area.size.y,1))
-    placeBox(itf, pillar, block)
+    placeBox(editor, pillar, block)
     pillar.begin += EAST * (area.size.x-1)
-    placeBox(itf, pillar, block)
+    placeBox(editor, pillar, block)
     pillar.begin += SOUTH * (area.size.z-1)
-    placeBox(itf, pillar, block)
+    placeBox(editor, pillar, block)
     pillar.begin -= EAST * (area.size.x-1)
-    placeBox(itf, pillar, block)
+    placeBox(editor, pillar, block)

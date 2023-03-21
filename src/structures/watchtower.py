@@ -31,7 +31,7 @@ def build_watchtower(editor: Editor, world, plot: Plot):
     editor.transform.pop(rect_translation)
 
     # Build foundation
-    foundation = SolidFoundation(Block(7 * ["polished_blackstone_bricks"] + ["cracked_polished_blackstone_bricks"]))
+    foundation = SolidFoundation([Block(block_name) for block_name in ["polished_blackstone_bricks", "cracked_polished_blackstone_bricks"]])
     foundation.build(editor, world.world_data, plot.rect, plot.height -1)
 
 
@@ -39,11 +39,9 @@ def substitution(world: World):
     planks = get_random_wood_type(world.world_data) + "_planks"
     log = get_random_wood_type(world.world_data) + "_log"
     slab = get_random_wood_type(world.world_data) + "_slab"
-    stone = 7 * ["polished_blackstone_bricks"] + ["cracked_polished_blackstone_bricks"]
-    substitutions = {"minecraft:stone_bricks": ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks"],
-                     "minecraft:flower_pot": ["flower_pot", "potted_oxeye_daisy", "potted_orange_tulip", "potted_poppy",
-                                              "lantern",
-                                              "lantern", "air", "air", "air", "cobweb"],
+    stone = "polished_blackstone_bricks"
+    substitutions = {"minecraft:stone_bricks": "stone_bricks",
+                     "minecraft:flower_pot": "flower_pot",
                      "minecraft:oak_planks": planks, "minecraft:oak_slab": slab, "minecraft:oak_log": log,
                      "minecraft:cracked_polished_blackstone_bricks": stone,
                      "minecraft:blue_wool": world.city_color + "_wool",

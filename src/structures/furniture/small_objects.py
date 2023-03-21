@@ -44,7 +44,7 @@ class PlantPot:
 # and don't give off light. They just look like (unlit) candles.
 class Candles:
     def build(editor: Editor, loc):
-        candles = Block(f"sea_pickle[waterlogged=false,pickles={np.random.randint(1,4+1)}]")
+        candles = Block("sea_pickle", states={"waterlogged": "false", "pickles": str(np.random.randint(1,4+1))})
         editor.placeBlock(loc, candles)
 
 
@@ -63,7 +63,7 @@ class ArmourStand:
         armour = ArmourStand.generate_armour(random_metal(), playerName)
 
         if(rotation==None):
-            editor.runCommand(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {armour}")
+            editor.runCommand(f"summon armor_stand {loc[0]} {loc[1]} {loc[2]} {{{armour}}}")
         else:
             minecraft_rotation = ArmourStand.generate_rotation(rotation)
             rotation_string = f"Rotation:[{minecraft_rotation}f,0f]"

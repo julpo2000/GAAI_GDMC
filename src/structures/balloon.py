@@ -30,14 +30,14 @@ def build_balloon(editor: Editor, world_data: WorldData, world: World, plot: Plo
     color = np.random.choice(list(DYE_COLORS)[1:])
     wood = get_random_wood_type(world_data)
     substitute = {
-        "minecraft:blue_wool": [f"{color}_wool"],
-        "minecraft:spruce_planks": [f"{wood}_planks"],
-        "minecraft:spruce_stairs": [f"{wood}_stairs"],
-        "minecraft:spruce_slab": [f"{wood}_slab"],
-        "minecraft:spruce_fence": [f"{wood}_fence"],
-        "minecraft:spruce_fence_gate": [f"{wood}_fence_gate"],
-        "minecraft:spruce_trapdoor": [f"{wood}_trapdoor"],
-        "minecraft:stripped_spruce_log": [f"stripped_{wood}_log"],
+        "minecraft:blue_wool": f"{color}_wool",
+        "minecraft:spruce_planks": f"{wood}_planks",
+        "minecraft:spruce_stairs": f"{wood}_stairs",
+        "minecraft:spruce_slab": f"{wood}_slab",
+        "minecraft:spruce_fence": f"{wood}_fence",
+        "minecraft:spruce_fence_gate": f"{wood}_fence_gate",
+        "minecraft:spruce_trapdoor": f"{wood}_trapdoor",
+        "minecraft:stripped_spruce_log": f"stripped_{wood}_log",
     }
     # transform to center of plot at ground level
     ground_level = world_data.heightmap[plot.rect.offset.x + 1, plot.rect.offset.y + 1]

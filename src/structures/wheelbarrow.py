@@ -55,9 +55,9 @@ def build_wheelbarrow(editor: Editor, world_data: WorldData, plot: Plot):
     if random.uniform(0,1) < 0.10: points.append(ivec3(4,0,3))
     if random.uniform(0,1) < 0.10: points.append(ivec3(0,0,3))
 
-    cargo_block = Block(random.choice(CARGO_PALETTES))
+    cargo_block = [Block(block_name) for block_name in random.choice(CARGO_PALETTES)]
 
     for point in points:
-        editor.placeBlock(Transform(point, rotation=2), cargo_block)
+        editor.placeBlock(point, cargo_block)
 
     editor.transform.pop(transform)

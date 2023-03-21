@@ -232,7 +232,7 @@ def build(
     )
 
     # Build foundation
-    foundation = SolidFoundation(Block(7 * ["stone_bricks"] + ["cracked_stone_bricks"]))
+    foundation = SolidFoundation([Block("stone_bricks"), Block("cracked_stone_bricks")])
     foundation.build(editor, world.world_data, main_rect.dilated(WALL_PROTRUSION), -BASE_HEIGHT-1)
 
     # Undo base translation

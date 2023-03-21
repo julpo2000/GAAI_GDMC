@@ -28,7 +28,7 @@ class MarkovSimulator:
         self.map_rect = Rect(size=self.n)
 
         if map is None:
-            self._map = np.zeros((self.n.x, self.n.y), np.int)
+            self._map = np.zeros((self.n.x, self.n.y), int)
             self.place_center()
         else:
             map = copy.deepcopy(map)

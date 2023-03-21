@@ -34,13 +34,13 @@ class LargeBoat:
         self.wood = get_random_wood_type(self.world_data)
         self.fence = Block(f"{self.wood}_fence")
         self.substitute = {
-            "minecraft:red_wool": [f"{self.color}_wool"],
-            "minecraft:oak_planks": [f"{self.wood}_planks"],
-            "minecraft:oak_stairs": [f"{self.wood}_stairs"],
-            "minecraft:oak_slab": [f"{self.wood}_slab"],
-            "minecraft:oak_fence": [f"{self.wood}_fence"],
-            "minecraft:oak_trapdoor": [f"{self.wood}_trapdoor"],
-            "minecraft:stripped_oak_log": [f"stripped_{self.wood}_log"],
+            "minecraft:red_wool": f"{self.color}_wool",
+            "minecraft:oak_planks": f"{self.wood}_planks",
+            "minecraft:oak_stairs": f"{self.wood}_stairs",
+            "minecraft:oak_slab": f"{self.wood}_slab",
+            "minecraft:oak_fence": f"{self.wood}_fence",
+            "minecraft:oak_trapdoor": f"{self.wood}_trapdoor",
+            "minecraft:stripped_oak_log": f"stripped_{self.wood}_log",
         }
 
 
@@ -132,7 +132,7 @@ class LargeBoat:
                 last = ivec3(5,6,18)
                 self.place_rope(first, last, add=SOUTH)
         
-        mast_top = Transform(UP * 9 + UP * 10 * (j+1) + EAST * 3 + NORTH)
+        mast_top = Transform(UP * 9 + UP * 10 * sails + EAST * 3 + NORTH)
         if crow:
             ship_crowsnest.build(self.editor, mast_top, self.substitute)
             mast_top.translation += UP * 3
@@ -172,7 +172,7 @@ class LargeBoat:
         generator = random.choices(self.cargo_generators)[0]
         self.add_to_cargo_log(generator)
         barrel = random_container(generator, "barrel")
-        barrel.facing = "up"
+        barrel.states["facing"] = "up"
         self.editor.placeBlock(loc, barrel)
 
     def add_to_cargo_log(self, generator):

@@ -49,7 +49,7 @@ def random_flower(potted=False):
 
 def random_leaves():
     leaves = ["oak", "dark_oak", "acacia", "jungle"]
-    return Block(f"{np.random.choice(leaves)}_leaves[persistent=true]")
+    return Block(f"{np.random.choice(leaves)}_leaves", states={"persistent": "true"})
 
 
 def random_plate():
@@ -94,7 +94,7 @@ def random_kitchen_utensil():
         block = Block(np.random.choice(furnaces))
         return random_furnace_lit_status(block)
     else:
-        return Block("cauldron", states={"level": str(np.random.randint(4))})
+        return Block("water_cauldron", states={"level": str(np.random.randint(1, 4))})
 
 def random_chest(generator: ContainerItemFactory = GenericItemFactory()):
     return random_container(generator)
@@ -119,10 +119,11 @@ def container_item_format(id, slot, count, other_data=None) -> str:
         full_data = ','.join([required_data,other_data])
     else:
         full_data = required_data
+
     return f"{{{full_data}}}"
 
 def container_with_items(container: Block, items: List[str]) -> Block:
-    container.nbt = f"Items:[{','.join(items)}]"
+    container.data = "{" + f"Items:[{','.join(items)}]" + "}"
     return container
 
 def random_commerce_item_generator(k=1):

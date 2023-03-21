@@ -26,12 +26,16 @@ FOUNTAIN_MODELS = [
     models.fountainB_compact_alt
 ]
 
+# FOUNTAIN_SUBSTITUTIONS = {
+#     "minecraft:stone_bricks": ["stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
+#     "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
+#     "minecraft:stone_brick_wall": ["stone_brick_wall", "andesite_wall"]
+# }
 FOUNTAIN_SUBSTITUTIONS = {
-    "minecraft:stone_bricks": ["stone_bricks", "cracked_stone_bricks", "stone", "andesite"],
-    "minecraft:stone_brick_stairs": ["stone_brick_stairs", "stone_stairs", "andesite_stairs"],
-    "minecraft:stone_brick_wall": ["stone_brick_wall", "andesite_wall"]
+    "minecraft:stone_bricks": "stone_bricks",
+    "minecraft:stone_brick_stairs": "stone_brick_stairs",
+    "minecraft:stone_brick_wall": "stone_brick_wall"
 }
-
 
 def build_fountain(editor: Editor, world_data: WorldData, plot: Plot):
     transform = Transform(addY(plot.rect.offset, plot.height - FOUNTAIN_GROUND_PENETRATION))
