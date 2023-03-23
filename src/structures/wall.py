@@ -53,8 +53,6 @@ WALL_PALETTE_WALKWAY = Block("spruce_planks")
 
 WALL_PALETTE_LADDER_COLUMN = [block for block in WALL_PALETTE_OUTER if block.id != "" and not block.id.endswith("_slab")]
 
-MIN_Y_LEVEL = 64
-
 # ==================================================================================================
 # Implementation
 # ==================================================================================================
@@ -70,7 +68,9 @@ def build_wall(
     if not walls:
         return
 
-    heightmap = world_data.heightmap + MIN_Y_LEVEL
+    MIN_Y_LEVEL = world_data.world_slice.yBegin
+
+    heightmap = world_data.heightmap - MIN_Y_LEVEL
 
     core_points = tuple(np.concatenate([np.array(wall.core_points) for wall in walls], axis=1))
 
@@ -129,11 +129,11 @@ def build_wall(
             if bottom_height <= top_height - 1:
                 placeCuboid(
                     editor,
-                    addY(point, bottom_height - MIN_Y_LEVEL),
-                    addY(point, top_height - 1 - MIN_Y_LEVEL),
+                    addY(point, bottom_height + MIN_Y_LEVEL),
+                    addY(point, top_height - 1 + MIN_Y_LEVEL),
                     WALL_PALETTE_INNER
                 )
-            editor.placeBlock(addY(point, top_height - MIN_Y_LEVEL), WALL_PALETTE_WALKWAY)
+            editor.placeBlock(addY(point, top_height + MIN_Y_LEVEL), WALL_PALETTE_WALKWAY)
 
         else: # outer
             full_height = top_height + WALL_PARAPET_HEIGHT
@@ -143,14 +143,14 @@ def build_wall(
             height_threshold_2 = int(np.floor(np.random.uniform(0.55, 0.78) * height_diff))
             placeCuboid(
                 editor,
-                addY(point, bottom_height - MIN_Y_LEVEL),
-                addY(point, height + height_threshold_1 - 1 - MIN_Y_LEVEL),
+                addY(point, bottom_height + MIN_Y_LEVEL),
+                addY(point, height + height_threshold_1 - 1 + MIN_Y_LEVEL),
                 WALL_PALETTE_OUTER
             )
             placeCuboid(
                 editor,
-                addY(point, height + height_threshold_2 - MIN_Y_LEVEL),
-                addY(point, full_height - MIN_Y_LEVEL),
+                addY(point, height + height_threshold_2 + MIN_Y_LEVEL),
+                addY(point, full_height + MIN_Y_LEVEL),
                 WALL_PALETTE_OUTER
             )
 
@@ -171,14 +171,14 @@ def build_wall(
         top_height = top_height_map[column_point.x, column_point.y] + WALL_PARAPET_HEIGHT
         placeCuboid(
             editor,
-            addY(column_point, heightmap[column_point.x, column_point.y] - MIN_Y_LEVEL),
-            addY(column_point, top_height - MIN_Y_LEVEL),
+            addY(column_point, heightmap[column_point.x, column_point.y] + MIN_Y_LEVEL),
+            addY(column_point, top_height + MIN_Y_LEVEL),
             WALL_PALETTE_OUTER
         )
         placeCuboid(
             editor,
-            addY(ladder_point, heightmap[ladder_point.x, ladder_point.y] - MIN_Y_LEVEL),
-            addY(ladder_point, top_height - MIN_Y_LEVEL),
+            addY(ladder_point, heightmap[ladder_point.x, ladder_point.y] + MIN_Y_LEVEL),
+            addY(ladder_point, top_height + MIN_Y_LEVEL),
             Block("ladder", states={"facing": facingVectorToString(addY(inner_direction))})
         )
 
@@ -210,8 +210,8 @@ def build_wall(
         transform, size = rotationTransform(tower_rect, rotation)
         editor.transform.push(transform)
 
-        base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1 - MIN_Y_LEVEL
-        top_height  = top_height + WALL_PARAPET_HEIGHT - MIN_Y_LEVEL
+        base_height = int(heightmap[outside_door_point.x, outside_door_point.y]) - 1 + MIN_Y_LEVEL
+        top_height  = top_height + WALL_PARAPET_HEIGHT + MIN_Y_LEVEL
         models.simple_wall_tower_bottom.build(editor, Transform(base_height * UP), substitutions=tower_substitutions)
         models.simple_wall_tower_top.build(editor, Transform(top_height * UP), substitutions=tower_substitutions)
         # Build rings last, and twice, to get wall block shapes right
