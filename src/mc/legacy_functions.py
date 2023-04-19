@@ -1,3 +1,4 @@
+import copy
 import math
 import random
 from typing import Any, List, Optional, Union
@@ -220,7 +221,7 @@ def get_ivec2_neighbors(point: ivec2):
             ivec2(point.x + 1, point.y), ivec2(point.x, point.y + 1)]
 
 # old geometry funcs:
-def placeList(editor: Editor, block_list: List[ivec3], block: Block, rotation: int = 0,
+def placeList(editor: Editor, block_list: List[ivec3], block: Union[Block, List[Block]], rotation: int = 0,
               replace: Optional[Union[str, List[str]]] = None):
     for block_pos in block_list:
         with editor.pushTransform(Transform(rotation=rotation)):
@@ -236,3 +237,32 @@ def placeCornerPillars(editor, area, block):
     placeBox(editor, pillar, block)
     pillar.begin -= EAST * (area.size.x-1)
     placeBox(editor, pillar, block)
+
+
+def grey_dilation_with_float_footprint(input: np.array, footprint: np.array, iterations=1) -> np.array:
+    footprint = np.asarray(footprint)
+    input = np.asarray(input)
+    if len(input.shape) != len(footprint.shape):
+        raise ValueError("input and footprint must have same amount of dimensions")
+
+    offset = tuple([x // 2 for x in footprint.shape])
+    output = copy.deepcopy(input)
+
+    for _ in range(iterations):
+        non_zeros = np.argwhere(output)
+        temp = copy.deepcopy(output)
+
+        for non_zero in non_zeros:
+            new_values = output[tuple(non_zero)] * footprint
+            for arg in np.argwhere(new_values):
+                index = tuple(non_zero - offset + arg)
+
+                # out-of-bounds checking
+                if any(np.array(index) < 0) or any(np.array(index) >= output.shape):
+                    continue
+                temp[index] = max(new_values[tuple(arg)], output[index])
+                # temp[index] += new_values[tuple(arg)]
+        output = temp
+    return output
+
+
