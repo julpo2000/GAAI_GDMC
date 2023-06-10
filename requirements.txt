@@ -1,5 +1,5 @@
 astar==0.93
-gdpc==6.0.2
+gdpc==6.1.1
 numpy==1.22.4
 PyGLM==2.7.0
 pyglm-typing==0.2.1
