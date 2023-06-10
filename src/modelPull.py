@@ -23,16 +23,19 @@ def dumpModel(area: Box, rotation: int, filteredBlocks: List[str], filteredBlock
     model = Model(rotateSize3D(area.size, rotation))
 
     for vec in area.inner:
-        blockCompound = worldSlice.getBlockStateTag(ivec3(vec.x, vec.y, vec.z))
+        blockCompound = worldSlice.getBlockStateTagGlobal(ivec3(vec.x, vec.y, vec.z))
         block = Block("minecraft:air") if blockCompound is None else Block.fromBlockStateTag(blockCompound)
-        if str(block.name) in filteredBlocks:
+        if str(block.id) in filteredBlocks:
             if filteredBlocksBecomeAir:
                 block = Block("minecraft:air")
             else:
                 continue
+        else:
+            print("not filtered:", block.id)
         localVec = transform.invApply(vec)
-        model.blocks[localVec.x][localVec.y][localVec.z] = block
+        model.setBlock(ivec3((localVec.x, localVec.y, localVec.z)), block)
 
+    print("size model:", len(model.blocks))
     print(repr(model)) # TODO: Perhaps use pickle or json instead
 
 

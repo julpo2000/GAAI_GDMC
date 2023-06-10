@@ -8,6 +8,7 @@ import os
 import argparse
 from glm import ivec3 # Import needed for eval
 
+import structures.cellulair_structure.cell_house.cell_house_models
 from util.util import eprint
 
 from gdpc.vector_tools import Box
@@ -15,6 +16,7 @@ from gdpc.transform import Transform, rotatedBoxTransform
 from gdpc.editor import Editor
 from gdpc.block import Block # Import needed for eval
 from gdpc.model import Model
+import structures.cellulair_structure.cell_models
 from mc.legacy_functions import vecString
 
 import models
@@ -45,7 +47,9 @@ def main():
         modelString = sys.stdin.read()
         model: Model = eval(modelString) # pylint: disable=eval-used
     elif args.model is not None:
-        model: Model = getattr(models, args.model)
+        model: Model = getattr(structures.cellulair_structure.cell_house.cell_house_models, args.model)
+        # model: Model = getattr(structures.cellulair_structure.cell_models, args.model)
+        # model: Model = getattr(models, args.model)
     else:
         eprint("Error: specify either a model name, or use --eval.\nUse --help for more info.")
         sys.exit(1)
@@ -62,6 +66,8 @@ def main():
 
     with editor.pushTransform(Transform(buildArea.offset)):
         model.build(editor, rotatedBoxTransform(Box(size=model.size), args.rotation))
+
+    editor.flushBuffer()
 
 
 if __name__ == '__main__':

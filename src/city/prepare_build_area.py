@@ -48,8 +48,8 @@ def bulldoze_and_replace_tree_removal(editor: Editor, world_data: WorldData, wor
         position = ivec3(pos[0], height, pos[1])
 
         for y in range(40):
-            block_name = world_data.get_block_at(position + ivec3(0, y, 0))
-            if block_name in TREE_BLOCKS + VINES + RANDOM_SHIT_IN_TREES or (y > 1 and block_name == "minecraft:snow"):
+            block_name = world_data.get_block_at(position + ivec3(0, y, 0)).id
+            if block_name in list(TREE_BLOCKS | VINES | RANDOM_SHIT_IN_TREES) or (y > 1 and block_name == "minecraft:snow"):
                 editor.placeBlock(position + ivec3(0, y, 0), Block("minecraft:air"))
 
     editor.flushBuffer()
@@ -69,11 +69,11 @@ def replace_trees(editor: Editor, world_data: WorldData, tree_locations):
         model = oak_tree1
         height = world_data.heightmap[tree[0], tree[1]]
         block = world_data.get_block_at(ivec3(tree[0], height, tree[1]))
-        if block == "minecraft:spruce_log":
+        if block.id == "minecraft:spruce_log":
             model = spruce_tree1
-        if block == "minecraft:birch_log":
+        if block.id == "minecraft:birch_log":
             model = birch_tree1
-        if block == "minecraft:acacia_log":
+        if block.id == "minecraft:acacia_log":
             model = acacia_tree1
         transform = Transform(ivec3(tree[0] - model.size.x // 2, height, tree[1] - model.size.z // 2))
         editor.transform.push(transform)
@@ -101,7 +101,7 @@ def remove_surface_lava(editor, world_data):
             block = world_data.world_slice.getBlock(ivec3(position.x, height, position.y))
             if block in list(LAVA_BLOCKS):
                 lava_blocks.append(ivec3(position.x, height, position.y))
-            if block == 'minecraft:fire':
+            if block.id == 'minecraft:fire':
                 fire_blocks.append(ivec3(position.x, height, position.y))
 
     placeList(editor, lava_blocks, Block('cobblestone'))

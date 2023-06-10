@@ -81,7 +81,7 @@ class WaterPlotAgent(Agent):
     def evaluate_location(self, rect):
         # don't build on frozen water
         for block in rect.inner:
-            if self.world.world_data.surface_blocks[block.x][block.y] in FROZEN_WATER:
+            if self.world.world_data.surface_blocks[block.x][block.y].id in FROZEN_WATER:
                 return -math.inf
 
         # don't build on small pools (at least > 250 blocks of water)

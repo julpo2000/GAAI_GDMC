@@ -76,11 +76,12 @@ class WorldData:
         for x in range(dx):
             for z in range(dz):
                 surface_blocks[x][z] = self.world_slice.getBlock(ivec3(x, self.heightmap[x][z] - 1, z))
-                if surface_blocks[x][z] in list(TREE_BLOCKS):
-                    self.tree_map[x, z] = 1
-                    self.wood_types.append(surface_blocks[x][z].partition(":")[2].rpartition("_")[0])
 
-                    while surface_blocks[x][z] in (TREE_BLOCKS + RANDOM_SHIT_IN_TREES + VINES + ('minecraft:air',)):
+                if surface_blocks[x][z].id in list(TREE_BLOCKS):
+                    self.tree_map[x, z] = 1
+                    self.wood_types.append(surface_blocks[x][z].id.partition(":")[2].rpartition("_")[0])
+
+                    while surface_blocks[x][z].id in list(TREE_BLOCKS | RANDOM_SHIT_IN_TREES | VINES | {'minecraft:air'}):
                         self.heightmap[x][z] -= 1
                         surface_blocks[x][z] = self.world_slice.getBlock(ivec3(x, self.heightmap[x][z] - 1, z))
 
@@ -98,9 +99,12 @@ class WorldData:
 
         for x in range(dx):
             for z in range(dz):
-                self.water_map[x, z] = self.surface_blocks[x][z] in list(WATER_BLOCKS)
+                self.water_map[x, z] = self.surface_blocks[x][z].id in list(WATER_BLOCKS)
                 self.river_map[x, z] = self.world_slice.getBiome(ivec3(x, 100, z)) == 'river'
-                self.structure_map[x, z] = self.surface_blocks[x][z] in list(MANMADE_BLOCKS)
+
+                # TODO fix when we have new list of all MANMADE_BLOCKS
+                self.structure_map[x, z] = self.surface_blocks[x][z].id in list(MANMADE_BLOCKS)
+                # self.structure_map[x, z] = 0
 
     def __generate_slope_map(self):
         # x1, z1, dx, dz = self.world_slice.rect
