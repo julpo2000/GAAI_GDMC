@@ -37,3 +37,13 @@ To run the program, take the following steps:
 
 There are a few optional command-line arguments that affect the generation.
 Use `./src/main.py --help` for a full listing.
+
+## Paper
+
+This city generator won the 2022 Generative Design in Minecraft Competition. The
+method behind it is described in our paper:
+
+> Arthur van der Staaij, Jelmer Prins, Vincent L. Prins, Julian Poelsma, Thera
+> Smit, Matthias Müller-Brockhausen and Mike Preuss. *Believable Minecraft
+> Settlements by Means of Decentralised Iterative Planning*. 2023 IEEE Conference
+> on Games (CoG). [arXiv:2309.10871](https://arxiv.org/abs/2309.10871)
